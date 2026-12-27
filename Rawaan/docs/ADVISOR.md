@@ -101,5 +101,89 @@ Automated test runner (`npm test` / `server/src/test-runner.ts`): **46 / 46 test
 
 ---
 
-## Stage 3 (UI/UX) Alignment Note
-We are awaiting external advisor review of these corrections before proceeding to Stage 3.
+## Stage 3 Review & Implementation Record — UI/UX & Visual Identity
+
+### 1. Creative Vision & Rationale: "Contemporary Cultural Editorial — Peshawar in Motion"
+- **Aesthetic Direction:** We rejected generic travel templates (saturated cards, floating glassmorphism blobs, generic stock photography of unrelated tropical resorts). Instead, Rawaan is designed as a **Contemporary Cultural Editorial** that feels unmistakably rooted in Peshawar's 2,500-year history as the gateway to the Khyber Pass.
+- **Design Tokens & Color Harmony:**
+  - **Terracotta Clay (`#C25E38`):** Fired brick of Gor Khatri and Bala Hissar ramparts.
+  - **Aged Copper & Brass (`#B45309` / `#D97706`):** Traditional Qissa Khwani tea samovars and brassware artisans.
+  - **Deodar Cedar Walnut (`#231712`):** Carved timber ceilings and intricate jharoka balconies of Sethi House.
+  - **Unbleached Parchment (`#FBF8F3`):** Storyteller paper scrolls and authentic editorial breathing room.
+  - **Warm Sand & Cream (`#F3ECE1`):** Subdued tactile container backgrounds.
+- **Typography Hierarchy:**
+  - **Display Editorial (`DM Serif Display`):** Elegant, literary serif headlines reminiscent of historic chronicles and high-end cultural publications.
+  - **Interface System (`Plus Jakarta Sans`):** Clean, modern, high-legibility geometric sans-serif for numbers, financial data, and interactive controls.
+  - **Authentic Urdu Script (`Amiri`):** Traditional Nastaliq/Naskh calligraphy for bilingual nomenclature (`رواں`, `اندرونِ شہر پشاور`, `نمک منڈی`).
+- **Bespoke Cultural Visual Assets:**
+  - Handcrafted scalable vector illustration (`PeshawarSkylineHero`) spanning 1200x480px: captures Sethi House carved jharokas, Ghanta Ghar clock tower, Bala Hissar battlements, rising steam from a brass samovar of green kahwa, and a modern Zu Peshawar BRT transit bus in motion.
+  - Custom geometric `JaliDivider` motifs inspired by Islamic and Gandharan latticework.
+  - Authentic cluster icon badges for all 6 Peshawar sectors.
+
+### 2. Multi-Page Architecture & Implemented Features
+1. **Home (`/`):**
+   - Cultural editorial hero with bespoke skyline vector art and clear value proposition.
+   - Live system metrics (32 Curated Experiences, 10 Zu BRT Stations, 0% Hallucination Guarantee, 100% Adaptive Replanning).
+   - Interactive 6-Cluster Showcase with bilingual titles and signature cultural vibes.
+   - Tri-fold architectural methodology ("Set Group & Constraints -> Compare Verified Itineraries -> Adaptive Replanning").
+   - Comprehensive footer with simulated operational disclaimers, category alignment, and transit links.
+2. **Explore (`/explore`):**
+   - Full live search across titles, descriptions, and insider tips.
+   - Category filtering (Heritage, Food, Craft, Nature, Social, Recreation).
+   - Cluster filtering, mobility accessibility filter, and promotional offer toggle.
+   - Interactive card grid with live promotional savings badges and time commitments.
+   - Cultural inspection modal revealing historical narratives, practical insider tips, and voucher conditions.
+3. **Plan (`/plan`):**
+   - Family group composition counters (Adults, Children, Elderly) with real-time group fare impact.
+   - Wheelchair / limited-mobility accessibility toggle with instant constraint filtering.
+   - Thematic interest chips (Heritage, Food, Craft, Nature, Social, Recreation) that dynamically shape itinerary curation.
+   - Strict PKR budget ceiling slider (PKR 1,500 to PKR 35,000+) preventing budget blowouts.
+   - Date picker with Friday Jummah prayer closure advisory.
+   - One-click scenario quickstarts ("Old City Heritage Discovery", "Namak Mandi Gastronomy", "Peshawar Family Explorer").
+4. **Results (`/results`):**
+   - Side-by-side (desktop) & responsive stacked (mobile) comparison between Option 1 (Signature Heritage) and Option 2 (Craft & Gastronomy).
+   - Transparent financial ledger: Total activity costs (PKR), total transit fares (PKR), verified promotional savings (PKR), and unspent budget cushion (PKR).
+   - Thematic trade-offs table (pros, considerations, recommended traveler type).
+   - Step-by-step sequential timeline with calculated transit modes (Zu BRT, ride-hailing, walking) and arrival/departure intervals.
+   - Truthful AI attribution banner with collapsible execution audit log showing tool calls (`discoverExperiences`, `calculateTransitRoute`, etc.).
+   - CTA to launch selected itinerary directly into the active journey tracker.
+5. **Active Journey & Disruption Simulation Lab (`/journey`):**
+   - Live itinerary progress tracker with stop-by-stop completion controls.
+   - Real-time spending tracker with actual variance logging (tracking under/over spend vs budget cushion).
+   - Disruption Simulation Lab with 5 realistic scenarios:
+     1. Heavy Rain in Peshawar (forces outdoor venue closures and rerouting).
+     2. Unexpected Venue Closure (e.g. Sethi House restoration closure).
+     3. Heavy Grand Trunk / Ring Road Traffic (adds 45-minute delay).
+     4. Promotional Voucher Expired.
+     5. Combined Rain + Venue Closure (compound stress test).
+   - Real-time execution via `/api/replan` returning strict constraint-compliant recovery proposal.
+   - Traveler approval review banner with before-and-after change list and one-click "Accept Revised Route" action.
+
+### 3. Truthful AI Attribution & Compliance
+- Integrated `AiAttributionBadge.tsx` across Plan, Results, and Active Journey.
+- Transparently queries backend health (`/api/health`) and identifies:
+  - `gemini-vertex`: Live Google Cloud Vertex AI Agent Platform with Application Default Credentials (ADC).
+  - `deterministic-fallback`: Rawaan Deterministic Planning & Validation Authority (0% hallucination guarantee).
+- Displays full audit trail of tool executions with duration and parameters, never claiming false external connectivity.
+
+### 4. Visual Verification & Inspection Gallery
+Visual validation was performed using Playwright across desktop (1280x800) and mobile (390x844) viewports. All 11 screenshots are saved in `docs/screenshots/`:
+
+| File | Resolution | Description |
+| :--- | :--- | :--- |
+| `01-desktop-home.png` | 1280x800 | Home hero, bespoke skyline vector, metrics, cluster showcase |
+| `02-desktop-explore.png` | 1280x800 | Filterable 32-experience catalog with search and promo badges |
+| `03-desktop-modal.png` | 1280x800 | Detailed experience modal with cultural history and insider tips |
+| `04-desktop-plan.png` | 1280x800 | Experience builder with group counters, budget slider, date picker |
+| `05-desktop-results.png` | 1280x800 | Side-by-side itinerary comparison, cost ledger, transit routes |
+| `06-desktop-journey.png` | 1280x800 | Active journey timeline, live spending tracker, disruption controls |
+| `07-desktop-replan-proposal.png`| 1280x800 | Disruption replanning proposal banner with traveler approval |
+| `08-mobile-journey.png` | 390x844 | Mobile responsive active journey and disruption lab view |
+| `09-mobile-home.png` | 390x844 | Mobile responsive homepage with stacked hero and cluster cards |
+| `10-mobile-explore.png` | 390x844 | Mobile responsive explore catalog with category pill scroll |
+| `11-mobile-plan.png` | 390x844 | Mobile responsive experience builder with accessible touch targets |
+
+### 5. Automated Build & Test Verification
+- **Frontend Build (`npm run build:client`):** Succeeded in 4.88s with TypeScript validation and Vite production bundling (zero warnings).
+- **Backend Verification Suite (`npm test`):** **46/46 tests passing (100%)** verifying all Stage 2 business rules, transit modeling, budget constraints, and replanning logic.
+

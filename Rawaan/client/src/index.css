@@ -1,8 +1,89 @@
 @import "tailwindcss";
 
-:root {
-  --color-peshawar-terracotta: #c25e38;
-  --color-peshawar-copper: #b45309;
-  --color-peshawar-clay: #78350f;
-  --color-peshawar-slate: #1c1917;
+@layer base {
+  :root {
+    --font-serif: 'DM Serif Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-urdu: 'Amiri', 'Noto Nastaliq Urdu', serif;
+
+    --color-peshawar-terracotta: #C25E38;
+    --color-peshawar-terracotta-dark: #9F4522;
+    --color-peshawar-terracotta-light: #FDF6F3;
+    --color-peshawar-copper: #B45309;
+    --color-peshawar-saffron: #D97706;
+    --color-peshawar-walnut: #231712;
+    --color-peshawar-lapis: #1E3A3A;
+    --color-peshawar-slate: #0F282F;
+    --color-peshawar-parchment: #FBF8F3;
+    --color-peshawar-sand: #F3ECE1;
+    --color-peshawar-border: #E6DCB8;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-peshawar-parchment);
+    color: #1C1917;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+  }
+
+  .font-urdu {
+    font-family: var(--font-urdu);
+  }
+}
+
+/* Subtle Jali Pattern Background */
+.bg-jali {
+  background-color: #FBF8F3;
+  background-image: radial-gradient(#C25E38 0.75px, transparent 0.75px), radial-gradient(#B45309 0.75px, #FBF8F3 0.75px);
+  background-size: 30px 30px;
+  background-position: 0 0, 15px 15px;
+  background-opacity: 0.05;
+}
+
+.bg-jali-subtle {
+  background-image: radial-gradient(rgba(194, 94, 56, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Architectural Border Accents */
+.border-editorial {
+  border-color: #E7DECE;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F3ECE1;
+}
+::-webkit-scrollbar-thumb {
+  background: #C25E38;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9F4522;
+}
+
+/* Smooth Focus Rings for Accessibility */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #C25E38;
+  outline-offset: 2px;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }

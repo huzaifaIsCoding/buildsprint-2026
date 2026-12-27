@@ -7,8 +7,8 @@
 | **Stage 1** | **Project Foundation** | **Completed** | Stack selection, architecture, monorepo scaffolding, build validation, Git checkpoint |
 | **Stage 2** | **Core Functionality & AI** | **Completed** | Structured Peshawar dataset (32 spots), Gemini tool calling, validation engine, adaptive replanning, REST APIs, 100% verification pass |
 | **Stage 2 Review** | **Advisor Corrections** | **Completed** | Genuine AI planning, interest-based personalization, Gemini replanning, actual spending math, transit timeline validation, offer date checks, ADC auth cleanup, 46/46 verification pass |
-| **Stage 3** | **UI/UX & Visual Identity** | Pending | Peshawar cultural design system, responsive multi-page layouts, animations |
-| **Stage 4** | **Integration & Refinement** | Pending | Active journey tracking, interactive replanning UI, Playwright E2E tests |
+| **Stage 3** | **UI/UX & Visual Identity** | **Completed** | Contemporary Cultural Editorial design system, bespoke Peshawar vector illustrations, responsive 5-page frontend, Playwright verification, 11 screenshots |
+| **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -61,3 +61,29 @@
   - Mandates traveler approval (`requiresUserApproval: true`).
 - [x] **Comprehensive Verification Suite (`server/src/test-runner.ts`)**:
   - **46 / 46 tests passed (100%)**.
+
+---
+
+## Detailed Stage 3 Checklist
+- [x] **Visual Identity & Design System ("Contemporary Cultural Editorial — Peshawar in Motion")**:
+  - Color tokens: Terracotta (`#C25E38`), Aged Copper (`#B45309`), Walnut (`#231712`), Parchment (`#FBF8F3`), Sand (`#F3ECE1`).
+  - Typography: DM Serif Display (editorial headers), Plus Jakarta Sans (UI body), Amiri (Urdu Nastaliq/Naskh).
+  - Bespoke vector artwork (`PeshawarSkylineHero` with Sethi House jharoka, Ghanta Ghar, Bala Hissar, Qissa Khwani samovar, and Zu Peshawar BRT).
+  - Architectural geometric accents (`JaliDivider`, `ClusterIcon` badges, bilingual logo).
+- [x] **Frontend Architecture & Components**:
+  - Monorepo React + Vite + Tailwind CSS client (`client/src/`).
+  - Shared TypeScript contracts with backend models (`client/src/types/index.ts`).
+  - Truthful AI Attribution Badge (`AiAttributionBadge.tsx`) with collapsible tool execution audit log.
+  - Editorial Navbar with live connectivity badge and mobile drawer.
+  - Cultural footer with operational disclaimers, hackathon category badge, and transit links.
+- [x] **5 Multi-Page Experiences**:
+  - **Home**: Memorable hero with vector skyline, live metric counters, 6-cluster interactive showcase, tri-fold architecture guide, and direct CTAs.
+  - **Explore**: Working search, category filters (Heritage, Food, Craft, Nature, Social, Recreation), cluster selector, accessibility and offers filters, card grid, and inspection modal with cultural stories, insider tips, and offers.
+  - **Plan**: Group composition counters (Adults, Children, Elderly), mobility restriction toggle, interest chips, strict PKR budget ceiling slider (PKR 1,500 - 35,000+), date picker with Friday Jummah warning, preset quick-starts, submitting to `/api/plan`.
+  - **Results**: Side-by-side & responsive itinerary comparison (Option 1 vs Option 2) with transparent financial ledgers, trade-offs, step-by-step timeline with calculated transit transfers, and CTA to launch active journey.
+  - **Active Journey**: Interactive timeline, live spending tracker with variance, stop progress controls, interactive disruption simulation lab (5 scenarios), real-time call to `/api/replan`, and traveler approval review banner.
+- [x] **Verification & Inspection**:
+  - Playwright browser testing and visual inspection.
+  - 11 high-fidelity screenshots saved to `docs/screenshots/` (7 desktop, 4 mobile).
+  - Production client build passes in 4.88s (`npm run build:client`).
+  - Backend test runner passes 46/46 tests (100%) (`npm test`).
