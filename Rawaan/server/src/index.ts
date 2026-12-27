@@ -1,6 +1,13 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { detectAuthStatus } from './agent/gemini';
+import { experiencesRouter } from './routes/experiences';
+import { planRouter } from './routes/plan';
+import { replanRouter } from './routes/replan';
+import { transitRouter } from './routes/transit';
+import { verificationRouter } from './routes/verification';
+import { PESHAWAR_EXPERIENCES } from './data/experiences';
 
 dotenv.config();
 
@@ -10,26 +17,38 @@ const port = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-// Basic health and metadata check
+// Health & Intelligence Layer Status
 app.get('/api/health', (_req: Request, res: Response) => {
+  const auth = detectAuthStatus();
+
   res.json({
     status: 'ok',
-    service: 'Rawaan Experience API',
+    service: 'Rawaan Experience & Planning API',
     city: 'Peshawar, Pakistan',
     timestamp: new Date().toISOString(),
-    stage: 'Stage 1 Foundation'
+    stage: 'Stage 2 — Core Functionality & AI Integration',
+    dataset: {
+      experiencesCount: PESHAWAR_EXPERIENCES.length,
+      authenticity: 'Authentic Peshawar cultural context; simulated operational parameters'
+    },
+    aiIntelligence: {
+      engine: auth.engine,
+      model: auth.model,
+      liveIntegration: auth.liveIntegration,
+      credentialsDetected: auth.credentialsDetected,
+      statusMessage: auth.statusMessage
+    }
   });
 });
 
-// Stubs for Stage 2 features
-app.get('/api/experiences', (_req: Request, res: Response) => {
-  res.json({
-    message: 'Peshawar Experiences dataset endpoint ready for Stage 2 integration',
-    count: 0,
-    data: []
-  });
-});
+// Mounted Routes
+app.use('/api/experiences', experiencesRouter);
+app.use('/api/plan', planRouter);
+app.use('/api/replan', replanRouter);
+app.use('/api/transit', transitRouter);
+app.use('/api/test', verificationRouter);
 
 app.listen(port, () => {
   console.log(`[Rawaan Server] running on http://localhost:${port}`);
+  console.log(`[Rawaan Intelligence] ${detectAuthStatus().statusMessage}`);
 });

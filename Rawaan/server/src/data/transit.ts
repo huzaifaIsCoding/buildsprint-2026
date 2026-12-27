@@ -1,0 +1,288 @@
+import { AreaCluster, GroupProfile, TransitMode, TransitOption } from '../types';
+
+export interface BrtStation {
+  id: string;
+  name: string;
+  urduName: string;
+  zone: number; // 1 to 8 from Chamkani to Karkhano
+  area: AreaCluster;
+  lat: number;
+  lng: number;
+  hasElevatorAndRamps: boolean;
+}
+
+export const ZU_PESHAWAR_BRT_STATIONS: BrtStation[] = [
+  {
+    id: 'brt_chamkani',
+    name: 'Chamkani Station',
+    urduName: 'چمکنی اسٹیشن',
+    zone: 1,
+    area: 'Ring Road & Charsadda Road',
+    lat: 34.0125,
+    lng: 71.6421,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_malik_saad',
+    name: 'Malik Saad Shaheed Station',
+    urduName: 'ملک سعد شہید اسٹیشن',
+    zone: 2,
+    area: 'Old City (Andar Shehr)',
+    lat: 34.0152,
+    lng: 71.5821,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_khyber_bazaar',
+    name: 'Khyber Bazaar Station',
+    urduName: 'خیبر بازار اسٹیشن',
+    zone: 3,
+    area: 'Old City (Andar Shehr)',
+    lat: 34.0092,
+    lng: 71.5711,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_railway_saddar',
+    name: 'Saddar / Railway Station',
+    urduName: 'صدر ریلوے اسٹیشن',
+    zone: 4,
+    area: 'Saddar Cantonment',
+    lat: 34.0068,
+    lng: 71.5615,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_saddar',
+    name: 'Saddar Station',
+    urduName: 'صدر اسٹیشن',
+    zone: 4,
+    area: 'Saddar Cantonment',
+    lat: 34.0028,
+    lng: 71.5524,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_cantt',
+    name: 'Cantonment Station',
+    urduName: 'کینٹ اسٹیشن',
+    zone: 4,
+    area: 'Saddar Cantonment',
+    lat: 34.0041,
+    lng: 71.5431,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_tehkal',
+    name: 'Tehkal Station',
+    urduName: 'تہکال اسٹیشن',
+    zone: 5,
+    area: 'University Road',
+    lat: 33.9958,
+    lng: 71.5034,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_university',
+    name: 'University of Peshawar Station',
+    urduName: 'یونیورسٹی آف پشاور اسٹیشن',
+    zone: 6,
+    area: 'University Road',
+    lat: 33.9978,
+    lng: 71.4825,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_bab_e_peshawar',
+    name: 'Bab-e-Peshawar Station',
+    urduName: 'بابِ پشاور اسٹیشن',
+    zone: 7,
+    area: 'Hayatabad',
+    lat: 33.9841,
+    lng: 71.4412,
+    hasElevatorAndRamps: true
+  },
+  {
+    id: 'brt_karkhano',
+    name: 'Karkhano Market Station',
+    urduName: 'کارخانو مارکیٹ اسٹیشن',
+    zone: 8,
+    area: 'Khyber Pass Corridor',
+    lat: 33.9982,
+    lng: 71.4012,
+    hasElevatorAndRamps: true
+  }
+];
+
+// Haversine formula to calculate straight-line distance in km
+export function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371; // Earth radius in km
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const directDistance = R * c;
+  // Road routing multiplier for urban Peshawar turns (approx 1.3x)
+  return Math.round(directDistance * 1.3 * 10) / 10;
+}
+
+export function findNearestBrtStation(lat: number, lng: number): BrtStation {
+  let closest = ZU_PESHAWAR_BRT_STATIONS[0];
+  let minDistance = Infinity;
+
+  for (const station of ZU_PESHAWAR_BRT_STATIONS) {
+    const dist = calculateDistanceKm(lat, lng, station.lat, station.lng);
+    if (dist < minDistance) {
+      minDistance = dist;
+      closest = station;
+    }
+  }
+
+  return closest;
+}
+
+/**
+ * Calculates transit options between two geographical coordinates
+ * Evaluates Zu Peshawar BRT, ride-hailing (rickshaw/cab), and walking.
+ */
+export function calculateTransitOptions(
+  origin: { lat: number; lng: number; area: AreaCluster; name: string },
+  destination: { lat: number; lng: number; area: AreaCluster; name: string },
+  groupProfile: GroupProfile
+): TransitOption[] {
+  const roadDistanceKm = calculateDistanceKm(origin.lat, origin.lng, destination.lat, destination.lng);
+  const options: TransitOption[] = [];
+
+  const totalPeople = groupProfile.adults + groupProfile.children + groupProfile.seniors;
+
+  // 1. Walking option (feasible only for short distances and if mobility constraints allow)
+  if (roadDistanceKm <= 1.2) {
+    // If mobility constrained (e.g. wheelchair/grandparent), walking > 0.4 km is strenuous
+    const isFeasibleWalk = !groupProfile.mobilityConstraint || roadDistanceKm <= 0.4;
+    const walkMinutes = Math.round(roadDistanceKm * (groupProfile.mobilityConstraint ? 20 : 14));
+
+    if (isFeasibleWalk) {
+      options.push({
+        mode: 'walking',
+        modeName: 'Heritage Pedestrian Walk',
+        distanceKm: roadDistanceKm,
+        durationMinutes: Math.max(5, walkMinutes),
+        estimatedCostPKR: 0,
+        notes:
+          groupProfile.mobilityConstraint && roadDistanceKm <= 0.4
+            ? 'Short level pedestrian heritage walk with smooth paving; suitable for seniors at a gentle pace.'
+            : 'Scenic walk through historic Old City / Saddar streets with no transit cost.'
+      });
+    }
+  }
+
+  // 2. Zu Peshawar BRT Option
+  const originStation = findNearestBrtStation(origin.lat, origin.lng);
+  const destStation = findNearestBrtStation(destination.lat, destination.lng);
+
+  const walkToOriginBrt = calculateDistanceKm(origin.lat, origin.lng, originStation.lat, originStation.lng);
+  const walkFromDestBrt = calculateDistanceKm(destination.lat, destination.lng, destStation.lat, destStation.lng);
+
+  // BRT makes sense if travel distance is over 1.5 km or crosses clusters
+  if (roadDistanceKm >= 1.2 || origin.area !== destination.area) {
+    const zonesTraveled = Math.abs(destStation.zone - originStation.zone);
+    const brtRideMinutes = Math.max(10, zonesTraveled * 4 + 6);
+    const accessMinutes = Math.round((walkToOriginBrt + walkFromDestBrt) * 12) + 5; // buffer for boarding
+    const totalBrtTime = brtRideMinutes + accessMinutes;
+
+    // Zu Peshawar Fare formula (PKR per adult: 20 base + 5 per zone; kids half; seniors half)
+    const adultFare = 20 + zonesTraveled * 5;
+    const childFare = Math.round(adultFare * 0.5);
+    const seniorFare = Math.round(adultFare * 0.5);
+
+    const totalGroupFare =
+      groupProfile.adults * adultFare +
+      groupProfile.children * childFare +
+      groupProfile.seniors * seniorFare;
+
+    options.push({
+      mode: 'brt',
+      modeName: 'Zu Peshawar BRT (Rapid Transit)',
+      distanceKm: roadDistanceKm,
+      durationMinutes: totalBrtTime,
+      estimatedCostPKR: totalGroupFare,
+      brtBoardingStation: originStation.name,
+      brtAlightingStation: destStation.name,
+      notes: `Board at ${originStation.name}, alight at ${destStation.name}. Fully climate-controlled with elevators, priority wheelchair bays, and step-free level boarding at every station.`
+    });
+  }
+
+  // 3. Ride-Hailing / Auto-Rickshaw Option (Door-to-door direct)
+  // Auto-rickshaw base PKR 150 + PKR 40/km. If group > 4, may require family 5-seater cab or 6-seater rickshaw (approx 1.2x)
+  const baseRideFare = 150;
+  const perKmRate = 45;
+  const vehicleMultiplier = totalPeople > 4 ? 1.2 : 1.0;
+  const directRideMinutes = Math.round(roadDistanceKm * 3.2 + 8); // Peshawar traffic buffer
+  const rideCost = Math.round((baseRideFare + roadDistanceKm * perKmRate) * vehicleMultiplier);
+
+  options.push({
+    mode: 'ride_hailing',
+    modeName: 'Door-to-Door Ride / Family Rickshaw',
+    distanceKm: roadDistanceKm,
+    durationMinutes: directRideMinutes,
+    estimatedCostPKR: rideCost,
+    notes:
+      groupProfile.mobilityConstraint
+        ? 'Direct vehicle drop-off at entrance; zero walking required between stops, ideal for elderly or limited mobility.'
+        : 'Convenient direct hop without station transit.'
+  });
+
+  return options;
+}
+
+/**
+ * Selects the optimal transit option based on group preferences and accessibility
+ */
+export function selectBestTransit(
+  options: TransitOption[],
+  groupProfile: GroupProfile,
+  preferBrt: boolean = true
+): TransitOption {
+  if (options.length === 0) {
+    return {
+      mode: 'walking',
+      modeName: 'Local Foot Transit',
+      distanceKm: 0.2,
+      durationMinutes: 5,
+      estimatedCostPKR: 0,
+      notes: 'Immediate vicinity transition'
+    };
+  }
+
+  // If there is an easy short walk (< 0.4 km) and no severe mobility issue, prefer walk
+  const walk = options.find((o) => o.mode === 'walking');
+  if (walk && walk.distanceKm <= 0.4) {
+    return walk;
+  }
+
+  // If mobility constraint is strict, prefer ride-hailing for door-to-door ease unless BRT is requested and budget is tight
+  if (groupProfile.mobilityConstraint) {
+    // If budget is tight (< 2000 remaining per stop), BRT offers elevators and costs much less
+    const brt = options.find((o) => o.mode === 'brt');
+    const ride = options.find((o) => o.mode === 'ride_hailing');
+
+    if (preferBrt && brt) {
+      return brt;
+    }
+    return ride || brt || options[0];
+  }
+
+  // Default: if BRT available and cheaper, use BRT; else ride
+  const brt = options.find((o) => o.mode === 'brt');
+  if (preferBrt && brt) {
+    return brt;
+  }
+
+  const ride = options.find((o) => o.mode === 'ride_hailing');
+  return ride || options[0];
+}

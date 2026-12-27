@@ -1,0 +1,225 @@
+export type ExperienceCategory =
+  | 'heritage'
+  | 'food'
+  | 'craft'
+  | 'nature'
+  | 'social'
+  | 'recreation'
+  | 'business';
+
+export type AreaCluster =
+  | 'Old City (Andar Shehr)'
+  | 'Saddar Cantonment'
+  | 'University Road'
+  | 'Hayatabad'
+  | 'Khyber Pass Corridor'
+  | 'Ring Road & Charsadda Road';
+
+export type PriceTier = 'free' | 'budget' | 'moderate' | 'premium';
+
+export type IndoorOutdoorType = 'indoor' | 'outdoor' | 'mixed';
+
+export interface OfferRule {
+  offerId: string;
+  title: string;
+  description: string;
+  discountType: 'percentage' | 'flat' | 'free_item';
+  discountValue: number; // e.g. 15 for 15% or 500 for PKR 500 flat
+  minimumSpendingPKR: number;
+  validDays: ('Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday')[];
+  validFromHour: string; // "12:00"
+  validToHour: string;   // "17:00"
+  expirationDate: string; // ISO date e.g. "2027-12-31"
+  applicableGroupSizeMin?: number;
+  simulatedOffer: true;
+}
+
+export interface Experience {
+  id: string;
+  name: string;
+  urduName: string;
+  category: ExperienceCategory;
+  location: {
+    area: AreaCluster;
+    address: string;
+    lat: number;
+    lng: number;
+    indoorOutdoor: IndoorOutdoorType;
+    nearestBrtStation?: string;
+  };
+  pricing: {
+    averageCostPerPerson: number; // in PKR
+    childCostPerPerson: number;   // in PKR (often discounted or 0)
+    seniorCostPerPerson: number;  // in PKR
+    entryFeePerPerson: number;    // in PKR
+    familyComboPricePKR?: number; // Package if applicable
+    tier: PriceTier;
+    pricingNote?: string;
+  };
+  timing: {
+    openHour: string;   // e.g. "09:00"
+    closeHour: string;  // e.g. "18:00"
+    closedDays: ('Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday')[];
+    bestTimeToVisit: 'morning' | 'afternoon' | 'evening' | 'night';
+    typicalDurationMinutes: number;
+  };
+  accessibility: {
+    wheelchairAccessible: boolean;
+    elderlyFriendly: boolean;
+    strollerFriendly: boolean;
+    physicalExertionLevel: 'low' | 'moderate' | 'high';
+    notes: string;
+  };
+  culturalStory: string;
+  insiderTip: string;
+  offers: OfferRule[];
+  tags: string[];
+  operationalDataDisclaimer: string;
+}
+
+export type TransitMode = 'brt' | 'ride_hailing' | 'walking';
+
+export interface TransitOption {
+  mode: TransitMode;
+  modeName: string;
+  durationMinutes: number;
+  estimatedCostPKR: number; // Group cost
+  distanceKm: number;
+  notes: string;
+  brtBoardingStation?: string;
+  brtAlightingStation?: string;
+}
+
+export interface GroupProfile {
+  adults: number;
+  children: number;
+  seniors: number;
+  mobilityConstraint: boolean;
+  interests: ExperienceCategory[];
+  budgetLimitPKR: number;
+  startTime: string; // e.g. "09:30"
+  endTime: string;   // e.g. "18:00"
+  dayOfWeek: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+}
+
+export interface AppliedOffer {
+  offerId: string;
+  title: string;
+  originalCostPKR: number;
+  discountPKR: number;
+  finalCostPKR: number;
+  explanation: string;
+}
+
+export interface ItineraryStop {
+  stopNumber: number;
+  experienceId: string;
+  experienceName: string;
+  urduName: string;
+  category: ExperienceCategory;
+  area: AreaCluster;
+  arrivalTime: string;
+  departureTime: string;
+  durationMinutes: number;
+  baseCostPKR: number;
+  entryFeesPKR: number;
+  appliedOffer?: AppliedOffer;
+  netCostPKR: number;
+  indoorOutdoor: IndoorOutdoorType;
+  accessibilityNotes: string;
+  activityDescription: string;
+  insiderTip: string;
+  transitFromPrevious?: TransitOption;
+  status?: 'completed' | 'in_progress' | 'upcoming' | 'skipped' | 'replaced';
+}
+
+export interface Itinerary {
+  id: string;
+  title: string;
+  theme: 'cultural_heritage' | 'culinary_and_social' | 'family_comfort' | 'compact_explorer';
+  summary: string;
+  pacingNote: string;
+  stops: ItineraryStop[];
+  totalActivitiesCostPKR: number;
+  totalTransitCostPKR: number;
+  totalEstimatedCostPKR: number;
+  totalSavingsPKR: number;
+  budgetCeilingPKR: number;
+  remainingBudgetPKR: number;
+  totalDurationMinutes: number;
+  accessibilityVerified: boolean;
+  accessibilitySummary: string;
+  tradeOffs: {
+    pros: string[];
+    cons: string[];
+    bestFor: string;
+  };
+  curatorNote: string;
+  disclaimer: string;
+}
+
+export interface PlanRequest {
+  groupProfile: GroupProfile;
+  preferredTheme?: 'heritage' | 'food' | 'balanced';
+  allowBrt?: boolean;
+}
+
+export interface PlanResponse {
+  success: boolean;
+  options: Itinerary[];
+  toolActivitySummary: string[];
+  aiAttribution: {
+    engine: 'gemini-vertex' | 'gemini-developer-api' | 'deterministic-fallback';
+    model: string;
+    liveIntegration: boolean;
+    credentialsDetected: boolean;
+    statusMessage: string;
+  };
+  validationReport: {
+    allStopsVerified: boolean;
+    budgetAdhered: boolean;
+    openingHoursChecked: boolean;
+    accessibilityPassed: boolean;
+  };
+}
+
+export type DisruptionType = 'rain' | 'venue_closure' | 'expired_offer' | 'traffic_congestion';
+
+export interface DisruptionEvent {
+  type: DisruptionType;
+  description: string;
+  affectedStopNumber?: number;
+  affectedExperienceId?: string;
+  currentStopNumber: number; // which stop has been completed or is active
+  actualSpentSoFarPKR: number;
+  currentTime: string; // e.g. "13:30"
+}
+
+export interface ReplanRequest {
+  originalItinerary: Itinerary;
+  groupProfile: GroupProfile;
+  disruption: DisruptionEvent;
+}
+
+export interface ReplanResponse {
+  success: boolean;
+  originalItineraryId: string;
+  revisedItinerary: Itinerary;
+  disruptionSummary: {
+    disruptionType: DisruptionType;
+    trigger: string;
+    whyChanged: string;
+    changesSummary: string[];
+    costImpactPKR: number; // Difference (+ or -)
+    timeImpactMinutes: number;
+  };
+  requiresUserApproval: true;
+  userPrompt: string;
+  toolActivitySummary: string[];
+  aiAttribution: {
+    engine: 'gemini-vertex' | 'gemini-developer-api' | 'deterministic-fallback';
+    model: string;
+    liveIntegration: boolean;
+    statusMessage: string;
+  };
+}
