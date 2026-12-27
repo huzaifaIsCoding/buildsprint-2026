@@ -8,6 +8,7 @@
 | **Stage 2** | **Core Functionality & AI** | **Completed** | Structured Peshawar dataset (32 spots), Gemini tool calling, validation engine, adaptive replanning, REST APIs, 100% verification pass |
 | **Stage 2 Review** | **Advisor Corrections** | **Completed** | Genuine AI planning, interest-based personalization, Gemini replanning, actual spending math, transit timeline validation, offer date checks, ADC auth cleanup, 46/46 verification pass |
 | **Stage 3** | **UI/UX & Visual Identity** | **Completed** | Contemporary Cultural Editorial design system, bespoke Peshawar vector illustrations, responsive 5-page frontend, Playwright verification, 11 screenshots |
+| **Stage 3A** | **Homepage Creative Refinement** | **In Progress** | ADC authentication verified for `gdp-event-reirus`, Imagen 3 retirement corrected, migrated to `gemini-2.5-flash-image`, dry-run verified, ready for test generation |
 | **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
@@ -87,3 +88,16 @@
   - 11 high-fidelity screenshots saved to `docs/screenshots/` (7 desktop, 4 mobile).
   - Production client build passes in 4.88s (`npm run build:client`).
   - Backend test runner passes 46/46 tests (100%) (`npm test`).
+
+---
+
+## Detailed Stage 3A Checklist (Independent Image-Generation Pipeline)
+- [x] Investigate subagent failure root cause (Helium Medium planner quota exhaustion).
+- [x] Identify model lifecycle retirement of Imagen 3 (`imagen-3.0-generate-002` retired June 30, 2026).
+- [x] Migrate architecture and script to supported multimodal model (`gemini-2.5-flash-image`).
+- [x] Verify local Google Cloud CLI & Application Default Credentials (ADC) for project `gdp-event-reirus` without credential leakage.
+- [x] Implement decoupled, development-only image-generation script (`scripts/generate-artwork.ts`) using `generateContent` with `Modality.IMAGE`.
+- [x] Configure curated editorial prompts for 4 companion assets (`namak-mandi.png`, `sethi-house.png`, `bazaar-craft.png`, `zu-transit.png`).
+- [x] Verify dry-run compilation and execution (`npm run art:preview`).
+- [x] Document cost breakdown (~$0.04/image; total ~$0.16–$0.64 for complete set).
+- [ ] Await user approval before executing single test generation (`namak-mandi.png`).

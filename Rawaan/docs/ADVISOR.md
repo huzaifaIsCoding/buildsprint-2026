@@ -187,3 +187,53 @@ Visual validation was performed using Playwright across desktop (1280x800) and m
 - **Frontend Build (`npm run build:client`):** Succeeded in 4.88s with TypeScript validation and Vite production bundling (zero warnings).
 - **Backend Verification Suite (`npm test`):** **46/46 tests passing (100%)** verifying all Stage 2 business rules, transit modeling, budget constraints, and replanning logic.
 
+---
+
+## Stage 3A Review & Investigation Record — Independent Image-Generation Workflow
+
+### 1. Root Cause Analysis of Subagent Failures
+- **Symptom:** Native image-generation subagent calls failed with `429 RESOURCE_EXHAUSTED`.
+- **Finding:** The failure originated in the specialized subagent's internal Gemini Helium Medium planner prior to tool execution, not in image rendering itself. Overriding subagent model parameters to `flash` did not bypass the internally bound Helium planner.
+- **Decision:** Shift to an independent, programmatic generation workflow via Google Cloud Vertex AI's official publisher models using our project's existing Node.js environment and `@google/genai` SDK.
+
+### 2. Model Evaluation & Cost Breakdown
+- **Standard Quality Model:** `imagen-3.0-generate-002` on Vertex AI (`us-central1`).
+  - Cost: **$0.04 per generated image** (approx. PKR 11.20).
+  - Capabilities: Full text-to-image photorealism, nuanced cultural lighting, architectural detail, and editorial styling.
+- **Fast Iteration Model:** `imagen-3.0-fast-generate-001` on Vertex AI (`us-central1`).
+  - Cost: **$0.02 per generated image** (approx. PKR 5.60).
+  - Capabilities: Low latency text-to-image, ideal for rapid composition testing.
+- **Estimated Budget for Stage 3A Assets:**
+  - 4 companion assets (`namak-mandi.png`, `sethi-house.png`, `bazaar-craft.png`, `zu-transit.png`).
+  - Baseline cost: $0.16 for 4 images ($0.08 with fast model).
+  - Total with 2–3 refinement iterations: **$0.48 – $0.64**, negligible relative to Google Cloud BuildSprint event credits.
+
+### 3. Implementation & Architecture
+- **Script:** `scripts/generate-artwork.ts` (invoked via `npm run art:preview` or `npm run art:generate`).
+- **Safety & Isolation:**
+  - Zero production dependencies or modifications to Express backend or React client.
+  - No committed API keys or service account files.
+  - Authenticates ambiently via Google Cloud Application Default Credentials (ADC).
+  - Supports `--dry-run`, `--asset <name>`, and `--model <id>`.
+
+### 4. Dual Utility: ADC Unlocks Both Image Generation and Stage 4 Live Gemini Integration
+- Authenticating via `gcloud auth application-default login` for project `gdp-event-reirus` provides credentials recognized by `@google/genai` for both:
+  1. Vertex AI Multimodal Image Generation (`gemini-2.5-flash-image`).
+  2. Vertex AI Gemini 2.5 Flash Agent Platform (`ai.models.generateContent` with function calling for planning and replanning).
+- Once authenticated, the Lead Developer (Antigravity) can autonomously run art direction, generation, visual inspection, prompt refinement, asset replacement, and Playwright verification without requiring manual user intervention for each visual asset.
+
+### 5. Advisor Correction: Migration from Retired Imagen 3 to Gemini 2.5 Flash Image
+- **Finding:** The external advisor discovered via official Google Cloud documentation (`https://docs.cloud.google.com/gemini/platform/models/model-versions`) that `imagen-3.0-generate-002` and `imagen-3.0-fast-generate-001` were retired on June 30, 2026.
+- **SDK Divergence Addressed:**
+  - Imagen 3 previously utilized `ai.models.generateImages()` returning `generatedImages[].image.imageBytes`.
+  - The current active multimodal model is **`gemini-2.5-flash-image`**, which uses `ai.models.generateContent()` with `config.responseModalities: [Modality.IMAGE]` and `config.imageConfig: { aspectRatio: '16:9' }`.
+  - Generated image bytes are returned in standard candidate parts: `candidate.content.parts[].inlineData.data` as base64-encoded strings.
+- **Pricing Alignment:**
+  - Standard Gemini 2.5 Flash token pricing: $0.30/1M input tokens, $30.00/1M image output tokens (effectively ~$0.039 to $0.04 per generated image).
+- **Environment Verification:**
+  - Local ADC authenticated under `imhuzaifa54@gmail.com`.
+  - Quota project confirmed bound to `gdp-event-reirus` in `%APPDATA%\gcloud\application_default_credentials.json`.
+  - Zero secrets or token values logged or committed.
+
+
+

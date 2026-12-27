@@ -1,0 +1,182 @@
+import { GoogleGenAI, Modality } from '@google/genai';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+/**
+ * Development Utility: Independent Image-Generation for Rawaan Visual Assets
+ * Uses official Google GenAI SDK with Google Cloud Vertex AI (Gemini Flash Image).
+ *
+ * Model: gemini-2.5-flash-image (Active GA Model)
+ * Replaces retired Imagen 3 endpoints (retired June 30, 2026).
+ *
+ * NOTE: This is strictly a development-time script and is never bundled
+ * or executed in production.
+ */
+
+interface AssetConfig {
+  filename: string;
+  title: string;
+  description: string;
+  prompt: string;
+  aspectRatio: '1:1' | '16:9' | '4:3' | '3:4' | '21:9';
+}
+
+export const ASSET_CATALOG: Record<string, AssetConfig> = {
+  'namak-mandi': {
+    filename: 'namak-mandi.png',
+    title: 'Namak Mandi Culinary Heritage',
+    description: 'Traditional Shinwari karahi and local Peshawar gastronomy',
+    prompt:
+      'Editorial cultural photograph of authentic Peshawar gastronomy: a sizzling Shinwari lamb karahi cooked with fresh tomatoes in a rustic seasoned black iron wok, garnished with whole green chilies and fine julienned ginger, accompanied by warm charred tandoori naan bread on craft paper and a traditional steaming brass cup of green cardamom kahwa tea, set on a dark textured walnut table, warm cinematic golden hour sidelight, editorial food magazine style, rich tactile textures, zero artificial plastic sheen.',
+    aspectRatio: '16:9'
+  },
+  'sethi-house': {
+    filename: 'sethi-house.png',
+    title: 'Sethi House Regional Craftsmanship',
+    description: "Peshawar's architectural heritage and intricate timber craftsmanship",
+    prompt:
+      'Architectural editorial composition of historic Sethi House in Mohallah Sethian, Peshawar: intricately hand-carved deodar cedar timber jharoka balcony with delicate geometric wooden latticework, sunlight streaming through colored stained-glass fanlights casting ruby and amber patterns across weathered terracotta brick walls and high decorative plasterwork, atmospheric dust motes, warm historical documentary aesthetic, tactile architectural textures.',
+    aspectRatio: '16:9'
+  },
+  'bazaar-craft': {
+    filename: 'bazaar-craft.png',
+    title: 'Ancient Brass & Copper Artisanship',
+    description: 'Traditional metalcraft and master artisans in the historic bazaar',
+    prompt:
+      'Close-up editorial documentary portrait of a master Pashtun coppersmith in the ancient Qissa Khwani metalcraft bazaar of Peshawar: weathered skilled hands carefully hand-hammering delicate floral relief patterns into an ornate brass tea samovar using traditional steel chisels, fine metallic copper dust illuminated by warm directional window light, background filled with hanging copper trays and hand-engraved brass vessels, deep terracotta and aged copper patina, soulful craftsmanship.',
+    aspectRatio: '16:9'
+  },
+  'zu-transit': {
+    filename: 'zu-transit.png',
+    title: 'Contemporary Peshawar & Zu Transit',
+    description: 'Modern urban mobility and contemporary Peshawar in motion',
+    prompt:
+      'Contemporary editorial urban photograph of Peshawar in motion: a sleek modern hybrid Zu Peshawar BRT transit bus gracefully moving along an elevated transit overpass during dusk, motion blur conveying progressive mobility, with the distant historic silhouette of Peshawar and dusk twilight sky in terracotta and deep indigo, warm street lamps beginning to glow below, clean balanced composition, celebrating contemporary urban Pakistan.',
+    aspectRatio: '16:9'
+  }
+};
+
+async function main() {
+  const args = process.argv.slice(2);
+  const isDryRun = args.includes('--dry-run');
+  const showHelp = args.includes('--help') || args.includes('-h');
+  const assetArgIndex = args.indexOf('--asset');
+  const assetKey = assetArgIndex !== -1 ? args[assetArgIndex + 1] : null;
+  const modelArgIndex = args.indexOf('--model');
+  const model = modelArgIndex !== -1 ? args[modelArgIndex + 1] : 'gemini-2.5-flash-image';
+
+  if (showHelp) {
+    console.log(`
+Rawaan Visual Asset Generator (Vertex AI Gemini Flash Image)
+Usage:
+  npx tsx scripts/generate-artwork.ts [options]
+
+Options:
+  --dry-run          Preview catalog, prompts, target paths, model and cost without calling API
+  --asset <name>     Generate specific asset: namak-mandi | sethi-house | bazaar-craft | zu-transit | all
+  --model <id>       Model ID (default: gemini-2.5-flash-image)
+  --help, -h         Show this help message
+    `);
+    return;
+  }
+
+  const project = process.env.GOOGLE_CLOUD_PROJECT || 'gdp-event-reirus';
+  const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
+
+  console.log('====================================================');
+  console.log('Rawaan — Independent Image Generation Utility');
+  console.log(`Project:  ${project}`);
+  console.log(`Location: ${location}`);
+  console.log(`Model:    ${model} (Gemini Multimodal Image Generation)`);
+  console.log(`Mode:     ${isDryRun ? 'DRY-RUN (No API Calls)' : 'LIVE GENERATION'}`);
+  console.log('====================================================\n');
+
+  const targets = assetKey === 'all' || !assetKey ? Object.keys(ASSET_CATALOG) : [assetKey];
+
+  for (const key of targets) {
+    const asset = ASSET_CATALOG[key];
+    if (!asset) {
+      console.error(`Unknown asset key: "${key}". Available keys: ${Object.keys(ASSET_CATALOG).join(', ')}`);
+      process.exit(1);
+    }
+
+    const outputDir = path.resolve(process.cwd(), 'client', 'public', 'assets');
+    const outputPath = path.join(outputDir, asset.filename);
+
+    console.log(`[Asset] ${asset.title} (${key})`);
+    console.log(`  Target File:  ${outputPath}`);
+    console.log(`  Aspect Ratio: ${asset.aspectRatio}`);
+    console.log(`  Est. Cost:    ~$0.04 (Image output tokens)`);
+    console.log(`  Prompt:       "${asset.prompt.slice(0, 100)}..."\n`);
+
+    if (isDryRun) {
+      console.log('  [Dry-run active]: Skipping live Vertex AI call.\n');
+      continue;
+    }
+
+    // Live Generation Execution using Gemini 2.5 Flash Image via generateContent
+    try {
+      console.log(`  Calling Vertex AI Gemini Image API (${model})...`);
+      const ai = new GoogleGenAI({
+        vertexai: true,
+        project,
+        location
+      });
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: asset.prompt,
+        config: {
+          responseModalities: [Modality.IMAGE],
+          imageConfig: {
+            aspectRatio: asset.aspectRatio
+          }
+        }
+      });
+
+      let imageBuffer: Buffer | null = null;
+      let textNote: string = '';
+
+      const candidates = response.candidates || [];
+      for (const candidate of candidates) {
+        const parts = candidate.content?.parts || [];
+        for (const part of parts) {
+          if (part.text) {
+            textNote += part.text;
+          }
+          if (part.inlineData && part.inlineData.data) {
+            imageBuffer = Buffer.from(part.inlineData.data, 'base64');
+            break;
+          }
+        }
+        if (imageBuffer) break;
+      }
+
+      if (!imageBuffer) {
+        console.error(`  [FAILED] No image bytes returned for ${key}.`);
+        if (textNote) {
+          console.error(`  Model text note: ${textNote}`);
+        }
+        continue;
+      }
+
+      if (!fs.existsSync(outputDir)) {
+        fs.mkdirSync(outputDir, { recursive: true });
+      }
+
+      fs.writeFileSync(outputPath, imageBuffer);
+      console.log(`  [SUCCESS] Wrote ${imageBuffer.length} bytes to ${outputPath}`);
+      if (textNote) {
+        console.log(`  Model note: ${textNote.trim()}`);
+      }
+      console.log('');
+    } catch (err: any) {
+      console.error(`  [ERROR] Failed to generate ${key}:`, err?.message || err);
+    }
+  }
+}
+
+main().catch((err) => {
+  console.error('Fatal execution error:', err);
+  process.exit(1);
+});

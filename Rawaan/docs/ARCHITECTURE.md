@@ -162,3 +162,21 @@ $$\text{Arrival Time}_{\text{Stop } i} = \text{Departure Time}_{\text{Stop } i-1
 - Location configured to `global` (`GOOGLE_CLOUD_LOCATION=global`).
 - Credentials provided ambiently via Google Cloud Application Default Credentials (ADC) or `GOOGLE_APPLICATION_CREDENTIALS`.
 - No client-side or developer API-key fallback.
+
+## 6. Independent Development-Time Image Generation Architecture (Stage 3A)
+To establish an autonomous creative direction workflow without dependency on rate-limited chat subagents:
+- **Model Migration (Post-Imagen Retirement):** As per Google's official model lifecycle documentation, legacy Imagen 3 endpoints (`imagen-3.0-generate-002` and `imagen-3.0-fast-generate-001`) were retired on June 30, 2026. The pipeline has been updated to Google's active multimodal image-generation model:
+  - **Active Model:** `gemini-2.5-flash-image` (Generally Available on Vertex AI).
+  - **Pricing:** $0.30 / 1M input tokens, $30.00 / 1M image output tokens (~$0.039 - $0.04 per generated image).
+- **SDK Method & Structure:**
+  - Invoked via `ai.models.generateContent({ model: 'gemini-2.5-flash-image', contents: prompt, config: { responseModalities: [Modality.IMAGE], imageConfig: { aspectRatio: '16:9' } } })`.
+  - Image data extracted from `candidate.content.parts[].inlineData.data` as base64 bytes.
+- **Region & Endpoint:** `us-central1` (or `global`).
+- **Decoupled Execution:** Standalone utility ([`scripts/generate-artwork.ts`](file:///d:/Projects/BuildSprint-2026/Rawaan/scripts/generate-artwork.ts)) invoked via `npx tsx` / `npm run art:preview` / `npm run art:generate`.
+- **Target Assets:** High-resolution 16:9 PNG editorial assets written directly to `client/public/assets/`:
+  - `namak-mandi.png` (Culinary heritage)
+  - `sethi-house.png` (Architectural timber craft)
+  - `bazaar-craft.png` (Ancient copper & brass artisanship)
+  - `zu-transit.png` (Contemporary Peshawar in motion)
+- **Zero Production Footprint:** The script is strictly a development-time tool; no generation logic or credentials are ever included in the production client bundle or Express server.
+- **Dual ADC Utility:** The Application Default Credentials (ADC) established for image generation automatically empower the Stage 4 live Gemini Agent Platform integration.
