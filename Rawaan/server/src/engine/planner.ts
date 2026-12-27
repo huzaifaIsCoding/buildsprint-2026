@@ -10,13 +10,19 @@ import {
 } from './validation';
 import {
   Experience,
+  ExperienceCategory,
   GroupProfile,
   Itinerary,
   ItineraryStop,
   PlanRequest,
   PlanResponse
 } from '../types';
-import { detectAuthStatus, executeLiveGeminiFunctionCalling, initializeGenAIClient } from '../agent/gemini';
+import {
+  detectAuthStatus,
+  executeLiveGeminiFunctionCalling,
+  initializeGenAIClient,
+  GeminiPlanProposal
+} from '../agent/gemini';
 import { executeToolCall } from '../agent/tools';
 
 /**
@@ -80,99 +86,11 @@ export function buildItineraryStop(
 }
 
 /**
- * Curates Option A: Peshawar Heritage & Living Culture Trail
- */
-export function curateHeritageTrailItinerary(
-  groupProfile: GroupProfile,
-  allowBrt: boolean = true,
-  toolSummaries: string[] = []
-): Itinerary | null {
-  // Candidate sequence of IDs suitable for heritage & living culture
-  const sequenceIds = [
-    'exp_peshawar_museum',
-    'exp_gor_khatri',
-    'exp_qissa_khwani',
-    'exp_namak_mandi_karahi',
-    'exp_shahi_bagh'
-  ];
-
-  return assembleAndValidateItinerary(
-    'itn_heritage_trail',
-    'Peshawar Heritage & Living Traditions Trail',
-    'cultural_heritage',
-    'An enriching journey through Gandhara masterpieces, ancient Silk Road caravanserais, storyteller tea alleys, and authentic Shinwari dining with senior-friendly access.',
-    'Relaxed pacing with shaded courtyard breaks and priority seating for elders.',
-    sequenceIds,
-    groupProfile,
-    allowBrt,
-    {
-      pros: [
-        'Covers the most revered historical landmarks of Peshawar in chronological order.',
-        'Peshawar Museum and Gor Khatri feature complete step-free ramp accessibility.',
-        'Authentic Namak Mandi Shinwari feast included within budget limits.',
-        'Efficient transit utilizing climate-controlled Zu Peshawar BRT.'
-      ],
-      cons: [
-        'Bazaar lanes around Qissa Khwani can experience pedestrian footfall during peak afternoons.',
-        'Requires early start (10:00) to complete all five stops comfortably.'
-      ],
-      bestFor:
-        'Families seeking deep cultural discovery, architectural wonder, and world-class local dining without exhausting elderly members.'
-    },
-    'Curated specifically for multi-generational families. Every stop has been verified for seating and step-free navigation.',
-    toolSummaries
-  );
-}
-
-/**
- * Curates Option B: Cantonment, Crafts & Green Oasis
- */
-export function curateFamilyComfortItinerary(
-  groupProfile: GroupProfile,
-  allowBrt: boolean = true,
-  toolSummaries: string[] = []
-): Itinerary | null {
-  const sequenceIds = [
-    'exp_cantt_promenade',
-    'exp_deans_craft_hub',
-    'exp_jans_deli',
-    'exp_dabgari_pottery',
-    'exp_tatara_park'
-  ];
-
-  return assembleAndValidateItinerary(
-    'itn_family_comfort',
-    'Peshawar Cantonment, Crafts & Green Oasis Promenade',
-    'family_comfort',
-    'A tranquil, spacious itinerary highlighting colonial green promenades, climate-controlled artisan bazaars, retro British-era high tea, hands-on pottery, and a sunset lake walk.',
-    'Gentle walking pace with generous tea and seated craft interludes.',
-    sequenceIds,
-    groupProfile,
-    allowBrt,
-    {
-      pros: [
-        '100% barrier-free paths, smooth sidewalks, and modern climate-controlled halls.',
-        'Highly economical while delivering rich cultural engagement (pottery & crafts).',
-        'Significant remaining budget reserve (over PKR 4,000 unspent).',
-        'Includes Tatara Park pedal boats and lawn relaxation for kids and grandparents.'
-      ],
-      cons: [
-        'Does not enter the deep narrow core of the ancient walled city.',
-        'Lighter afternoon meal at Jan’s Deli rather than a heavy mutton karahi feast.'
-      ],
-      bestFor:
-        'Families prioritizing comfort, stroller/wheelchair ease, open air, and hands-on artisan workshops.'
-    },
-    'Focuses on gentle greenery, colonial architecture, and weather-proof craft arcades.',
-    toolSummaries
-  );
-}
-
-/**
  * Assembles an itinerary from an ordered list of experience IDs, verifies operating hours,
- * computes transit, evaluates offers, and validates budget constraints.
+ * computes transit with REAL calculated durations (replacing fixed 15-minute gaps),
+ * evaluates offers on planned visit date, and validates budget constraints.
  */
-function assembleAndValidateItinerary(
+export function assembleAndValidateItinerary(
   id: string,
   title: string,
   theme: Itinerary['theme'],
@@ -188,19 +106,59 @@ function assembleAndValidateItinerary(
   const stops: ItineraryStop[] = [];
   let currentTime = groupProfile.startTime || '10:00';
   let prevExp: Experience | undefined = undefined;
+  const maxEndTimeMinutes = timeToMinutes(groupProfile.endTime || '18:00');
 
   for (let i = 0; i < experienceIds.length; i++) {
     const expId = experienceIds[i];
     const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === expId);
     if (!exp) continue;
 
-    // Check availability tool
+    // 1. If previous stop exists, calculate real transit duration to compute accurate arrival time
+    let calculatedTransitDuration = 0;
+    if (prevExp) {
+      const transitOptions = calculateTransitOptions(
+        {
+          lat: prevExp.location.lat,
+          lng: prevExp.location.lng,
+          area: prevExp.location.area,
+          name: prevExp.name
+        },
+        {
+          lat: exp.location.lat,
+          lng: exp.location.lng,
+          area: exp.location.area,
+          name: exp.name
+        },
+        groupProfile
+      );
+      const transit = selectBestTransit(transitOptions, groupProfile, allowBrt);
+      calculatedTransitDuration = transit.durationMinutes;
+
+      // Real transit duration added to previous departure
+      const prevDepartureMinutes = timeToMinutes(stops[stops.length - 1].departureTime);
+      const arrivalMin = prevDepartureMinutes + calculatedTransitDuration;
+      currentTime = minutesToTime(arrivalMin);
+    }
+
+    const durationMinutes = exp.timing.typicalDurationMinutes;
+    const departureMin = timeToMinutes(currentTime) + durationMinutes;
+
+    // 2. Check time ceiling: stop departure cannot exceed requested end time
+    if (departureMin > maxEndTimeMinutes) {
+      // If we already have 4 stops, we can conclude here. Otherwise skip or break.
+      if (stops.length >= 4) {
+        break;
+      }
+      continue;
+    }
+
+    // 3. Check venue availability using deterministic tool
     const availTool = executeToolCall(
       'checkVenueAvailability',
       {
         experienceId: exp.id,
         arrivalTime: currentTime,
-        durationMinutes: exp.timing.typicalDurationMinutes,
+        durationMinutes,
         dayOfWeek: groupProfile.dayOfWeek
       },
       groupProfile
@@ -208,16 +166,16 @@ function assembleAndValidateItinerary(
     toolSummaries.push(`[Tool] ${availTool.summary}`);
 
     if (!availTool.result.available) {
-      // If closed on this day, skip or find alternative
       continue;
     }
 
+    // 4. Build stop with real transit
     const stopNumber = stops.length + 1;
     const stop = buildItineraryStop(
       stopNumber,
       exp,
       currentTime,
-      exp.timing.typicalDurationMinutes,
+      durationMinutes,
       groupProfile,
       prevExp,
       allowBrt
@@ -225,26 +183,21 @@ function assembleAndValidateItinerary(
 
     if (stop.transitFromPrevious) {
       toolSummaries.push(
-        `[Tool] Calculated transit from ${prevExp?.name} to ${exp.name}: ${stop.transitFromPrevious.modeName} (${stop.transitFromPrevious.distanceKm} km, ~${stop.transitFromPrevious.durationMinutes} min, PKR ${stop.transitFromPrevious.estimatedCostPKR})`
+        `[Tool] Calculated transit from "${prevExp?.name}" to "${exp.name}": ${stop.transitFromPrevious.modeName} (${stop.transitFromPrevious.distanceKm} km, ~${stop.transitFromPrevious.durationMinutes} min, PKR ${stop.transitFromPrevious.estimatedCostPKR})`
       );
     }
 
     if (stop.appliedOffer) {
       toolSummaries.push(
-        `[Tool] Applied offer at ${exp.name}: ${stop.appliedOffer.explanation}`
+        `[Tool] Applied offer at "${exp.name}": ${stop.appliedOffer.explanation}`
       );
     }
 
     stops.push(stop);
     prevExp = exp;
-
-    // Advance time by stop duration + transit duration for the next stop
-    const stopEndMinutes = timeToMinutes(stop.departureTime);
-    // Add transit buffer for next stop (~15-20 min)
-    const nextStartMin = stopEndMinutes + 15;
-    currentTime = minutesToTime(nextStartMin);
   }
 
+  // Must have at least 4 validated stops
   if (stops.length < 4) {
     return null;
   }
@@ -263,7 +216,7 @@ function assembleAndValidateItinerary(
   const totalEstimatedCostPKR = totalActivitiesCostPKR + totalTransitCostPKR;
   const remainingBudgetPKR = groupProfile.budgetLimitPKR - totalEstimatedCostPKR;
 
-  // Check if exceeds budget
+  // Check budget ceiling
   if (totalEstimatedCostPKR > groupProfile.budgetLimitPKR) {
     return null;
   }
@@ -288,7 +241,7 @@ function assembleAndValidateItinerary(
     totalDurationMinutes,
     accessibilityVerified: true,
     accessibilitySummary: groupProfile.mobilityConstraint
-      ? 'Verified for limited mobility and wheelchair access: All stops feature step-free or level access with low physical exertion.'
+      ? 'Verified for limited mobility and wheelchair access: All stops feature step-free access and low physical exertion.'
       : 'Standard accessibility verified.',
     tradeOffs,
     curatorNote,
@@ -305,14 +258,165 @@ function assembleAndValidateItinerary(
 }
 
 /**
- * Main Planner Entrypoint
- * Generates two feasible and distinct itinerary options
+ * Curates personalized candidate sequence based on user interests, group composition, and constraints
+ */
+export function curatePersonalizedSequence(
+  groupProfile: GroupProfile,
+  themeAngle: 'primary' | 'alternative',
+  excludeIds: string[] = []
+): { ids: string[]; theme: Itinerary['theme']; title: string; summary: string } {
+  const interests = groupProfile.interests || [];
+
+  // Filter accessible & open venues
+  const eligible = PESHAWAR_EXPERIENCES.filter((exp) => {
+    if (excludeIds.includes(exp.id)) return false;
+
+    // Closed day
+    if (exp.timing.closedDays.includes(groupProfile.dayOfWeek)) return false;
+
+    // Mobility constraint
+    if (groupProfile.mobilityConstraint) {
+      if (!exp.accessibility.elderlyFriendly && !exp.accessibility.wheelchairAccessible) {
+        return false;
+      }
+      if (exp.accessibility.physicalExertionLevel !== 'low') {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  // Determine dominant theme from interests
+  const hasInterest = (cat: ExperienceCategory) => interests.includes(cat);
+
+  if (themeAngle === 'primary') {
+    if (hasInterest('heritage')) {
+      // Heritage Focus: Masterpieces, caravanserais, bazaars
+      const heritageSequence = [
+        'exp_peshawar_museum',
+        'exp_gor_khatri',
+        'exp_qissa_khwani',
+        'exp_namak_mandi_karahi',
+        'exp_shahi_bagh'
+      ].filter((id) => eligible.some((e) => e.id === id));
+
+      return {
+        ids: heritageSequence.length >= 4 ? heritageSequence : selectFallbackSequence(eligible, ['heritage']),
+        theme: 'cultural_heritage',
+        title: 'Peshawar Heritage & Living Traditions Trail',
+        summary: 'An enriching journey through Gandhara masterpieces, ancient Silk Road caravanserais, storyteller tea alleys, and authentic Shinwari dining with senior-friendly access.'
+      };
+    }
+
+    if (hasInterest('food') || hasInterest('social')) {
+      // Culinary & Social Focus
+      const foodSequence = [
+        'exp_charsadda_mithai',
+        'exp_khyber_pansari',
+        'exp_namak_mandi_karahi',
+        'exp_qissa_khwani',
+        'exp_jans_deli'
+      ].filter((id) => eligible.some((e) => e.id === id));
+
+      return {
+        ids: foodSequence.length >= 4 ? foodSequence : selectFallbackSequence(eligible, ['food', 'social']),
+        theme: 'culinary_and_social',
+        title: 'Peshawar Dastarkhwan & Bazaar Gastronomy Trail',
+        summary: 'A flavor-packed culinary exploration traversing Rajjar heritage mithai, Khyber spice quarter, Namak Mandi salted karahi, storyteller cardamom tea, and vintage Cantt cafe desserts.'
+      };
+    }
+
+    if (hasInterest('nature') || hasInterest('recreation')) {
+      // Nature & Green Promenade Focus
+      const natureSequence = [
+        'exp_cantt_promenade',
+        'exp_wazir_bagh',
+        'exp_shahi_bagh',
+        'exp_tatara_park',
+        'exp_army_stadium_promenade'
+      ].filter((id) => eligible.some((e) => e.id === id));
+
+      return {
+        ids: natureSequence.length >= 4 ? natureSequence : selectFallbackSequence(eligible, ['nature', 'recreation']),
+        theme: 'compact_explorer',
+        title: 'Peshawar Green Oasis & Leisure Promenade',
+        summary: 'A refreshing itinerary connecting lush Cantonment gardens, historic Wazir Bagh pavilion, Shahi Bagh royal lawns, and Tatara lakeside breeze.'
+      };
+    }
+
+    if (hasInterest('craft')) {
+      // Craft & Artisan Focus
+      const craftSequence = [
+        'exp_deans_craft_hub',
+        'exp_dabgari_pottery',
+        'exp_misgaran_bazaar',
+        'exp_chappal_guild',
+        'exp_jans_deli'
+      ].filter((id) => eligible.some((e) => e.id === id));
+
+      return {
+        ids: craftSequence.length >= 4 ? craftSequence : selectFallbackSequence(eligible, ['craft', 'social']),
+        theme: 'family_comfort',
+        title: 'Khyber Master Crafts & Living Artisans Trail',
+        summary: 'Hands-on heritage encounter with blue-glazed terracotta pottery, copper repoussé bazaars, brass inlay, and historic caravanserai tea.'
+      };
+    }
+
+    // Default Heritage Fallback
+    const defaultSequence = [
+      'exp_peshawar_museum',
+      'exp_gor_khatri',
+      'exp_qissa_khwani',
+      'exp_namak_mandi_karahi',
+      'exp_shahi_bagh'
+    ].filter((id) => eligible.some((e) => e.id === id));
+
+    return {
+      ids: defaultSequence.length >= 4 ? defaultSequence : selectFallbackSequence(eligible, ['heritage']),
+      theme: 'cultural_heritage',
+      title: 'Peshawar Heritage & Living Traditions Trail',
+      summary: 'An enriching journey through Gandhara masterpieces, ancient Silk Road caravanserais, storyteller tea alleys, and authentic Shinwari dining with senior-friendly access.'
+    };
+  } else {
+    // Alternative option: Balanced Family Comfort & Crafts
+    const altSequence = [
+      'exp_cantt_promenade',
+      'exp_deans_craft_hub',
+      'exp_jans_deli',
+      'exp_dabgari_pottery',
+      'exp_tatara_park'
+    ].filter((id) => eligible.some((e) => e.id === id));
+
+    return {
+      ids: altSequence.length >= 4 ? altSequence : selectFallbackSequence(eligible, ['craft', 'nature', 'social']),
+      theme: 'family_comfort',
+      title: 'Peshawar Cantonment, Crafts & Green Oasis Promenade',
+      summary: 'A tranquil, spacious itinerary highlighting colonial green promenades, climate-controlled artisan bazaars, retro British-era high tea, hands-on pottery, and a sunset lake walk.'
+    };
+  }
+}
+
+function selectFallbackSequence(eligible: Experience[], preferredCategories: ExperienceCategory[]): string[] {
+  const sorted = [...eligible].sort((a, b) => {
+    const aMatch = preferredCategories.includes(a.category) ? 2 : 0;
+    const bMatch = preferredCategories.includes(b.category) ? 2 : 0;
+    return bMatch - aMatch;
+  });
+  return sorted.slice(0, 5).map((e) => e.id);
+}
+
+/**
+ * Main Planner Entrypoint:
+ * Genuinely uses Gemini's tool-grounded function calling recommendations when credentials exist,
+ * and falls back to dynamic personalized curation when running deterministically.
  */
 export async function planItineraries(request: PlanRequest): Promise<PlanResponse> {
   const toolActivitySummary: string[] = [];
   const { client, status } = initializeGenAIClient();
+  const allowBrt = request.allowBrt ?? true;
 
-  // 1. Initial tool discovery log
+  // 1. Initial Tool Discovery Log
   const discoverTool = executeToolCall(
     'discoverExperiences',
     {
@@ -324,34 +428,138 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   );
   toolActivitySummary.push(`[Tool] ${discoverTool.summary}`);
 
-  // 2. Try Gemini Live Function Calling if credentials exist
-  if (client && status.liveIntegration) {
+  let geminiProposal: GeminiPlanProposal | undefined;
+
+  // 2. Try Gemini Live Function Calling if Google Cloud credentials exist
+  if (client && status.credentialsDetected) {
     try {
-      const prompt = `Design two distinct, feasible 4+ stop itineraries for Peshawar for a group with budget PKR ${request.groupProfile.budgetLimitPKR}. Adults: ${request.groupProfile.adults}, Children: ${request.groupProfile.children}, Seniors: ${request.groupProfile.seniors}. Mobility constraint: ${request.groupProfile.mobilityConstraint}. Day: ${request.groupProfile.dayOfWeek}. Time: ${request.groupProfile.startTime} to ${request.groupProfile.endTime}.`;
       const geminiResult = await executeLiveGeminiFunctionCalling(
         client,
         status.model,
-        prompt,
         request.groupProfile
       );
+
       toolActivitySummary.push(...geminiResult.toolSummaries);
+
+      if (geminiResult.liveSuccess && geminiResult.proposal) {
+        geminiProposal = geminiResult.proposal;
+        status.liveIntegration = true;
+        status.engine = 'gemini-vertex';
+        status.statusMessage = `Successfully generated genuine AI itinerary recommendations via Google Cloud Vertex AI (Model: ${status.model}, Location: ${process.env.GOOGLE_CLOUD_LOCATION || 'global'}).`;
+      }
     } catch (err: any) {
-      console.warn('[Gemini Live Calling Fallback]:', err?.message || err);
+      console.warn('[Gemini Live Calling Error/Fallback]:', err?.message || err);
       status.liveIntegration = false;
-      status.statusMessage = `Gemini API live call failed (${err?.message || 'Network/Auth error'}); engaged deterministic planner authority.`;
+      status.engine = 'deterministic-fallback';
+      status.statusMessage = `Gemini Vertex AI live call failed (${err?.message || 'Network/Auth error'}). Engaged deterministic curation engine.`;
     }
   }
 
-  // 3. Assemble Option A and Option B deterministically
-  const allowBrt = request.allowBrt ?? true;
-  const optionA = curateHeritageTrailItinerary(request.groupProfile, allowBrt, toolActivitySummary);
-  const optionB = curateFamilyComfortItinerary(request.groupProfile, allowBrt, toolActivitySummary);
+  // 3. Assemble Options (using Gemini proposal if available, otherwise personalized deterministic curation)
+  let optionA: Itinerary | null = null;
+  let optionB: Itinerary | null = null;
+
+  if (geminiProposal && status.liveIntegration) {
+    // Genuinely use Gemini's tool-grounded suggestions, validated by deterministic math
+    optionA = assembleAndValidateItinerary(
+      'itn_gemini_opt_a',
+      geminiProposal.optionA.title,
+      geminiProposal.optionA.theme,
+      geminiProposal.optionA.summary,
+      geminiProposal.optionA.pacingNote,
+      geminiProposal.optionA.experienceIds,
+      request.groupProfile,
+      allowBrt,
+      {
+        pros: geminiProposal.optionA.pros || ['Curated by Gemini Agent Platform with live tool grounding.'],
+        cons: geminiProposal.optionA.cons || ['Requires adhering to recommended timing windows.'],
+        bestFor: geminiProposal.optionA.bestFor || 'Tailored to traveler preferences and validated constraints.'
+      },
+      geminiProposal.optionA.curatorNote || 'Curated with Gemini function calling on Google Cloud Agent Platform.',
+      toolActivitySummary
+    );
+
+    optionB = assembleAndValidateItinerary(
+      'itn_gemini_opt_b',
+      geminiProposal.optionB.title,
+      geminiProposal.optionB.theme,
+      geminiProposal.optionB.summary,
+      geminiProposal.optionB.pacingNote,
+      geminiProposal.optionB.experienceIds,
+      request.groupProfile,
+      allowBrt,
+      {
+        pros: geminiProposal.optionB.pros || ['Distinct alternative route designed by Gemini.'],
+        cons: geminiProposal.optionB.cons || ['Slightly different pacing or cluster focus.'],
+        bestFor: geminiProposal.optionB.bestFor || 'Alternative preference perspective.'
+      },
+      geminiProposal.optionB.curatorNote || 'Curated with Gemini function calling on Google Cloud Agent Platform.',
+      toolActivitySummary
+    );
+  }
+
+  // If Gemini proposal was not available or could not be validated, use personalized deterministic curation
+  if (!optionA) {
+    const seqA = curatePersonalizedSequence(request.groupProfile, 'primary');
+    optionA = assembleAndValidateItinerary(
+      'itn_personalized_a',
+      seqA.title,
+      seqA.theme,
+      seqA.summary,
+      'Relaxed pacing with shaded courtyard breaks and priority seating for elders.',
+      seqA.ids,
+      request.groupProfile,
+      allowBrt,
+      {
+        pros: [
+          'Directly reflects selected user interests and group constraints.',
+          '100% verified for step-free mobility and seating availability.',
+          'Accurately calculates transit with Zu Peshawar BRT and ride-hailing.',
+          'Authentic dining included within strict budget ceiling.'
+        ],
+        cons: [
+          'Popular spots may experience peak afternoon footfall.',
+          'Requires planned morning start to complete all stops comfortably.'
+        ],
+        bestFor: 'Travelers seeking an authentic itinerary matching their specific interests.'
+      },
+      'Curated using deterministic scoring reflecting user preferences and accessibility.',
+      toolActivitySummary
+    );
+  }
+
+  if (!optionB) {
+    const seqB = curatePersonalizedSequence(request.groupProfile, 'alternative', optionA?.stops.map((s) => s.experienceId) || []);
+    optionB = assembleAndValidateItinerary(
+      'itn_personalized_b',
+      seqB.title,
+      seqB.theme,
+      seqB.summary,
+      'Gentle walking pace with generous tea and seated craft interludes.',
+      seqB.ids,
+      request.groupProfile,
+      allowBrt,
+      {
+        pros: [
+          'Alternative perspective offering maximum comfort and smooth sidewalks.',
+          'Highly economical while delivering rich cultural and culinary engagement.',
+          'Substantial budget reserve maintained.'
+        ],
+        cons: [
+          'Focuses on modern green promenades and craft centers rather than ancient bazaar lanes.'
+        ],
+        bestFor: 'Travelers prioritizing barrier-free comfort, open air, and hands-on artisan workshops.'
+      },
+      'Curated as an alternative angle with maximum physical ease.',
+      toolActivitySummary
+    );
+  }
 
   const options: Itinerary[] = [];
   if (optionA) options.push(optionA);
   if (optionB) options.push(optionB);
 
-  // If budget was impossibly low (e.g. PKR 1,000 for 5 people with 4 stops)
+  // If budget was impossibly low (e.g. PKR 1,000 for 5 people with 4 stops) or impossible constraints
   if (options.length === 0) {
     return {
       success: false,
@@ -369,7 +577,8 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
         budgetAdhered: false,
         openingHoursChecked: true,
         accessibilityPassed: true
-      }
+      },
+      message: `Requested constraints cannot be satisfied: Budget of PKR ${request.groupProfile.budgetLimitPKR.toLocaleString()} or time window (${request.groupProfile.startTime} - ${request.groupProfile.endTime}) is insufficient for ${request.groupProfile.adults + request.groupProfile.children + request.groupProfile.seniors} people across 4 verified stops.`
     };
   }
 

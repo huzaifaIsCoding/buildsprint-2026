@@ -100,18 +100,26 @@ verificationRouter.post('/primary-scenario', async (_req: Request, res: Response
     }
   };
 
-  const replanResponse = handleAdaptiveReplanning(replanReq);
+  const replanResponse = await handleAdaptiveReplanning(replanReq);
 
-  const completedPreserved = replanResponse.revisedItinerary.stops
-    .filter((s) => s.status === 'completed')
-    .length === 2;
+  const completedPreserved = Boolean(
+    replanResponse.revisedItinerary &&
+    replanResponse.revisedItinerary.stops
+      .filter((s) => s.status === 'completed')
+      .length === 2
+  );
 
-  const noOutdoorInRain = !replanResponse.revisedItinerary.stops
-    .filter((s) => s.status === 'upcoming')
-    .some((s) => s.indoorOutdoor === 'outdoor');
+  const noOutdoorInRain = Boolean(
+    replanResponse.revisedItinerary &&
+    !replanResponse.revisedItinerary.stops
+      .filter((s) => s.status === 'upcoming')
+      .some((s) => s.indoorOutdoor === 'outdoor')
+  );
 
-  const budgetStillRespected =
-    replanResponse.revisedItinerary.totalEstimatedCostPKR <= familyProfile.budgetLimitPKR;
+  const budgetStillRespected = Boolean(
+    replanResponse.revisedItinerary &&
+    replanResponse.revisedItinerary.totalEstimatedCostPKR <= familyProfile.budgetLimitPKR
+  );
 
   testResults.push({
     name: '3. Adaptive Replanning on Rain Disruption (Preserve Completed, Weather-proof Remaining)',
@@ -122,7 +130,7 @@ verificationRouter.post('/primary-scenario', async (_req: Request, res: Response
       changesSummary: replanResponse.disruptionSummary.changesSummary,
       costImpactPKR: replanResponse.disruptionSummary.costImpactPKR,
       timeImpactMinutes: replanResponse.disruptionSummary.timeImpactMinutes,
-      revisedTotalCostPKR: replanResponse.revisedItinerary.totalEstimatedCostPKR,
+      revisedTotalCostPKR: replanResponse.revisedItinerary?.totalEstimatedCostPKR,
       requiresUserApproval: replanResponse.requiresUserApproval,
       userPrompt: replanResponse.userPrompt
     }

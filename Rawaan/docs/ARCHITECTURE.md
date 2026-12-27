@@ -2,7 +2,7 @@
 
 ## 1. Architecture Overview
 
-Rawaan is architected as a lightweight, performant TypeScript monorepo designed for instant local development and seamless Google Cloud Run deployment.
+Rawaan is architected as a lightweight, performant TypeScript monorepo designed for rapid local development and stateless Google Cloud Run deployment.
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -22,101 +22,143 @@ Rawaan is architected as a lightweight, performant TypeScript monorepo designed 
 │   Routes:                                              │
 │   GET  /api/health                                     │
 │   GET  /api/experiences (filter, tags, search)         │
+│   GET  /api/transit/stations & /api/transit/calculate  │
 │   POST /api/plan (generate dual itineraries)           │
 │   POST /api/replan (adaptive journey disruption)       │
+│   POST /api/test/primary-scenario (verification suite) │
 ├────────────────────────────────────────────────────────┤
 │             Deterministic Validation Engine            │
-│   - Budget ceiling verification (PKR math)             │
-│   - Opening hours & prayer/lunch break collision check │
-│   - Route sequencing & transit distance estimation     │
+│   - Budget ceiling verification (exact group PKR math) │
+│   - Opening hours & Friday Jummah break collision check│
+│   - Route sequencing & calculated transit duration     │
 │   - Accessibility constraint enforcement               │
+│   - Promotional offer eligibility on planned visit date│
 ├────────────────────────────────────────────────────────┤
-│           Gemini Agent Layer (@google/genai)           │
-│   - Model: gemini-2.5-flash / gemini-1.5-flash         │
+│     Gemini Agent Platform Layer (@google/genai)        │
+│   - Model: gemini-2.5-flash                            │
+│   - Auth: Application Default Credentials (ADC) /      │
+│           Vertex AI on Google Cloud (Location: global) │
 │   - Structured Tool Declarations:                      │
-│       * queryExperiences(category, maxCost, accessible)│
-│       * calculateTransit(originId, destinationId)      │
-│       * getActiveOffers(experienceIds)                 │
+│       * discoverExperiences(category, area, cost, etc.)│
+│       * checkVenueAvailability(id, time, day, duration)│
+│       * validateOfferSavings(id, grossCost, time, day) │
+│       * calculateTransitRoute(originId, destId, etc.)  │
 └──────────────────────────┬─────────────────────────────┘
                            │
 ┌──────────────────────────▼─────────────────────────────┐
 │          Curated Local Dataset (Peshawar)              │
-│   30+ verified spots (Heritage, Food, Craft, Social)   │
-│   Geocoded clusters: Old City / Saddar / University /  │
-│                      Hayatabad / Ring Road             │
+│   32 authentic venues across 6 geographic clusters:    │
+│   Old City / Saddar / University / Hayatabad /         │
+│   Khyber Pass Corridor / Ring Road                     │
+│   10 Zu Peshawar BRT stations with accessibility       │
 └────────────────────────────────────────────────────────┘
 ```
 
-## 2. Data Models (TypeScript Interfaces)
+## 2. API Contract & Core Data Models
 
+### Planning Request (`POST /api/plan`)
 ```typescript
-export interface Experience {
-  id: string;
-  name: string;
-  urduName?: string;
-  category: 'heritage' | 'food' | 'craft' | 'nature' | 'social';
-  location: {
-    area: 'Old City' | 'Saddar' | 'University Road' | 'Hayatabad' | 'Cantt';
-    address: string;
-    lat: number;
-    lng: number;
+export interface PlanRequest {
+  groupProfile: {
+    adults: number;
+    children: number;
+    seniors: number;
+    mobilityConstraint: boolean;
+    interests: ('heritage' | 'food' | 'craft' | 'nature' | 'social' | 'recreation' | 'business')[];
+    budgetLimitPKR: number;
+    startTime: string; // "10:00"
+    endTime: string;   // "18:00"
+    dayOfWeek: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+    plannedVisitDate?: string; // ISO format e.g. "2026-12-28"
   };
-  pricing: {
-    averageCostPerPerson: number; // in PKR
-    entryFee: number;             // in PKR
-    tier: 'free' | 'budget' | 'moderate' | 'premium';
-  };
-  timing: {
-    openHour: string;   // e.g. "09:00"
-    closeHour: string;  // e.g. "18:00"
-    bestTimeToVisit: 'morning' | 'afternoon' | 'evening' | 'night';
-    typicalDurationMinutes: number;
-  };
-  accessibility: {
-    wheelchairAccessible: boolean;
-    elderlyFriendly: boolean;
-    strollerFriendly: boolean;
-    notes?: string;
-  };
-  culturalStory: string;
-  perksAndOffers?: string[];
-  tags: string[];
+  preferredTheme?: 'heritage' | 'food' | 'balanced';
+  allowBrt?: boolean;
 }
+```
 
-export interface ItineraryStop {
-  stopNumber: number;
-  experience: Experience;
-  arrivalTime: string;
-  departureTime: string;
-  estimatedCostPKR: number;
-  activityDescription: string;
-  insiderTip?: string;
-  transitFromPreviousMinutes: number;
+### Planning Response (`PlanResponse`)
+```typescript
+export interface PlanResponse {
+  success: boolean;
+  options: Itinerary[];
+  toolActivitySummary: string[];
+  aiAttribution: {
+    engine: 'gemini-vertex' | 'deterministic-fallback';
+    model: string;
+    liveIntegration: boolean;
+    credentialsDetected: boolean;
+    statusMessage: string;
+  };
+  validationReport: {
+    allStopsVerified: boolean;
+    budgetAdhered: boolean;
+    openingHoursChecked: boolean;
+    accessibilityPassed: boolean;
+  };
+  message?: string;
 }
+```
 
-export interface Itinerary {
-  id: string;
-  title: string;
-  theme: 'cultural_depth' | 'culinary_and_social' | 'family_leisure';
-  summary: string;
-  stops: ItineraryStop[];
-  totalEstimatedCostPKR: number;
-  budgetCeilingPKR: number;
-  totalDurationMinutes: number;
-  accessibilityScore: number; // 0 - 100
-  tradeOffs: {
-    pros: string[];
-    cons: string[];
+### Adaptive Replanning Request (`POST /api/replan`)
+```typescript
+export interface ReplanRequest {
+  originalItinerary: Itinerary;
+  groupProfile: GroupProfile;
+  disruption: {
+    type: 'rain' | 'venue_closure' | 'expired_offer' | 'traffic_congestion' | 'combined_rain_and_closure';
+    description: string;
+    affectedStopNumber?: number;
+    affectedExperienceId?: string;
+    affectedStopNumbers?: number[];
+    affectedExperienceIds?: string[];
+    currentStopNumber: number;
+    actualSpentSoFarPKR: number;
+    currentTime: string;
   };
 }
 ```
 
-## 3. Gemini Function Calling Protocol
-The Gemini agent operates with tool declarations bound to deterministic application data:
-1. `search_experiences`: Filters local experiences based on exact constraints.
-2. `check_route_feasibility`: Verifies travel duration between historical quarters (e.g. Sethi House to Namak Mandi is 10 mins walk; Old City to Hayatabad is 35 mins drive).
-3. `replan_disrupted_itinerary`: Takes current state, disruption reason (e.g., heavy downpour, Gor Khatri closed), remaining time, and remaining budget, returning alternative valid stops with explanatory justification.
+### Adaptive Replanning Response (`ReplanResponse`)
+```typescript
+export interface ReplanResponse {
+  success: boolean;
+  originalItineraryId: string;
+  revisedItinerary?: Itinerary;
+  disruptionSummary: {
+    disruptionType: DisruptionType;
+    trigger: string;
+    whyChanged: string;
+    changesSummary: string[];
+    costImpactPKR: number;
+    timeImpactMinutes: number;
+  };
+  requiresUserApproval: boolean;
+  userPrompt: string;
+  toolActivitySummary: string[];
+  aiAttribution: {
+    engine: 'gemini-vertex' | 'deterministic-fallback';
+    model: string;
+    liveIntegration: boolean;
+    credentialsDetected: boolean;
+    statusMessage: string;
+  };
+  message?: string;
+}
+```
 
-## 4. Cloud Run Readiness
-- Multi-stage Dockerfile builds the Vite frontend and compiles the Express backend.
-- Express server serves static client assets in production while exposing `/api` endpoints on the environment-provided `$PORT`.
+## 3. Revised Budget Calculation Formula in Adaptive Replanning
+When disruptions occur, actual spent money is immutable:
+$$\text{Revised Total Cost} = \text{Actual Completed Spending} + \sum_{\text{upcoming stops}} \text{Net Activity Cost} + \sum_{\text{upcoming stops}} \text{Transit Fare}$$
+
+If $\text{Revised Total Cost} > \text{Budget Limit}$, the replanner strictly rejects the proposal (`success: false`) and alerts the traveler rather than returning a plan that violates constraints.
+
+## 4. Calculated Transit Timelines
+Transit is dynamically estimated between stops using the Zu Peshawar BRT model or door-to-door ride-hailing:
+$$\text{Arrival Time}_{\text{Stop } i} = \text{Departure Time}_{\text{Stop } i-1} + \text{Transit Duration}(\text{Stop } i-1 \rightarrow \text{Stop } i)$$
+
+## 5. Google Cloud Server-Side Agent Platform Authentication
+- Authenticates with official `@google/genai` SDK using `vertexai: true`.
+- Project resolved from `GOOGLE_CLOUD_PROJECT`.
+- Location configured to `global` (`GOOGLE_CLOUD_LOCATION=global`).
+- Credentials provided ambiently via Google Cloud Application Default Credentials (ADC) or `GOOGLE_APPLICATION_CREDENTIALS`.
+- No client-side or developer API-key fallback.

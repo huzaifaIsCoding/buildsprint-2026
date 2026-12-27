@@ -86,14 +86,17 @@ export function evaluateBestOffer(
 
   const arrivalMinutes = timeToMinutes(arrivalTime);
   const totalGroupSize = groupProfile.adults + groupProfile.children + groupProfile.seniors;
-  const today = new Date();
+  
+  // Evaluate promotional eligibility against planned visit date rather than server's current date alone
+  const targetDateStr = groupProfile.plannedVisitDate || new Date().toISOString().split('T')[0];
+  const targetDate = new Date(targetDateStr);
 
   let bestOffer: AppliedOffer | undefined = undefined;
   let maxDiscount = 0;
 
   for (const offer of experience.offers) {
     // 1. Day of week check
-    if (offer.validDays.length > 0 && !offer.validDays.includes(groupProfile.dayOfWeek)) {
+    if (offer.validDays && offer.validDays.length > 0 && !offer.validDays.includes(groupProfile.dayOfWeek)) {
       continue;
     }
 
@@ -114,10 +117,10 @@ export function evaluateBestOffer(
       continue;
     }
 
-    // 5. Expiration check
+    // 5. Expiration check evaluated against planned visit date
     const expDate = new Date(offer.expirationDate);
-    if (expDate < today) {
-      continue; // Expired!
+    if (expDate < targetDate) {
+      continue; // Expired on the planned visit date!
     }
 
     // Calculate discount amount
@@ -322,11 +325,11 @@ export function validateItinerary(
     );
   }
 
-  // 3. Time ceiling enforcement
+  // 3. Time ceiling enforcement: Itinerary must not exceed traveler's requested end time
   const itineraryEndMin = lastDepartureMinutes;
   const profileEndMin = timeToMinutes(groupProfile.endTime);
   if (itineraryEndMin > profileEndMin) {
-    warnings.push(
+    errors.push(
       `Itinerary concludes at ${minutesToTime(itineraryEndMin)}, which is ${itineraryEndMin - profileEndMin} minutes after requested end time (${groupProfile.endTime}).`
     );
   }

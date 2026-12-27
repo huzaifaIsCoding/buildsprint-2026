@@ -100,6 +100,7 @@ export interface GroupProfile {
   startTime: string; // e.g. "09:30"
   endTime: string;   // e.g. "18:00"
   dayOfWeek: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+  plannedVisitDate?: string; // ISO format e.g. "2026-12-28"
 }
 
 export interface AppliedOffer {
@@ -169,7 +170,7 @@ export interface PlanResponse {
   options: Itinerary[];
   toolActivitySummary: string[];
   aiAttribution: {
-    engine: 'gemini-vertex' | 'gemini-developer-api' | 'deterministic-fallback';
+    engine: 'gemini-vertex' | 'deterministic-fallback';
     model: string;
     liveIntegration: boolean;
     credentialsDetected: boolean;
@@ -181,15 +182,23 @@ export interface PlanResponse {
     openingHoursChecked: boolean;
     accessibilityPassed: boolean;
   };
+  message?: string;
 }
 
-export type DisruptionType = 'rain' | 'venue_closure' | 'expired_offer' | 'traffic_congestion';
+export type DisruptionType =
+  | 'rain'
+  | 'venue_closure'
+  | 'expired_offer'
+  | 'traffic_congestion'
+  | 'combined_rain_and_closure';
 
 export interface DisruptionEvent {
   type: DisruptionType;
   description: string;
   affectedStopNumber?: number;
   affectedExperienceId?: string;
+  affectedStopNumbers?: number[];
+  affectedExperienceIds?: string[];
   currentStopNumber: number; // which stop has been completed or is active
   actualSpentSoFarPKR: number;
   currentTime: string; // e.g. "13:30"
@@ -204,7 +213,7 @@ export interface ReplanRequest {
 export interface ReplanResponse {
   success: boolean;
   originalItineraryId: string;
-  revisedItinerary: Itinerary;
+  revisedItinerary?: Itinerary;
   disruptionSummary: {
     disruptionType: DisruptionType;
     trigger: string;
@@ -213,13 +222,15 @@ export interface ReplanResponse {
     costImpactPKR: number; // Difference (+ or -)
     timeImpactMinutes: number;
   };
-  requiresUserApproval: true;
+  requiresUserApproval: boolean;
   userPrompt: string;
   toolActivitySummary: string[];
   aiAttribution: {
-    engine: 'gemini-vertex' | 'gemini-developer-api' | 'deterministic-fallback';
+    engine: 'gemini-vertex' | 'deterministic-fallback';
     model: string;
     liveIntegration: boolean;
+    credentialsDetected: boolean;
     statusMessage: string;
   };
+  message?: string;
 }

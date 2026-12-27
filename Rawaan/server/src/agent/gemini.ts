@@ -1,46 +1,38 @@
 import { GoogleGenAI, createPartFromFunctionResponse } from '@google/genai';
 import { ALL_TOOL_DECLARATIONS, executeToolCall } from './tools';
-import { GroupProfile, Itinerary, PlanResponse, ReplanResponse } from '../types';
+import { DisruptionEvent, GroupProfile, Itinerary, ItineraryStop } from '../types';
 
 export interface AgentAuthStatus {
-  engine: 'gemini-vertex' | 'gemini-developer-api' | 'deterministic-fallback';
+  engine: 'gemini-vertex' | 'deterministic-fallback';
   model: string;
   liveIntegration: boolean;
   credentialsDetected: boolean;
   statusMessage: string;
 }
 
+/**
+ * Inspects environment for Google Cloud Vertex AI / Agent Platform configuration.
+ * Note: Never claims live AI integration solely because environment variables are present.
+ * liveIntegration is only true after a live request actually succeeds.
+ */
 export function detectAuthStatus(): AgentAuthStatus {
-  const isVertex =
-    process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true' ||
-    Boolean(process.env.GOOGLE_CLOUD_PROJECT && !process.env.GEMINI_API_KEY);
+  const project = process.env.GOOGLE_CLOUD_PROJECT;
+  const location = process.env.GOOGLE_CLOUD_LOCATION || 'global';
   const modelId = process.env.GEMINI_MODEL_ID || 'gemini-2.5-flash';
 
   const hasAdc =
     Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS) ||
     Boolean(process.env.CLOUDSDK_AUTH_ACCESS_TOKEN) ||
-    Boolean(process.env.CLOUDSDK_AUTH_ACCESS_TOKEN_FILE);
+    Boolean(process.env.CLOUDSDK_AUTH_ACCESS_TOKEN_FILE) ||
+    process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true';
 
-  const project = process.env.GOOGLE_CLOUD_PROJECT;
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-
-  if (isVertex && project && (hasAdc || process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true')) {
+  if (project && project.trim().length > 0 && hasAdc) {
     return {
-      engine: 'gemini-vertex',
+      engine: 'deterministic-fallback', // Defaults to deterministic until live request confirms connectivity
       model: modelId,
-      liveIntegration: true,
+      liveIntegration: false,
       credentialsDetected: true,
-      statusMessage: `Authenticated via Google Cloud Vertex AI / Agent Platform (Project: ${project}, Model: ${modelId})`
-    };
-  }
-
-  if (apiKey && apiKey.trim().length > 0) {
-    return {
-      engine: 'gemini-developer-api',
-      model: modelId,
-      liveIntegration: true,
-      credentialsDetected: true,
-      statusMessage: `Authenticated via Gemini Developer API key (Model: ${modelId})`
+      statusMessage: `Google Cloud ADC & Project configured (Project: ${project}, Location: ${location}, Model: ${modelId}). Ready for live Agent Platform requests.`
     };
   }
 
@@ -50,7 +42,7 @@ export function detectAuthStatus(): AgentAuthStatus {
     liveIntegration: false,
     credentialsDetected: false,
     statusMessage:
-      'No Google Cloud Application Default Credentials (ADC) or GEMINI_API_KEY detected in environment. Running deterministic validation and function calling engine.'
+      'Google Cloud Application Default Credentials (ADC) or GOOGLE_CLOUD_PROJECT not detected in environment. Running deterministic validation and curation engine.'
   };
 }
 
@@ -62,21 +54,12 @@ export function initializeGenAIClient(): { client: GoogleGenAI | null; status: A
   }
 
   try {
-    if (status.engine === 'gemini-vertex') {
-      const client = new GoogleGenAI({
-        vertexai: true,
-        project: process.env.GOOGLE_CLOUD_PROJECT,
-        location: process.env.GOOGLE_CLOUD_LOCATION || 'us-central1'
-      });
-      return { client, status };
-    }
-
-    if (status.engine === 'gemini-developer-api') {
-      const client = new GoogleGenAI({
-        apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
-      });
-      return { client, status };
-    }
+    const client = new GoogleGenAI({
+      vertexai: true,
+      project: process.env.GOOGLE_CLOUD_PROJECT,
+      location: process.env.GOOGLE_CLOUD_LOCATION || 'global'
+    });
+    return { client, status };
   } catch (err: any) {
     console.warn('[Gemini Client Init Warning]:', err?.message || err);
     return {
@@ -86,34 +69,101 @@ export function initializeGenAIClient(): { client: GoogleGenAI | null; status: A
         model: status.model,
         liveIntegration: false,
         credentialsDetected: false,
-        statusMessage: `Authentication initialization error: ${err?.message || 'Failed to initialize GoogleGenAI'}. Using deterministic fallback.`
+        statusMessage: `Authentication initialization error: ${err?.message || 'Failed to initialize GoogleGenAI Vertex AI client'}. Using deterministic fallback.`
       }
     };
   }
+}
 
-  return { client: null, status };
+export interface GeminiPlanProposal {
+  optionA: {
+    title: string;
+    theme: 'cultural_heritage' | 'culinary_and_social' | 'family_comfort' | 'compact_explorer';
+    summary: string;
+    pacingNote: string;
+    curatorNote: string;
+    experienceIds: string[];
+    pros: string[];
+    cons: string[];
+    bestFor: string;
+  };
+  optionB: {
+    title: string;
+    theme: 'cultural_heritage' | 'culinary_and_social' | 'family_comfort' | 'compact_explorer';
+    summary: string;
+    pacingNote: string;
+    curatorNote: string;
+    experienceIds: string[];
+    pros: string[];
+    cons: string[];
+    bestFor: string;
+  };
 }
 
 /**
- * Runs genuine function calling loop with Google GenAI SDK
+ * Runs genuine function calling loop with Google GenAI SDK for planning
  */
 export async function executeLiveGeminiFunctionCalling(
   client: GoogleGenAI,
   modelName: string,
-  userPrompt: string,
   groupProfile: GroupProfile
-): Promise<{ text: string; toolSummaries: string[]; rawOutput?: any }> {
+): Promise<{
+  text: string;
+  toolSummaries: string[];
+  proposal?: GeminiPlanProposal;
+  liveSuccess: boolean;
+}> {
   const toolSummaries: string[] = [];
 
-  const systemInstruction = `You are Rawaan's AI Experience Curator for Peshawar, Pakistan.
-Your goal is to design realistic, culturally authentic itineraries.
-Always use your tools (discoverExperiences, checkVenueAvailability, validateOfferSavings, calculateTransitRoute) to verify operational reality before recommending stops.
-Strict rules:
-1. Never hallucinate venue hours, ticket prices, or transit costs. Rely solely on tool outputs.
-2. Ensure every stop is open on the requested day and time.
-3. If mobility constraint is true, strictly pick elderly/wheelchair friendly venues.
-4. Keep budget under the specified PKR ceiling.
-Return your curated plan as structured JSON with stops, trade-offs, and narrative explanation.`;
+  const systemInstruction = `You are Rawaan's Lead Experience Curator for Peshawar, Pakistan (Google Cloud Agent Platform).
+Your role is to design two distinct, feasible, culturally rich itineraries for Peshawar travelers based on their specific group profile and interests.
+
+CRITICAL RULES:
+1. Always use your available tools:
+   - discoverExperiences: to find spots matching the user's explicit interests (${groupProfile.interests.join(', ')}), mobility constraints, and budget.
+   - checkVenueAvailability: to verify that candidate spots are open on ${groupProfile.dayOfWeek} at the intended arrival time.
+   - validateOfferSavings: to check promotional discounts.
+   - calculateTransitRoute: to verify transit duration and cost between consecutive stops.
+2. Never hallucinate venue operating hours, pricing, or transit costs.
+3. Personalization: If interests include food or social, emphasize Peshawar culinary landmarks (e.g. Qissa Khwani, Namak Mandi, Jan's Deli, Hayatabad Food Street). If interests emphasize heritage or crafts, emphasize Peshawar Museum, Gor Khatri, Sethi House, Deans Trade Center, Dabgari Pottery.
+4. If mobilityConstraint is true, strictly pick venues with step-free access and low exertion (reject Sethi House).
+5. Ensure candidate sequences have at least 4-5 timed stops within the window ${groupProfile.startTime} to ${groupProfile.endTime}.
+
+At the conclusion of your tool reasoning, output your recommended proposal as a valid JSON block enclosed in \`\`\`json ... \`\`\` matching this schema:
+{
+  "optionA": {
+    "title": "...",
+    "theme": "cultural_heritage" | "culinary_and_social" | "family_comfort" | "compact_explorer",
+    "summary": "...",
+    "pacingNote": "...",
+    "curatorNote": "...",
+    "experienceIds": ["exp_...", "exp_...", "exp_...", "exp_..."],
+    "pros": ["..."],
+    "cons": ["..."],
+    "bestFor": "..."
+  },
+  "optionB": {
+    "title": "...",
+    "theme": "cultural_heritage" | "culinary_and_social" | "family_comfort" | "compact_explorer",
+    "summary": "...",
+    "pacingNote": "...",
+    "curatorNote": "...",
+    "experienceIds": ["exp_...", "exp_...", "exp_...", "exp_..."],
+    "pros": ["..."],
+    "cons": ["..."],
+    "bestFor": "..."
+  }
+}`;
+
+  const userPrompt = `Please design two personalized itineraries for:
+- Group: ${groupProfile.adults} Adults, ${groupProfile.children} Children, ${groupProfile.seniors} Seniors
+- Mobility constraints: ${groupProfile.mobilityConstraint ? 'YES (grandparent with limited mobility / needs step-free access & low exertion)' : 'NO'}
+- Interests: ${groupProfile.interests.length > 0 ? groupProfile.interests.join(', ') : 'General cultural exploration'}
+- Budget limit: PKR ${groupProfile.budgetLimitPKR}
+- Planned window: ${groupProfile.startTime} to ${groupProfile.endTime} on ${groupProfile.dayOfWeek}
+${groupProfile.plannedVisitDate ? `- Planned visit date: ${groupProfile.plannedVisitDate}` : ''}
+
+Use your tools to discover options, check operating hours, check transit feasibility, and return Option A and Option B.`;
 
   const contents: any[] = [
     {
@@ -145,9 +195,7 @@ Return your curated plan as structured JSON with stops, trade-offs, and narrativ
     const functionCalls = candidate.content?.parts?.filter((p: any) => p.functionCall);
 
     if (functionCalls && functionCalls.length > 0) {
-      // Append model's turn
       contents.push(candidate.content);
-
       const toolResponseParts: any[] = [];
 
       for (const part of functionCalls) {
@@ -169,11 +217,127 @@ Return your curated plan as structured JSON with stops, trade-offs, and narrativ
         parts: toolResponseParts
       });
     } else {
-      // Final response text
       const text = response.text || '';
-      return { text, toolSummaries };
+      const proposal = parsePlanProposalJson(text);
+      return { text, toolSummaries, proposal, liveSuccess: true };
     }
   }
 
-  return { text: 'Function calling loop completed maximum iterations', toolSummaries };
+  return {
+    text: 'Completed function calling loop',
+    toolSummaries,
+    liveSuccess: true
+  };
+}
+
+/**
+ * Runs genuine function calling loop with Google GenAI SDK for adaptive replanning
+ */
+export async function executeLiveGeminiReplanning(
+  client: GoogleGenAI,
+  modelName: string,
+  originalItinerary: Itinerary,
+  groupProfile: GroupProfile,
+  disruption: DisruptionEvent,
+  completedStops: ItineraryStop[],
+  remainingBudgetPKR: number
+): Promise<{
+  text: string;
+  toolSummaries: string[];
+  suggestedReplacementIds?: string[];
+  liveSuccess: boolean;
+}> {
+  const toolSummaries: string[] = [];
+
+  const systemInstruction = `You are Rawaan's Real-Time Disruption Recovery Agent for Peshawar, Pakistan.
+An active journey has encountered a disruption. Your goal is to suggest feasible replacement stops while preserving completed stops.
+Rules:
+1. Always call discoverExperiences, checkVenueAvailability, and calculateTransitRoute.
+2. If rain: select ONLY indoor venues.
+3. If venue closure: select open, accessible alternative venues.
+4. If mobilityConstraint is true: select low exertion, elderly-friendly venues.
+5. Respect the remaining budget of PKR ${remainingBudgetPKR}.
+Return your recommendations with recommended experience IDs.`;
+
+  const prompt = `Disruption Event: ${disruption.type.toUpperCase()}
+Description: ${disruption.description}
+Current Time: ${disruption.currentTime}
+Completed Stops: ${completedStops.map((s) => s.experienceName).join(' -> ')}
+Actual Spent So Far: PKR ${disruption.actualSpentSoFarPKR}
+Remaining Budget: PKR ${remainingBudgetPKR}
+Remaining Planned Stops: ${originalItinerary.stops
+    .filter((s) => s.stopNumber > disruption.currentStopNumber)
+    .map((s) => `${s.experienceName} (${s.indoorOutdoor})`)
+    .join(', ')}
+
+Please call your tools to identify the best replacement stop(s) for the affected venues and return valid JSON with:
+{ "suggestedReplacementIds": ["exp_..."], "reasoning": "..." }`;
+
+  const contents: any[] = [{ role: 'user', parts: [{ text: prompt }] }];
+  let turns = 0;
+
+  while (turns < 4) {
+    turns++;
+    const response = await client.models.generateContent({
+      model: modelName,
+      contents,
+      config: {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        temperature: 0.2,
+        tools: [{ functionDeclarations: ALL_TOOL_DECLARATIONS }]
+      }
+    });
+
+    const candidate = response.candidates?.[0];
+    if (!candidate) break;
+
+    const functionCalls = candidate.content?.parts?.filter((p: any) => p.functionCall);
+    if (functionCalls && functionCalls.length > 0) {
+      contents.push(candidate.content);
+      const toolResponseParts: any[] = [];
+
+      for (const part of functionCalls) {
+        const fc = part.functionCall;
+        if (!fc || !fc.name) continue;
+        const execution = executeToolCall(fc.name, fc.args || {}, groupProfile);
+        toolSummaries.push(`[Gemini Replanning Tool] ${execution.summary}`);
+        toolResponseParts.push(
+          createPartFromFunctionResponse(fc.id || 'call_id', fc.name, execution.result)
+        );
+      }
+
+      contents.push({ role: 'tool', parts: toolResponseParts });
+    } else {
+      const text = response.text || '';
+      let suggestedReplacementIds: string[] | undefined;
+      try {
+        const match = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[1] || match[0]);
+          if (Array.isArray(parsed.suggestedReplacementIds)) {
+            suggestedReplacementIds = parsed.suggestedReplacementIds;
+          }
+        }
+      } catch {
+        // ignore JSON parse error
+      }
+      return { text, toolSummaries, suggestedReplacementIds, liveSuccess: true };
+    }
+  }
+
+  return { text: 'Completed replanning loop', toolSummaries, liveSuccess: true };
+}
+
+function parsePlanProposalJson(text: string): GeminiPlanProposal | undefined {
+  try {
+    const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return undefined;
+    const raw = JSON.parse(jsonMatch[1] || jsonMatch[0]);
+    if (raw && raw.optionA && raw.optionB) {
+      return raw as GeminiPlanProposal;
+    }
+  } catch {
+    // Ignore JSON parsing failure
+  }
+  return undefined;
 }

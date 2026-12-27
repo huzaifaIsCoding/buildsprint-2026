@@ -1,58 +1,105 @@
 # External Advisor Log (ChatGPT / Reviewer Alignment)
 
 ## Purpose of this Document
-This file captures critical technical trade-offs, architecture decisions, review notes, and recommendations for our external advisor (ChatGPT) and product owner.
+This file captures critical technical trade-offs, architecture decisions, review notes, and alignment records for our external advisor (ChatGPT) and product owner.
 
 ---
 
-## Stage 1 Decisions & Trade-Offs
+## Stage 2 Advisor Review & Critical Corrections
 
-### 1. Monorepo vs. Independent Repositories
-- **Decision:** Single repository with npm workspaces (`server/` and `client/`).
-- **Rationale:** Hackathon deadlines require swift iteration. Having shared TypeScript interfaces across the Gemini planner tools and frontend views eliminates drift.
-- **Production Packaging:** Express serves the compiled Vite assets in production under a single Google Cloud Run service, keeping deployment simple and cost-efficient.
+### 1. Genuine AI Planning & Personalization
+- **Finding:** In `planner.ts`, Gemini's generated result was previously discarded in favor of two hardcoded itinerary arrays, and itineraries did not adapt to user interests, preferences, group composition, or budget.
+- **Correction Implemented:**
+  - Integrated a complete two-tier planning architecture:
+    1. **Gemini Agent Platform Live Function Calling:** When authenticated with Google Cloud ADC, Gemini (`gemini-2.5-flash`) executes an interactive tool-grounded function calling loop (`discoverExperiences`, `checkVenueAvailability`, `validateOfferSavings`, `calculateTransitRoute`), returning candidate experience sequences, narratives, and trade-offs.
+    2. **Deterministic Validation & Scoring Authority:** Every candidate stop sequence (whether from Gemini or deterministic candidate curation) is deterministically validated for opening hours, Friday prayer breaks, accessibility, exact group PKR math, and travel feasibility.
+    3. **Dynamic Personalization:** When running in deterministic mode (or as candidate generation for tools), user `interests` (`food`, `heritage`, `nature`, `recreation`, `craft`, `social`, `business`) dynamically score and curate distinct thematic routes. A culinary/social group receives a Dastarkhwan & Bazaar Gastronomy Trail; a nature group receives a Green Oasis Promenade; a heritage group receives a Gandhara & Caravanserai Trail.
+  - Verification confirmed that different interests yield distinct routes with 0 overlapping stops between pure food and pure nature profiles.
 
-### 2. AI Architecture: Gemini Function Calling vs. Raw Prompting
-- **Decision:** Strict Gemini Function Calling (`@google/genai`) combined with a deterministic validation layer.
-- **Rationale:** Free-form LLM generation frequently hallucinates non-existent venues, invalid opening hours, or unrealistic prices. In Rawaan:
-  - Gemini acts as the intelligent curator (reasoning about vibe, pacing, family friendliness, and narrative).
-  - Deterministic code enforces the budget ceiling (PKR), verifies operating hours, and calculates real distances.
+### 2. Adaptive Replanning & Accurate Cost Math
+- **Finding:** The prior replanning engine was synchronous, did not invoke Gemini, and did not correctly incorporate actual completed spending into revised totals.
+- **Correction Implemented:**
+  - Transformed `handleAdaptiveReplanning` into an async engine with optional Gemini Live Replanning assistance (`executeLiveGeminiReplanning`).
+  - **Accurate Cost Math:** The revised total cost is calculated strictly as:
+    $$\text{Revised Total Cost} = \text{Actual Completed Spending} + \sum \text{Projected Remaining Activity Costs} + \sum \text{Projected Remaining Transit Costs}$$
+  - **Constraint Enforcement:** If actual spending already exceeds the budget ceiling, or if revised costs/timing violate constraints, the engine **never** returns `success: true`. It returns `success: false` with actionable diagnostic reasons.
+  - **Combined Disruption Support:** Added support for `combined_rain_and_closure` (e.g., simultaneous rain flooding outdoor parks and early closure of an indoor venue), preserving completed stops and replacing all affected stops with verified indoor alternatives.
 
-### 3. UI/UX Aesthetic Direction
-- **Decision:** Contemporary Editorial meets Peshawar Cultural Heritage.
-- **Visual Pillars:**
-  - Traditional elements: Gandhara terracotta and copper tones, Islamic geometric tessellations (Jali), Khyber slate textures, and Nastaliq-inspired typographic rhythm.
-  - Modern elements: High-contrast typography, airy whitespace, tactile cards, responsive multi-device layouts.
-  - Avoidance: No generic purple AI gradients, no cookie-cutter travel portals.
+### 3. Timeline Validation with Calculated Transit Durations
+- **Finding:** Itinerary assembly and replanning previously used fixed 15-minute buffers instead of calculated transit times.
+- **Correction Implemented:**
+  - Replaced all fixed gaps with calculated transit durations from Zu Peshawar BRT, ride-hailing, or walking estimators (`calculateTransitOptions` -> `selectBestTransit`).
+  - Stop arrival time is calculated as:
+    $$\text{Arrival Time}_{\text{Stop } i} = \text{Departure Time}_{\text{Stop } i-1} + \text{Transit Duration}(\text{Stop } i-1 \rightarrow \text{Stop } i)$$
+  - Across distant clusters (e.g. Saddar Cantt to Hayatabad or Ring Road), transit durations of 25–40 minutes are accurately reflected in sequential timelines.
+  - Arrival and departure times are checked against venue opening hours and the traveler's requested end time (`groupProfile.endTime`).
+
+### 4. Promotional Offer Validity on Planned Visit Date
+- **Finding:** Promotional offers were evaluated against the server's ambient `new Date()` instead of the traveler's planned visit date.
+- **Correction Implemented:**
+  - Added `plannedVisitDate` (ISO format, e.g. `'2026-12-28'`) to `GroupProfile`.
+  - `evaluateBestOffer` strictly validates expiration dates against `plannedVisitDate`. Offers expired on the visit date (tested with `'2028-06-01'`) are rejected, gracefully falling back to standard pricing.
+  - Enforces all structured restrictions: valid days of week, time windows, minimum group size, and minimum spending thresholds.
+
+### 5. Google Cloud Server-Side Agent Platform (ADC) Authentication
+- **Finding:** The application had an unintended `GEMINI_API_KEY` fallback and reported `liveIntegration: true` simply when environment variables were detected.
+- **Correction Implemented:**
+  - Completely removed the `GEMINI_API_KEY` and `GOOGLE_API_KEY` fallbacks.
+  - Standardized on Google Cloud Vertex AI / Agent Platform server-side authentication using Application Default Credentials (ADC), `GOOGLE_CLOUD_PROJECT`, and global location (`GOOGLE_CLOUD_LOCATION=global`).
+  - **Truthful AI Attribution:** `detectAuthStatus()` reports `liveIntegration: false` until a live request actually succeeds. It distinguishes between:
+    - Configured credentials detected vs. not detected.
+    - Live Gemini request attempted and succeeded (`engine: 'gemini-vertex'`).
+    - Deterministic fallback authority engaged (`engine: 'deterministic-fallback'`).
 
 ---
 
-## Stage 2 Implementation & Advisor Review
+## Shortest Safe Setup Instructions for Local Google Cloud ADC
 
-### 1. Dataset & Transit Integration (Zu Peshawar BRT)
-- **Dataset:** Built 32 authentic local experiences across 6 clusters (Old City, Saddar Cantt, University Road, Hayatabad, Khyber Pass Corridor, Ring Road). All operational data (hours, tickets, discounts) is clearly tagged with an explicit disclaimer (`operationalDataDisclaimer`).
-- **BRT Integration:** Zu Peshawar BRT stations are mapped along the east-west corridor (Chamkani to Karkhano). Fares are calculated on the actual distance zone model (PKR 20 base + PKR 5 per zone, with child and senior discounts). For our demonstration family of 5, BRT transit costs PKR 110–180 per leg compared to PKR 350–800 for private cabs, saving families significant budget while guaranteeing step-free elevators and priority wheelchair bays.
+To authenticate Rawaan locally against Google Cloud Vertex AI / Agent Platform without committing secrets:
 
-### 2. Primary Demonstration Scenario Results
-- **Profile:** Family of five (2 adults, 2 children, 1 grandparent with limited mobility). Total budget: PKR 8,000.
-- **Generated Itineraries:**
-  - *Option A (Heritage Trail):* Peshawar Museum -> Gor Khatri -> Qissa Khwani Kahwa -> Namak Mandi Shinwari Karahi -> Shahi Bagh. Total cost: PKR 5,996 (budget ceiling respected, PKR 2,004 remaining).
-  - *Option B (Family Comfort & Crafts):* Cantt Promenade -> Deans Craft Hub -> Jan's Deli High Tea -> Dabgari Pottery Studio -> Tatara Park Lake. Total cost: PKR 3,129 (PKR 4,871 remaining).
-- **Disruption Test (Rain & Closure):** After Stop 2, simulated sudden rain at 13:15. The replanning engine preserved the 2 completed stops, locked actual spending (PKR 1,070), and replaced the outdoor garden stop with an indoor cultural destination (Deans Craft Center), keeping total revised cost at PKR 6,216 (well under PKR 8,000) and requiring explicit user confirmation.
+1. **Option A (gcloud CLI - Recommended if gcloud is installed):**
+   ```bash
+   gcloud auth application-default login
+   export GOOGLE_CLOUD_PROJECT="your-gcp-project-id"
+   export GOOGLE_CLOUD_LOCATION="global"
+   export GOOGLE_GENAI_USE_VERTEXAI="true"
+   ```
 
-### 3. Google Cloud Vertex AI & Gemini SDK Configuration
-- Implemented official `@google/genai` with dual mode support:
-  - Google Cloud Vertex AI (server-side with Application Default Credentials and designated `GOOGLE_CLOUD_PROJECT`).
-  - Fallback to Gemini Developer API (`GEMINI_API_KEY`).
-  - Deterministic reasoning authority when credentials are not detected in local development.
-- **Honest Attribution:** The API honestly discloses in `aiAttribution` whether a live Vertex AI call occurred or if the deterministic fallback engine was engaged. Mocked responses are never reported as live GCP connections.
+2. **Option B (Service Account Key File):**
+   Download a service account JSON key with `roles/aiplatform.user` on your designated project and configure:
+   ```bash
+   export GOOGLE_APPLICATION_CREDENTIALS="/absolute/path/to/service-account-key.json"
+   export GOOGLE_CLOUD_PROJECT="your-gcp-project-id"
+   export GOOGLE_CLOUD_LOCATION="global"
+   export GOOGLE_GENAI_USE_VERTEXAI="true"
+   ```
 
-### 4. Verification Test Suite Status
-- Automated test runner (`server/src/test-runner.ts`): **29 / 29 tests passed (100%)**.
-- Tests cover: dataset category coverage, simulated data disclaimers, BRT fare calculation, group cost math, offer discounts, Friday Jummah prayer closures, accessibility filtering (Sethi House rejected for wheelchair/mobility), impossible budget rejection, expired offer recalculation, and adaptive replanning.
+*(When credentials are not supplied, Rawaan continues to operate at 100% capacity using its deterministic validation, pricing, transit, and curation engine, honestly reporting `engine: 'deterministic-fallback'`.)*
 
 ---
 
-## Questions & Recommendations for Stage 3 (UI/UX)
-1. *Card Layout for Dual Itineraries:* In Stage 3, should Option A and Option B be presented as a split-screen side-by-side comparison on desktop with a quick tab toggle on mobile?
-2. *Visual Disruption Simulation:* Would the advisor recommend a dedicated "Simulation Bar" in the UI allowing judges to trigger Rain, Venue Closure, or Traffic Jam with one click to demonstrate live replanning?
+## Verification Suite Results (Stage 2 Corrections Checkpoint)
+
+Automated test runner (`npm test` / `server/src/test-runner.ts`): **46 / 46 tests passed (100%)**.
+
+1. **Experience Dataset:** 32 authentic venues, all 7 required categories, simulated operational data disclaimers, 17 structured promotional offers.
+2. **Transit & Transit Time Modeling:** Zu Peshawar BRT stations, distance matrix, realistic fares (PKR 124 for family of 5), multi-cluster transit durations exceeding 15 minutes (verified up to 36 min).
+3. **Deterministic Math & Offer Validity:** Exact group cost math, offer validity on visit date, rejection of expired vouchers on future visit dates, Friday Jummah prayer closures, accessibility filtering (Sethi House rejected for wheelchair/mobility).
+4. **Personalization Verification:** Culinary/social profile generates Gastronomy Trail; Nature profile generates Green Oasis Promenade; routes share 0 common stops.
+5. **Timeline Feasibility:** Stop arrival times strictly equal previous departure + real transit duration. Requested 18:00 end time ceiling respected (concludes at 17:13).
+6. **Adaptive Replanning:**
+   - Spending variance: revised total cost = actual spent (with overrun) + projected remaining activity & transit costs.
+   - Combined rain and venue closure disruption: all outdoor venues eliminated, closed venue replaced with indoor alternative, budget ceiling respected.
+7. **Constraint Violations Handled:** Impossible budget (PKR 500) rejected; impossible time window (30 min for 4 stops) rejected; replanning with actual spending over budget ceiling rejected without violating constraints.
+8. **Truthful AI Attribution:** Reports engine truthfully as `deterministic-fallback` without claiming fabricated live connections.
+
+---
+
+## Remaining Limitations
+- **External Network Access:** When running in an air-gapped or headless local environment without Google Cloud ADC configured, Rawaan executes via its deterministic curation authority.
+- **Operational Data Simulation:** As noted in all experience tags, venue opening hours, ticket prices, and promotional discounts represent realistic simulated model parameters rather than live verified telemetries.
+
+---
+
+## Stage 3 (UI/UX) Alignment Note
+We are awaiting external advisor review of these corrections before proceeding to Stage 3.

@@ -5,7 +5,7 @@ import { handleAdaptiveReplanning } from '../engine/replanning';
 export const replanRouter = Router();
 
 // POST /api/replan
-replanRouter.post('/', (req: Request, res: Response) => {
+replanRouter.post('/', async (req: Request, res: Response) => {
   try {
     const replanRequest: ReplanRequest = req.body;
 
@@ -16,7 +16,17 @@ replanRouter.post('/', (req: Request, res: Response) => {
       return;
     }
 
-    const response = handleAdaptiveReplanning(replanRequest);
+    const response = await handleAdaptiveReplanning(replanRequest);
+
+    if (!response.success) {
+      res.status(422).json({
+        success: false,
+        message: response.message || 'Adaptive replanning could not satisfy constraints.',
+        details: response
+      });
+      return;
+    }
+
     res.json(response);
   } catch (err: any) {
     console.error('[Replan Route Error]:', err);
