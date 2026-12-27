@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+:root {
+  --color-peshawar-terracotta: #c25e38;
+  --color-peshawar-copper: #b45309;
+  --color-peshawar-clay: #78350f;
+  --color-peshawar-slate: #1c1917;
+}
