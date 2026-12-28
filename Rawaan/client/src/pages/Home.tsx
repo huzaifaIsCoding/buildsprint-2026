@@ -11,27 +11,16 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
   const [weatherMode, setWeatherMode] = useState<'sunny' | 'rainy'>('rainy');
 
   return (
-    <div className="space-y-24 sm:space-y-32 lg:space-y-36 pb-8 sm:pb-12">
+    <div className="space-y-20 sm:space-y-28 lg:space-y-32 pb-8 sm:pb-12">
       {/* =========================================================================
           SECTION 1: SIGNATURE HERO
           Collage integrated directly into the clean, light canvas.
           DevFest-inspired palette balance, bold typography, authentic Peshawari spirit.
           ========================================================================= */}
-      <section className="relative pt-2 sm:pt-6 lg:pt-10">
+      <section className="relative pt-1 sm:pt-2 lg:pt-3">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Column: Headline, Supporting Copy, Primary Actions, Ribbon */}
+          {/* Left Column: Headline, Supporting Copy, Primary Actions */}
           <div className="lg:col-span-6 space-y-6 sm:space-y-7 z-10">
-            {/* Cultural Identity Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-gray-200/90 shadow-2xs text-xs font-semibold text-gray-700 select-none">
-              <span className="flex h-2 w-2 relative">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#0F9D58] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#0F9D58]" />
-              </span>
-              <span className="text-gray-900 font-bold">Peshawar Cultural Navigator</span>
-              <span className="text-gray-300">•</span>
-              <span className="text-[#B45309] font-urdu text-sm font-normal">پېښور ته ښه راغلاست</span>
-            </div>
-
             {/* Main Headline */}
             <h1 className="font-sans text-4xl sm:text-5xl lg:text-[4rem] xl:text-[4.25rem] font-extrabold tracking-tight text-gray-950 leading-[1.08]">
               Discover <br />
@@ -61,22 +50,6 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                 <Compass className="w-4 h-4 text-[#1A73E8]" />
                 <span>Explore places</span>
               </button>
-            </div>
-
-            {/* Cultural Truck Art Ribbon Ornament */}
-            <div className="pt-2 max-w-xs sm:max-w-sm pointer-events-none select-none">
-              <picture>
-                <source srcSet="/assets/rawaan/decorations/truck-art-ribbon.webp" type="image/webp" />
-                <img
-                  src="/assets/rawaan/decorations/truck-art-ribbon.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="w-full h-auto object-contain opacity-95"
-                  loading="lazy"
-                  width={2172}
-                  height={724}
-                />
-              </picture>
             </div>
           </div>
 
@@ -125,16 +98,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
             className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA4335] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#EA4335]/40 hover:shadow-md hover:shadow-[#EA4335]/5 hover:-translate-y-1"
             aria-label="Plan a Food journey with chapli kebabs and Shinwari karahi"
           >
-            <div className="flex items-center justify-between gap-2 pb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FCE8E6] text-[#EA4335]">
-                Dastarkhwan
-              </span>
-              <span className="text-xs font-semibold text-gray-400 group-hover:text-[#EA4335] transition-colors">
-                Namak Mandi
-              </span>
-            </div>
-
-            <div className="w-full h-32 sm:h-40 md:h-48 flex items-center justify-center my-1">
+            <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
               <picture>
                 <source srcSet="/assets/rawaan/categories/food.webp" type="image/webp" />
                 <img
@@ -170,16 +134,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
             className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBC04] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#FBBC04]/60 hover:shadow-md hover:shadow-[#FBBC04]/10 hover:-translate-y-1"
             aria-label="Plan a Heritage journey with historic havelis and Old City gates"
           >
-            <div className="flex items-center justify-between gap-2 pb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FEF7E0] text-[#B45309]">
-                Antiquity
-              </span>
-              <span className="text-xs font-semibold text-gray-400 group-hover:text-[#B45309] transition-colors">
-                Andar Shehr
-              </span>
-            </div>
-
-            <div className="w-full h-32 sm:h-40 md:h-48 flex items-center justify-center my-1">
+            <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
               <picture>
                 <source srcSet="/assets/rawaan/categories/heritage.webp" type="image/webp" />
                 <img
@@ -215,16 +170,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
             className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D58] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#0F9D58]/40 hover:shadow-md hover:shadow-[#0F9D58]/5 hover:-translate-y-1"
             aria-label="Plan an Outdoors journey with Khyber hills and historic gardens"
           >
-            <div className="flex items-center justify-between gap-2 pb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#E6F4EA] text-[#0F9D58]">
-                Open Air
-              </span>
-              <span className="text-xs font-semibold text-gray-400 group-hover:text-[#0F9D58] transition-colors">
-                Khyber Hills
-              </span>
-            </div>
-
-            <div className="w-full h-32 sm:h-40 md:h-48 flex items-center justify-center my-1">
+            <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
               <picture>
                 <source srcSet="/assets/rawaan/categories/outdoors.webp" type="image/webp" />
                 <img
@@ -260,16 +206,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
             className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#1A73E8]/40 hover:shadow-md hover:shadow-[#1A73E8]/5 hover:-translate-y-1"
             aria-label="Plan a Family journey with green tea teahouses and shaded parks"
           >
-            <div className="flex items-center justify-between gap-2 pb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#E8F0FE] text-[#1A73E8]">
-                Gathering
-              </span>
-              <span className="text-xs font-semibold text-gray-400 group-hover:text-[#1A73E8] transition-colors">
-                Chai Khana
-              </span>
-            </div>
-
-            <div className="w-full h-32 sm:h-40 md:h-48 flex items-center justify-center my-1">
+            <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
               <picture>
                 <source srcSet="/assets/rawaan/categories/family.webp" type="image/webp" />
                 <img

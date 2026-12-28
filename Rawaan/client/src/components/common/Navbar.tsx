@@ -22,7 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-50 bg-[#FAFAFA]/95 backdrop-blur-md border-b border-gray-200/80 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 sm:h-22 flex items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[4.25rem] flex items-center justify-between gap-4">
         {/* Brandmark */}
         <button
           className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-lg p-1 -ml-1 text-left"
@@ -32,17 +32,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           <RawaanBrandmark size="md" />
         </button>
 
-        {/* Desktop Navigation Links - Spacious & Clean */}
+        {/* Desktop Navigation Links - Clean Pill Style */}
         <nav
-          className="hidden md:flex items-center gap-8 lg:gap-10 text-base font-medium"
+          className="hidden md:flex items-center gap-1 sm:gap-1.5 text-sm font-medium"
           aria-label="Primary Navigation"
         >
           <button
             onClick={() => handleNavClick('explore')}
-            className={`transition-colors cursor-pointer select-none py-1 hover:text-gray-950 ${
+            className={`px-4 py-2 rounded-lg transition-all cursor-pointer select-none ${
               activeTab === 'explore'
-                ? 'text-gray-950 font-bold'
-                : 'text-gray-600'
+                ? 'text-gray-950 font-bold bg-gray-200/60'
+                : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100/70'
             }`}
           >
             Explore
@@ -50,10 +50,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={() => handleNavClick('plan')}
-            className={`transition-colors cursor-pointer select-none py-1 hover:text-gray-950 ${
+            className={`px-4 py-2 rounded-lg transition-all cursor-pointer select-none ${
               activeTab === 'plan'
-                ? 'text-gray-950 font-bold'
-                : 'text-gray-600'
+                ? 'text-gray-950 font-bold bg-gray-200/60'
+                : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100/70'
             }`}
           >
             Plan a day
@@ -61,10 +61,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={() => handleNavClick('journey')}
-            className={`transition-colors cursor-pointer select-none py-1 hover:text-gray-950 ${
+            className={`px-4 py-2 rounded-lg transition-all cursor-pointer select-none ${
               activeTab === 'journey'
-                ? 'text-gray-950 font-bold'
-                : 'text-gray-600'
+                ? 'text-gray-950 font-bold bg-gray-200/60'
+                : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100/70'
             }`}
           >
             My journey
@@ -75,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="hidden md:flex items-center">
           <button
             onClick={() => handleNavClick('plan')}
-            className="px-5 py-2.5 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white font-semibold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap"
+            className="px-4.5 py-2 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap active:scale-[0.98]"
           >
             Plan my day
           </button>
@@ -130,10 +130,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             My journey
           </button>
 
-          <div className="pt-2">
+          <div className="pt-2 border-t border-gray-100">
             <button
               onClick={() => handleNavClick('plan')}
-              className="w-full py-3 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white font-semibold text-center text-sm shadow-xs transition-colors cursor-pointer"
+              className="w-full text-center px-4 py-3 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-base transition-colors"
             >
               Plan my day
             </button>
