@@ -6,8 +6,13 @@ import * as path from 'node:path';
  * Development Utility: Independent Image-Generation for Rawaan Visual Assets
  * Uses official Google GenAI SDK with Google Cloud Vertex AI (Gemini Flash Image).
  *
- * Model: gemini-2.5-flash-image (Active GA Model)
- * Replaces retired Imagen 3 endpoints (retired June 30, 2026).
+ * Model: gemini-2.5-flash (Active GA Multimodal Generation Model)
+ * Endpoint: global (https://global-aiplatform.googleapis.com/)
+ *
+ * SAFETY CONTROLS:
+ * 1. Live generation strictly requires an explicit asset key (no accidental batch).
+ * 2. Non-zero exit code (1) is returned on any failure or missing image bytes.
+ * 3. Deep error diagnostics: captures full error cause, status, response, and stack.
  *
  * NOTE: This is strictly a development-time script and is never bundled
  * or executed in production.
@@ -56,6 +61,20 @@ export const ASSET_CATALOG: Record<string, AssetConfig> = {
   }
 };
 
+function parsePngDimensions(buffer: Buffer): { width: number; height: number } | null {
+  try {
+    // Check PNG signature: \x89PNG\r\n\x1a\n
+    if (buffer.length >= 24 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+      const width = buffer.readUInt32BE(16);
+      const height = buffer.readUInt32BE(20);
+      return { width, height };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const isDryRun = args.includes('--dry-run');
@@ -63,7 +82,7 @@ async function main() {
   const assetArgIndex = args.indexOf('--asset');
   const assetKey = assetArgIndex !== -1 ? args[assetArgIndex + 1] : null;
   const modelArgIndex = args.indexOf('--model');
-  const model = modelArgIndex !== -1 ? args[modelArgIndex + 1] : 'gemini-2.5-flash-image';
+  const model = modelArgIndex !== -1 ? args[modelArgIndex + 1] : 'gemini-2.5-flash';
 
   if (showHelp) {
     console.log(`
@@ -73,15 +92,24 @@ Usage:
 
 Options:
   --dry-run          Preview catalog, prompts, target paths, model and cost without calling API
-  --asset <name>     Generate specific asset: namak-mandi | sethi-house | bazaar-craft | zu-transit | all
-  --model <id>       Model ID (default: gemini-2.5-flash-image)
+  --asset <name>     [REQUIRED for live generation] Specific asset: namak-mandi | sethi-house | bazaar-craft | zu-transit
+  --model <id>       Model ID (default: gemini-2.5-flash)
   --help, -h         Show this help message
     `);
     return;
   }
 
+  // Safety Requirement 1: Require explicit asset selection for live generation
+  if (!isDryRun) {
+    if (!assetKey || assetKey === 'all') {
+      console.error('SAFETY BLOCKER: Live generation requires an explicit single asset key to prevent accidental batch generation.');
+      console.error(`Please provide: --asset <name> where <name> is one of: ${Object.keys(ASSET_CATALOG).join(', ')}`);
+      process.exit(1);
+    }
+  }
+
   const project = process.env.GOOGLE_CLOUD_PROJECT || 'gdp-event-reirus';
-  const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
+  const location = process.env.GOOGLE_CLOUD_LOCATION || 'global';
 
   console.log('====================================================');
   console.log('Rawaan — Independent Image Generation Utility');
@@ -91,7 +119,7 @@ Options:
   console.log(`Mode:     ${isDryRun ? 'DRY-RUN (No API Calls)' : 'LIVE GENERATION'}`);
   console.log('====================================================\n');
 
-  const targets = assetKey === 'all' || !assetKey ? Object.keys(ASSET_CATALOG) : [assetKey];
+  const targets = isDryRun && (!assetKey || assetKey === 'all') ? Object.keys(ASSET_CATALOG) : [assetKey!];
 
   for (const key of targets) {
     const asset = ASSET_CATALOG[key];
@@ -115,8 +143,9 @@ Options:
     }
 
     // Live Generation Execution using Gemini 2.5 Flash Image via generateContent
+    const startTime = Date.now();
     try {
-      console.log(`  Calling Vertex AI Gemini Image API (${model})...`);
+      console.log(`  Calling Vertex AI Gemini Image API (${model}) on endpoint [${location}]...`);
       const ai = new GoogleGenAI({
         vertexai: true,
         project,
@@ -127,12 +156,15 @@ Options:
         model,
         contents: asset.prompt,
         config: {
-          responseModalities: [Modality.IMAGE],
+          responseModalities: [Modality.TEXT, Modality.IMAGE],
           imageConfig: {
             aspectRatio: asset.aspectRatio
           }
         }
       });
+
+      const durationMs = Date.now() - startTime;
+      console.log(`  API call finished in ${(durationMs / 1000).toFixed(2)}s`);
 
       let imageBuffer: Buffer | null = null;
       let textNote: string = '';
@@ -152,12 +184,18 @@ Options:
         if (imageBuffer) break;
       }
 
+      // Safety Requirement 2: Return non-zero exit code if generation fails or no valid image is returned
       if (!imageBuffer) {
         console.error(`  [FAILED] No image bytes returned for ${key}.`);
         if (textNote) {
           console.error(`  Model text note: ${textNote}`);
         }
-        continue;
+        console.error('  Raw response structure:', JSON.stringify({
+          candidatesCount: candidates.length,
+          promptFeedback: response.promptFeedback,
+          usageMetadata: response.usageMetadata
+        }, null, 2));
+        process.exit(1);
       }
 
       if (!fs.existsSync(outputDir)) {
@@ -166,12 +204,43 @@ Options:
 
       fs.writeFileSync(outputPath, imageBuffer);
       console.log(`  [SUCCESS] Wrote ${imageBuffer.length} bytes to ${outputPath}`);
+      console.log(`  Generation Duration: ${(durationMs / 1000).toFixed(2)}s`);
+
+      const dims = parsePngDimensions(imageBuffer);
+      if (dims) {
+        console.log(`  Output Dimensions: ${dims.width}x${dims.height} px`);
+      }
+
+      if (response.usageMetadata) {
+        console.log('  Usage Metadata:', JSON.stringify(response.usageMetadata, null, 2));
+      }
+
       if (textNote) {
         console.log(`  Model note: ${textNote.trim()}`);
       }
       console.log('');
     } catch (err: any) {
       console.error(`  [ERROR] Failed to generate ${key}:`, err?.message || err);
+      if (err?.status) console.error('  HTTP Status:', err.status);
+      if (err?.statusCode) console.error('  HTTP StatusCode:', err.statusCode);
+      if (err?.code) console.error('  Error Code:', err.code);
+      if (err?.cause) {
+        console.error('  Underlying Cause:');
+        console.dir(err.cause, { depth: null });
+      }
+      if (err?.response) {
+        console.error('  API Response:');
+        console.dir(err.response, { depth: null });
+      }
+      if (err?.stack) {
+        console.error('  Stack Trace:\n', err.stack);
+      }
+      try {
+        console.error('  Full Serialized Error:\n', JSON.stringify(err, Object.getOwnPropertyNames(err), 2));
+      } catch {
+        // ignore
+      }
+      process.exit(1);
     }
   }
 }

@@ -100,4 +100,8 @@
 - [x] Configure curated editorial prompts for 4 companion assets (`namak-mandi.png`, `sethi-house.png`, `bazaar-craft.png`, `zu-transit.png`).
 - [x] Verify dry-run compilation and execution (`npm run art:preview`).
 - [x] Document cost breakdown (~$0.04/image; total ~$0.16–$0.64 for complete set).
-- [ ] Await user approval before executing single test generation (`namak-mandi.png`).
+- [x] Add safety controls: enforce explicit single asset selection and non-zero exit code on failure.
+- [x] Verify Google Cloud project billing status (`gdp-event-reirus` billing enabled).
+- [x] Execute single test generation request (`namak-mandi.png`).
+- [x] Investigate regional endpoint routing and model naming (`gemini-2.5-flash` with `responseModalities: ["TEXT", "IMAGE"]` on global endpoint).
+- [ ] Await user approval to execute revised single test generation (`namak-mandi.png`).

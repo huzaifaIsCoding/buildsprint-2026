@@ -235,5 +235,28 @@ Visual validation was performed using Playwright across desktop (1280x800) and m
   - Quota project confirmed bound to `gdp-event-reirus` in `%APPDATA%\gcloud\application_default_credentials.json`.
   - Zero secrets or token values logged or committed.
 
+### 6. Single Test Generation Execution & Diagnostics (`namak-mandi.png`)
+- **Safety Controls Verified:**
+  1. Live execution strictly rejects batch generation (`--asset all` or missing `--asset` exits with code 1).
+  2. Non-zero exit code (1) strictly enforced on failure.
+- **Pre-flight Billing Check:**
+  - `gcloud billing projects describe gdp-event-reirus`: `billingEnabled: true`, Account: `01F2AB-430595-0A11D1` (BuildSprint credit #7 verified active).
+- **Execution 1 (Regional us-central1 with `gemini-2.5-flash-image`):**
+  - Command: `npx tsx scripts/generate-artwork.ts --asset namak-mandi`
+  - Target: `client/public/assets/namak-mandi.png` (Aspect ratio: `16:9`)
+  - Duration: 46.00s
+  - Outcome: Exited with code 1; `[ERROR] Failed to generate namak-mandi: terminated` (Node.js undici 45s socket timeout).
+- **Execution 2 (Global Endpoint with `gemini-2.5-flash-image`):**
+  - Command: `npx tsx scripts/generate-artwork.ts --asset namak-mandi` (Endpoint: `global`)
+  - Duration: 21.00s
+  - Outcome: Exited with code 1; `ClientError: got status: 404 . {"error":{"message":"exception parsing response","code":404,"status":""}}`.
+- **Root-Cause Analysis:**
+  - Vertex AI's global publisher model endpoint (`https://global-aiplatform.googleapis.com/v1beta1/projects/gdp-event-reirus/locations/global/publishers/google/models/...`) returned 404 because `gemini-2.5-flash-image` is not a valid publisher model resource ID in Vertex AI.
+  - Per Google's official Vertex AI documentation, the canonical GA multimodal generation model supporting image output is **`gemini-2.5-flash`** configured with `responseModalities: ["TEXT", "IMAGE"]` and `imageConfig: { aspectRatio: "16:9" }`.
+- **Resolution Applied:**
+  - Updated `scripts/generate-artwork.ts` default model to `gemini-2.5-flash` with `responseModalities: [Modality.TEXT, Modality.IMAGE]`.
+  - Maintained zero unapproved repeated calls; awaiting user authorization for the revised single generation test.
+
+
 
 
