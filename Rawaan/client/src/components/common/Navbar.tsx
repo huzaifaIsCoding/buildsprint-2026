@@ -24,9 +24,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems: NavItem[] = [
-    { id: 'home', label: 'Overview', icon: Compass },
-    { id: 'explore', label: 'Explore Spots', icon: MapPin },
-    { id: 'plan', label: 'Curate Journey', icon: Sparkles },
+    { id: 'home', label: 'Discover', icon: Compass },
+    { id: 'explore', label: '32 Curated Spots', icon: MapPin },
+    { id: 'plan', label: 'Plan a Day', icon: Sparkles },
     { id: 'results', label: 'Itineraries', icon: Route, badge: hasActivePlan ? 'Ready' : undefined },
     { id: 'journey', label: 'Live Day', icon: Navigation, badge: hasActivePlan ? 'Active' : undefined },
   ];
@@ -38,6 +38,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-50 bg-[#FBF8F3]/95 backdrop-blur-md border-b border-[#E8E0D2] transition-colors">
+      {/* Cultural Accent Ribbon */}
+      <div className="truck-art-ribbon w-full" />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brandmark */}
         <div
@@ -51,7 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Desktop Editorial Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-1.5" aria-label="Primary Navigation">
+        <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Primary Navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -61,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => handleNavClick(item.id)}
                 className={`group relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                   isActive
-                    ? 'text-[#231712] font-semibold bg-[#F1E9DC]'
+                    ? 'text-[#231712] font-semibold bg-[#F1E9DC] shadow-2xs'
                     : 'text-[#5C4538] hover:text-[#231712] hover:bg-[#F6EFE5]'
                 }`}
               >
@@ -76,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {/* Notification Badge */}
                 {item.badge && (
                   <span
-                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                       isActive ? 'bg-[#C25E38] text-white' : 'bg-emerald-100 text-emerald-800'
                     }`}
                   >
@@ -99,7 +102,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Primary Action CTA */}
           <button
             onClick={() => handleNavClick('plan')}
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#C25E38] hover:bg-[#9F4522] text-white text-xs font-semibold tracking-wide transition-all shadow-sm hover:shadow-md cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C25E38] hover:bg-[#9F4522] text-white text-xs font-semibold tracking-wide transition-all shadow-xs hover:shadow-md cursor-pointer"
           >
             <span>Plan Your Day</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -12,8 +12,35 @@ import {
   Compass,
   ChevronRight
 } from 'lucide-react';
-import { Itinerary, PlanResponse, PlanRequest } from '../types';
+import { Itinerary, PlanResponse, PlanRequest, ItineraryStop } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
+
+function getStopImage(stop: ItineraryStop): string {
+  const name = (stop.experienceName || '').toLowerCase();
+  const id = (stop.experienceId || '').toLowerCase();
+
+  if (id.includes('sethi') || name.includes('sethi')) return '/assets/images/sethi-house-haveli.jpg';
+  if (id.includes('gor_khatri') || name.includes('gor khatri')) return '/assets/images/sethi-house-haveli.jpg';
+  if (id.includes('qissa_khwani') || name.includes('qissa khwani') || name.includes('chana') || name.includes('kahwa')) return '/assets/images/qahwa-tea-bazaar.jpg';
+  if (id.includes('museum') || name.includes('museum') || name.includes('gandhara')) return '/assets/images/peshawar-museum.jpg';
+  if (id.includes('mahabat') || name.includes('mahabat')) return '/assets/images/mahabat-khan-mosque.jpg';
+  if (id.includes('islamia') || name.includes('islamia')) return '/assets/images/islamia-college-peshawar.jpg';
+  if (id.includes('khyber') || name.includes('khyber') || name.includes('jamrud')) return '/assets/images/bab-e-khyber-gate.jpg';
+  if (id.includes('shinwari') || id.includes('karahi') || name.includes('karahi') || id.includes('charsi') || name.includes('tikka') || name.includes('kabab')) return '/assets/images/shinwari-karahi-grill.jpg';
+  if (id.includes('charsadda') || name.includes('chappal') || name.includes('leather')) return '/assets/images/charsadda-leather-craft.jpg';
+  if (id.includes('misgaran') || name.includes('copper') || name.includes('brass')) return '/assets/images/bazaar-copper-brass.jpg';
+  if (id.includes('karkhano') || id.includes('spice') || name.includes('spice')) return '/assets/images/karkhano-spices-bazaar.jpg';
+  if (name.includes('naan') || name.includes('bread') || name.includes('roti')) return '/assets/images/tandoor-naan-bread.jpg';
+
+  switch (stop.category) {
+    case 'food': return '/assets/images/shinwari-karahi-grill.jpg';
+    case 'craft': return '/assets/images/charsadda-leather-craft.jpg';
+    case 'social': return '/assets/images/qahwa-tea-bazaar.jpg';
+    case 'heritage': return '/assets/images/sethi-house-haveli.jpg';
+    case 'nature': return '/assets/images/islamia-college-peshawar.jpg';
+    default: return '/assets/images/qahwa-tea-bazaar.jpg';
+  }
+}
 
 interface ResultsProps {
   planResponse?: PlanResponse | null;
@@ -286,14 +313,21 @@ export const Results: React.FC<ResultsProps> = ({
                 )}
 
                 {/* Stop Card */}
-                <div className="flex items-start gap-3 sm:gap-4 p-5 rounded-2xl bg-[#FBF8F3] border border-[#E7DECE] hover:border-[#C25E38] transition-colors">
-                  {/* Stop Number Circle */}
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#C25E38] text-white flex items-center justify-center font-serif font-bold text-sm sm:text-base shrink-0 shadow-xs">
-                    0{stop.stopNumber}
+                <div className="flex flex-col sm:flex-row items-start gap-4 p-5 rounded-2xl bg-[#FBF8F3] border border-[#E7DECE] hover:border-[#C25E38] transition-colors overflow-hidden">
+                  {/* Stop Number & Photo Thumbnail */}
+                  <div className="relative w-full sm:w-28 h-28 sm:h-28 rounded-xl overflow-hidden shrink-0 bg-stone-900 shadow-xs">
+                    <img
+                      src={getStopImage(stop)}
+                      alt={stop.experienceName}
+                      className="w-full h-full object-cover photo-zoom"
+                    />
+                    <div className="absolute top-2 left-2 w-7 h-7 rounded-lg bg-black/70 backdrop-blur-xs text-white flex items-center justify-center font-serif font-bold text-xs border border-white/20">
+                      0{stop.stopNumber}
+                    </div>
                   </div>
 
                   {/* Stop Content */}
-                  <div className="flex-1 space-y-2">
+                  <div className="flex-1 space-y-2 w-full">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                       <div className="flex items-center gap-2">
                         <span className="font-serif text-lg font-bold text-[#231712]">

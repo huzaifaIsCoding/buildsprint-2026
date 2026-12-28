@@ -8,8 +8,16 @@ import { Results } from './pages/Results';
 import { Journey } from './pages/Journey';
 import { PlanResponse, PlanRequest, Itinerary, ExperienceCategory } from './types';
 
+const getInitialTab = (): 'home' | 'explore' | 'plan' | 'results' | 'journey' => {
+  const clean = window.location.pathname.replace(/^\//, '').toLowerCase() || window.location.hash.replace(/^#/, '').toLowerCase();
+  if (clean === 'explore' || clean === 'plan' || clean === 'results' || clean === 'journey') {
+    return clean;
+  }
+  return 'home';
+};
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'home' | 'explore' | 'plan' | 'results' | 'journey'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'explore' | 'plan' | 'results' | 'journey'>(getInitialTab);
   const [serverStatus, setServerStatus] = useState<string>('Connecting to Rawaan backend...');
 
   // Shared application state
@@ -28,11 +36,21 @@ export default function App() {
       .catch(() => {
         setServerStatus('Peshawar Guide Ready');
       });
+
+    const handlePopState = () => {
+      setActiveTab(getInitialTab());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Scroll to top on navigation
+  // Scroll to top on navigation and sync URL
   const handleSelectTab = (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey') => {
     setActiveTab(tab);
+    const targetPath = tab === 'home' ? '/' : `/${tab}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState(null, '', targetPath);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

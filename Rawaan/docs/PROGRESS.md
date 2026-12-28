@@ -7,8 +7,8 @@
 | **Stage 1** | **Project Foundation** | **Completed** | Stack selection, architecture, monorepo scaffolding, build validation, Git checkpoint |
 | **Stage 2** | **Core Functionality & AI** | **Completed** | Structured Peshawar dataset (32 spots), Gemini tool calling, validation engine, adaptive replanning, REST APIs, 100% verification pass |
 | **Stage 2 Review** | **Advisor Corrections** | **Completed** | Genuine AI planning, interest-based personalization, Gemini replanning, actual spending math, transit timeline validation, offer date checks, ADC auth cleanup, 46/46 verification pass |
-| **Stage 3** | **UI/UX & Visual Identity** | **Completed** | Contemporary Cultural Editorial design system, bespoke Peshawar vector illustrations, responsive 5-page frontend, Playwright verification, 11 screenshots |
-| **Stage 3A** | **Homepage Creative Redesign** | **Completed** | Contemporary cultural editorial redesign, navigation masthead, cultural footer, layered paper & tactile tokens, Playwright visual inspection, full-page desktop & mobile captures |
+| **Stage 3** | **UI/UX & Complete Redesign** | **Completed** | Contemporary Cultural Editorial design system, authentic curated photography (11 high-res assets), paper grain textures, truck-art ribbon accents, redesigned 5-page experience, Playwright visual inspection, 12 new screenshots |
+| **Stage 3A** | **Image Pipeline Investigation** | **Completed** | Vertex AI multimodal investigation, model lifecycle verification (`gemini-2.5-flash-image`), decoupled dev script (`scripts/generate-artwork.ts`) |
 | **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
@@ -65,29 +65,69 @@
 
 ---
 
-## Detailed Stage 3 Checklist
-- [x] **Visual Identity & Design System ("Contemporary Cultural Editorial — Peshawar in Motion")**:
-  - Color tokens: Terracotta (`#C25E38`), Aged Copper (`#B45309`), Walnut (`#231712`), Parchment (`#FBF8F3`), Sand (`#F3ECE1`).
-  - Typography: DM Serif Display (editorial headers), Plus Jakarta Sans (UI body), Amiri (Urdu Nastaliq/Naskh).
-  - Bespoke vector artwork (`PeshawarSkylineHero` with Sethi House jharoka, Ghanta Ghar, Bala Hissar, Qissa Khwani samovar, and Zu Peshawar BRT).
-  - Architectural geometric accents (`JaliDivider`, `ClusterIcon` badges, bilingual logo).
-- [x] **Frontend Architecture & Components**:
-  - Monorepo React + Vite + Tailwind CSS client (`client/src/`).
-  - Shared TypeScript contracts with backend models (`client/src/types/index.ts`).
-  - Truthful AI Attribution Badge (`AiAttributionBadge.tsx`) with collapsible tool execution audit log.
-  - Editorial Navbar with live connectivity badge and mobile drawer.
-  - Cultural footer with operational disclaimers, hackathon category badge, and transit links.
-- [x] **5 Multi-Page Experiences**:
-  - **Home**: Memorable hero with vector skyline, live metric counters, 6-cluster interactive showcase, tri-fold architecture guide, and direct CTAs.
-  - **Explore**: Working search, category filters (Heritage, Food, Craft, Nature, Social, Recreation), cluster selector, accessibility and offers filters, card grid, and inspection modal with cultural stories, insider tips, and offers.
-  - **Plan**: Group composition counters (Adults, Children, Elderly), mobility restriction toggle, interest chips, strict PKR budget ceiling slider (PKR 1,500 - 35,000+), date picker with Friday Jummah warning, preset quick-starts, submitting to `/api/plan`.
-  - **Results**: Side-by-side & responsive itinerary comparison (Option 1 vs Option 2) with transparent financial ledgers, trade-offs, step-by-step timeline with calculated transit transfers, and CTA to launch active journey.
-  - **Active Journey**: Interactive timeline, live spending tracker with variance, stop progress controls, interactive disruption simulation lab (5 scenarios), real-time call to `/api/replan`, and traveler approval review banner.
-- [x] **Verification & Inspection**:
-  - Playwright browser testing and visual inspection.
-  - 11 high-fidelity screenshots saved to `docs/screenshots/` (7 desktop, 4 mobile).
-  - Production client build passes in 4.88s (`npm run build:client`).
-  - Backend test runner passes 46/46 tests (100%) (`npm test`).
+## Detailed Stage 3: Complete Frontend Redesign Checklist
+- [x] **Authentic Curated Visual Assets & Credits (`client/public/assets/images/`, `docs/ASSETS_CREDITS.md`)**:
+  - Downloaded and integrated 11 authentic high-resolution photography assets:
+    - `sethi-house-haveli.jpg` (3.4 MB, Wikimedia Commons CC BY-SA 4.0, Asmar Hussain110)
+    - `islamia-college-peshawar.jpg` (4.2 MB, Wikimedia Commons CC BY-SA 4.0, Hamza.khattak92)
+    - `peshawar-museum.jpg` (555 KB, Wikimedia Commons CC BY-SA 3.0, Khalid Mahmood)
+    - `mahabat-khan-mosque.jpg` (2.2 MB, Wikimedia Commons CC BY-SA 3.0, Sheraz.khatri)
+    - `bab-e-khyber-gate.jpg` (2.2 MB, Wikimedia Commons CC BY-SA 4.0, Shaw Afridi)
+    - `qahwa-tea-bazaar.jpg` (392 KB, Unsplash Commercial License)
+    - `shinwari-karahi-grill.jpg` (571 KB, Unsplash Commercial License)
+    - `bazaar-copper-brass.jpg` (58 KB, Unsplash Commercial License)
+    - `karkhano-spices-bazaar.jpg` (147 KB, Unsplash Commercial License)
+    - `charsadda-leather-craft.jpg` (266 KB, Unsplash Commercial License)
+    - `tandoor-naan-bread.jpg` (90 KB, Unsplash Commercial License)
+  - Created [`docs/ASSETS_CREDITS.md`](file:///d:/Projects/BuildSprint-2026/Rawaan/docs/ASSETS_CREDITS.md) documenting full licensing, author attribution, source URLs, and heritage notes.
+- [x] **Bespoke Design System & Styling (`client/src/index.css`)**:
+  - Tactile warm paper grain background overlay (`linear-gradient` with subtle SVG noise grain).
+  - Truck-art geometric ribbon accent bar (`.truck-art-ribbon`) with Pakistan truck-art inspired repeating chevron colors (`#C25E38`, `#F59E0B`, `#059669`, `#1E3A8A`, `#B45309`).
+  - Tactile paper containers (`.paper-deckled`, `.paper-sheet-warm`, `.editorial-frame`).
+  - Subtle image zoom effects (`.photo-zoom`).
+  - Refined color tokens (Terracotta `#C25E38`, Aged Copper `#B45309`, Walnut `#231712`, Warm Cream `#FBF8F3`, Parchment `#FAF5EB`).
+- [x] **Redesigned Masthead Navigation (`client/src/components/common/Navbar.tsx`)**:
+  - Truck-art accent ribbon header.
+  - Simplified intuitive tabs: "Discover", "32 Curated Spots", "Plan a Day", "Itineraries", "Live Day".
+  - Real-time backend status indicator badge.
+  - Accessible mobile drawer with bilingual branding and direct actions.
+- [x] **Native URL Deep-Linking (`client/src/App.tsx`)**:
+  - Synchronized state-based navigation with native HTML5 `history.pushState` and `popstate` events.
+  - Direct deep linking for `/`, `/explore`, `/plan`, `/results`, `/journey`.
+- [x] **Redesigned Homepage (`client/src/pages/Home.tsx`)**:
+  - Asymmetrical editorial hero with real-time "A Day in Peshawar" pacing preview widget.
+  - Quick-start curated inspiration chips (Silk Road, Namak Mandi, Gandhara, Accessible Family).
+  - Interactive 6-Sector Cultural Atlas with authentic high-res photography, bilingual titles, and live counts.
+  - 4-column sensory tradition photography cards (Qahwa, Sethi Woodwork, Namak Mandi Karahi, Islamia Spire).
+  - Four verifiable grounding pillars and transparent 3-step itinerary orchestration walk-through.
+- [x] **Redesigned Explore Spot Directory (`client/src/pages/Explore.tsx`)**:
+  - Replaced repetitive SaaS text cards with rich visual photo cards featuring authentic landmark photography.
+  - Contrast gradient overlays, Urdu Nastaliq subtitles, cluster badges, and step-free tags.
+  - Promotion voucher callouts with discount badges.
+  - Verified metadata bar: PKR cost/person, operating hours, Zu BRT station, stay duration.
+  - Full heritage inspection modal with high-res photo header, cultural history, local insider advice, and "Curate Itinerary Around This Spot" action.
+- [x] **Enhanced Itinerary Comparison & Active Tracker (`client/src/pages/Results.tsx`, `client/src/pages/Journey.tsx`)**:
+  - Embedded authentic photo thumbnails directly onto sequential timeline nodes in Results.
+  - Embedded photo thumbnails onto active stops in Journey tracker with status indicators.
+  - Polished Disruption Lab and Replanning proposal approval banner with verified deterministic math.
+- [x] **Playwright Verification & Screenshot Showcase (`docs/screenshots/`)**:
+  - Captured and verified 12 high-fidelity screenshots:
+    - `redesign-desktop-home.png`
+    - `redesign-desktop-explore.png`
+    - `redesign-desktop-explore-modal.png`
+    - `redesign-desktop-plan.png`
+    - `redesign-desktop-results.png`
+    - `redesign-desktop-results-timeline.png`
+    - `redesign-desktop-journey.png`
+    - `redesign-desktop-journey-stops.png`
+    - `redesign-desktop-journey-replan.png`
+    - `redesign-mobile-explore.png`
+    - `redesign-mobile-plan.png`
+    - `redesign-mobile-drawer.png`
+  - Client production build passes cleanly (`npm run build:client`) in 4.57s.
+  - Server test suite passes 46/46 verification tests (`npm test`) at 100%.
+  - Dev server running smoothly on `http://localhost:5173`.
+  - Strictly remained within Stage 3. Stage 4 untouched.
 
 ---
 

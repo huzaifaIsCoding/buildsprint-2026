@@ -184,3 +184,21 @@ To establish an autonomous creative direction workflow without dependency on rat
   - `zu-transit.png` (Contemporary Peshawar in motion)
 - **Zero Production Footprint:** The script is strictly a development-time tool; no generation logic or credentials are ever included in the production client bundle or Express server.
 - **Dual ADC Utility:** The Application Default Credentials (ADC) established for image generation automatically empower the Stage 4 live Gemini Agent Platform integration.
+
+## 7. Contemporary Cultural Editorial Visual System (Stage 3 Redesign)
+- **Aesthetic Philosophy:** Inspired by award-winning editorial publications and traditional Pakistani craftsmanship, the visual identity rejects generic SaaS card templates and sterile dashboards in favor of warm, paper-textured cultural storytelling.
+- **Color Architecture:**
+  - Terracotta (`#C25E38`): Primary cultural action and highlight accent.
+  - Aged Copper / Amber (`#B45309`, `#F59E0B`): Secondary crafts and price emphasis.
+  - Deep Walnut (`#231712`): High-contrast editorial typography.
+  - Warm Cream & Parchment (`#FBF8F3`, `#FAF5EB`): Tactile paper deckle background with subtle noise grain overlay.
+- **Typography Matrix:**
+  - Headlines: *DM Serif Display* — stately editorial elegance.
+  - Body & Metadata: *Plus Jakarta Sans* — clean modern readability.
+  - Cultural Branding & Urdu Subtitles: *Amiri* — authentic Nastaliq/Naskh calligraphy for bilingual grounding.
+- **Authentic Photographic Assets:**
+  - Curated 11 high-resolution photography assets stored in `client/public/assets/images/`.
+  - Full licenses (Wikimedia Commons CC BY-SA 4.0 / 3.0 and Unsplash Commercial License), author attributions, and historical provenance documented in `docs/ASSETS_CREDITS.md`.
+- **Navigation & Deep Linking Architecture:**
+  - Client utilizes HTML5 native `history.pushState` and `popstate` synchronization without bulky third-party router overhead.
+  - Full deep linking and browser refresh support for `/`, `/explore`, `/plan`, `/results`, `/journey`.

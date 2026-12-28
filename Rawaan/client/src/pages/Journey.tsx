@@ -19,9 +19,37 @@ import {
   GroupProfile,
   ReplanRequest,
   ReplanResponse,
-  DisruptionType
+  DisruptionType,
+  ItineraryStop
 } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
+
+function getStopImage(stop: ItineraryStop): string {
+  const name = (stop.experienceName || '').toLowerCase();
+  const id = (stop.experienceId || '').toLowerCase();
+
+  if (id.includes('sethi') || name.includes('sethi')) return '/assets/images/sethi-house-haveli.jpg';
+  if (id.includes('gor_khatri') || name.includes('gor khatri')) return '/assets/images/sethi-house-haveli.jpg';
+  if (id.includes('qissa_khwani') || name.includes('qissa khwani') || name.includes('chana') || name.includes('kahwa')) return '/assets/images/qahwa-tea-bazaar.jpg';
+  if (id.includes('museum') || name.includes('museum') || name.includes('gandhara')) return '/assets/images/peshawar-museum.jpg';
+  if (id.includes('mahabat') || name.includes('mahabat')) return '/assets/images/mahabat-khan-mosque.jpg';
+  if (id.includes('islamia') || name.includes('islamia')) return '/assets/images/islamia-college-peshawar.jpg';
+  if (id.includes('khyber') || name.includes('khyber') || name.includes('jamrud')) return '/assets/images/bab-e-khyber-gate.jpg';
+  if (id.includes('shinwari') || id.includes('karahi') || name.includes('karahi') || id.includes('charsi') || name.includes('tikka') || name.includes('kabab')) return '/assets/images/shinwari-karahi-grill.jpg';
+  if (id.includes('charsadda') || name.includes('chappal') || name.includes('leather')) return '/assets/images/charsadda-leather-craft.jpg';
+  if (id.includes('misgaran') || name.includes('copper') || name.includes('brass')) return '/assets/images/bazaar-copper-brass.jpg';
+  if (id.includes('karkhano') || id.includes('spice') || name.includes('spice')) return '/assets/images/karkhano-spices-bazaar.jpg';
+  if (name.includes('naan') || name.includes('bread') || name.includes('roti')) return '/assets/images/tandoor-naan-bread.jpg';
+
+  switch (stop.category) {
+    case 'food': return '/assets/images/shinwari-karahi-grill.jpg';
+    case 'craft': return '/assets/images/charsadda-leather-craft.jpg';
+    case 'social': return '/assets/images/qahwa-tea-bazaar.jpg';
+    case 'heritage': return '/assets/images/sethi-house-haveli.jpg';
+    case 'nature': return '/assets/images/islamia-college-peshawar.jpg';
+    default: return '/assets/images/qahwa-tea-bazaar.jpg';
+  }
+}
 
 interface JourneyProps {
   currentItinerary?: Itinerary | null;
@@ -402,17 +430,24 @@ export const Journey: React.FC<JourneyProps> = ({
                   }`}
                 >
                   <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-                    {/* Status Circle */}
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                        isCurrent
-                          ? 'bg-[#C25E38] text-white shadow-xs'
-                          : isCompleted
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-stone-200 text-stone-600'
-                      }`}
-                    >
-                      {isCompleted ? <Check className="w-4 h-4" /> : `0${stop.stopNumber}`}
+                    {/* Status Circle & Photo Thumbnail */}
+                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 bg-stone-900 shadow-xs">
+                      <img
+                        src={getStopImage(stop)}
+                        alt={stop.experienceName}
+                        className="w-full h-full object-cover"
+                      />
+                      <div
+                        className={`absolute top-1 left-1 w-6 h-6 rounded-md flex items-center justify-center font-bold text-[10px] ${
+                          isCurrent
+                            ? 'bg-[#C25E38] text-white shadow-xs'
+                            : isCompleted
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-black/60 text-white backdrop-blur-xs'
+                        }`}
+                      >
+                        {isCompleted ? <Check className="w-3.5 h-3.5" /> : `0${stop.stopNumber}`}
+                      </div>
                     </div>
 
                     <div className="space-y-0.5">
