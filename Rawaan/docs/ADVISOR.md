@@ -295,6 +295,33 @@ Visual validation was performed using Playwright across desktop (1280x800) and m
     ```
   - **Status:** In accordance with the user's explicit directive ("If unsuccessful, stop image-generation troubleshooting and report the exact error"), all further troubleshooting was stopped immediately. Zero unapproved calls were made, and Stage 4 was not initiated.
 
+---
+
+## Stage 3A: Creative Redesign (Homepage, Branding, Navigation & Design System)
+
+### 1. Critique of Previous Stage 3 UI
+- **Generic Composition:** Previously relied on the "SaaS-card kit" with identical rounded white boxes and soft gray shadows.
+- **Technical Meta-Clutter:** The hero and cards featured internal engineering and hackathon labels (`VECTOR SCALE 1200x480 RETINA READY`, `Input: GroupProfile & PKR Limit`, `0% Zero Hallucination`, `Category 4: Local Experiences`).
+- **Emotional Detachment:** Failed to convey the sensory atmosphere of Peshawar — the aroma of cardamom qahwa at Qissa Khwani, deodar wood carvings of Sethi Mohallah, and charcoal fires of Namak Mandi.
+- **Clunky Navigation:** Chunky pill buttons and technical server status banners (`Deterministic Validation Authority`).
+
+### 2. Stage 3A Creative Direction & Design Rationale
+- **Contemporary Cultural Editorial:** Crafted as a prestigious, living guide to Peshawar rather than a generic booking directory.
+- **Layered Paper & Tactile Texture:** Introduced warm parchment bases (`#FBF8F3`, `#FAF5EB`), deckled card borders (`#E8E0D2`), subtle architectural jali watermarks, and deep walnut/espresso ink tones (`#231712`, `#1A120D`).
+- **Human-First Copywriting:**
+  - Headline: *"Three thousand years of stories. One effortless day."*
+  - Replaced engineering cards with human promises: Cultural Depth, Exact PKR Pricing, Real Zu BRT Transit, Effortless Replanning.
+- **Interactive "A Day in Peshawar" Vignette:** An immediate editorial timeline preview on the homepage demonstrating real morning-to-night pacing (08:30 AM Qissa Khwani, 11:00 AM Sethi House, 01:30 PM Zu BRT to Museum, 04:45 PM Islamia College, 07:30 PM Namak Mandi Karahi).
+- **Curated Cultural Atlas (6 Sectors):** Rich interactive showcases for Old City, Saddar, University Road, Hayatabad, Khyber Corridor, and Ring Road, complete with authentic Urdu calligraphy, signature local flavors, and direct route-building CTAs.
+- **Sensory Traditions Gallery:** Capturing the physical essence of Peshawar's living soul.
+- **Refined Masthead & Footer:** Bilingual seal, subtle active link indicators, and direct "Plan Your Day" action.
+
+### 3. Remaining Custom Artwork Strategy
+- Sourced and structured locally within vector and CSS canvas layers.
+- The rejected `peshawar-hero.png` has been removed from the hero; hero now showcases our refined `PeshawarSkylineHero` composition and editorial timeline preview card.
+- Per product owner instructions, custom image generation is reserved for external supply after design direction approval.
+
+
 
 
 

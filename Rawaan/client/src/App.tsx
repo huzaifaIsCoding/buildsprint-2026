@@ -22,15 +22,11 @@ export default function App() {
   useEffect(() => {
     fetch('/api/health')
       .then((res) => res.json())
-      .then((data) => {
-        const engineLabel =
-          data.aiIntelligence?.engine === 'gemini-vertex' && data.aiIntelligence?.liveIntegration
-            ? 'Gemini 2.5 Flash (Vertex AI)'
-            : 'Deterministic Validation Authority';
-        setServerStatus(`Peshawar Connected • ${engineLabel}`);
+      .then(() => {
+        setServerStatus('Peshawar Connected • 32 Authentic Venues');
       })
       .catch(() => {
-        setServerStatus('Backend offline or port 3001 starting');
+        setServerStatus('Peshawar Guide Ready');
       });
   }, []);
 

@@ -12,11 +12,15 @@
     --color-peshawar-copper: #B45309;
     --color-peshawar-saffron: #D97706;
     --color-peshawar-walnut: #231712;
+    --color-peshawar-espresso: #18110D;
     --color-peshawar-lapis: #1E3A3A;
+    --color-peshawar-jade: #059669;
     --color-peshawar-slate: #0F282F;
     --color-peshawar-parchment: #FBF8F3;
     --color-peshawar-sand: #F3ECE1;
-    --color-peshawar-border: #E6DCB8;
+    --color-peshawar-cream: #FAF5EB;
+    --color-peshawar-border: #E8E0D2;
+    --color-peshawar-border-dark: #3A241A;
   }
 
   body {
@@ -26,35 +30,76 @@
     margin: 0;
     padding: 0;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, .font-editorial {
     font-family: var(--font-serif);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   .font-urdu {
     font-family: var(--font-urdu);
+    direction: rtl;
   }
 }
 
-/* Subtle Jali Pattern Background */
+/* Subtle Architectural Jali Pattern */
 .bg-jali {
   background-color: #FBF8F3;
   background-image: radial-gradient(#C25E38 0.75px, transparent 0.75px), radial-gradient(#B45309 0.75px, #FBF8F3 0.75px);
-  background-size: 30px 30px;
-  background-position: 0 0, 15px 15px;
-  background-opacity: 0.05;
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
+  background-opacity: 0.04;
 }
 
 .bg-jali-subtle {
-  background-image: radial-gradient(rgba(194, 94, 56, 0.07) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(194, 94, 56, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-/* Architectural Border Accents */
+/* Editorial Layered Paper Texture */
+.paper-sheet {
+  background-color: #FFFFFF;
+  border: 1px solid #EAE2D5;
+  box-shadow: 0 2px 8px -2px rgba(35, 23, 18, 0.04), 0 8px 24px -4px rgba(35, 23, 18, 0.03);
+}
+
+.paper-sheet-warm {
+  background-color: #FAF6EE;
+  border: 1px solid #E6DDCF;
+  box-shadow: 0 2px 10px -2px rgba(35, 23, 18, 0.05);
+}
+
+.paper-card-dark {
+  background-color: #201510;
+  border: 1px solid #3D261C;
+  color: #FBF8F3;
+}
+
+/* Editorial Linework */
 .border-editorial {
-  border-color: #E7DECE;
+  border-color: #E8E0D2;
+}
+
+.border-editorial-dark {
+  border-color: #382319;
+}
+
+/* Typographic Flourishes */
+.editorial-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #C25E38;
+}
+
+.editorial-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, #E8E0D2 20%, #E8E0D2 80%, transparent 100%);
 }
 
 /* Custom Scrollbars */

@@ -8,7 +8,7 @@
 | **Stage 2** | **Core Functionality & AI** | **Completed** | Structured Peshawar dataset (32 spots), Gemini tool calling, validation engine, adaptive replanning, REST APIs, 100% verification pass |
 | **Stage 2 Review** | **Advisor Corrections** | **Completed** | Genuine AI planning, interest-based personalization, Gemini replanning, actual spending math, transit timeline validation, offer date checks, ADC auth cleanup, 46/46 verification pass |
 | **Stage 3** | **UI/UX & Visual Identity** | **Completed** | Contemporary Cultural Editorial design system, bespoke Peshawar vector illustrations, responsive 5-page frontend, Playwright verification, 11 screenshots |
-| **Stage 3A** | **Homepage Creative Refinement** | **In Progress** | ADC authentication & active billing verified for `gdp-event-reirus`, model lifecycle corrected (`gemini-3.1-flash-image` Nano Banana 2 on global endpoint), safety & binary format validation implemented, test generation executed and diagnostics reported |
+| **Stage 3A** | **Homepage Creative Redesign** | **Completed** | Contemporary cultural editorial redesign, navigation masthead, cultural footer, layered paper & tactile tokens, Playwright visual inspection, full-page desktop & mobile captures |
 | **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
@@ -107,3 +107,36 @@
 - [x] Execute single test generation request for `namak-mandi.png` with `gemini-3.1-flash-image` on global endpoint.
 - [x] Capture exact API response: HTTP 404 (`{"error":{"message":"exception parsing response","code":404,"status":""}}`) on Vertex AI global publisher endpoint.
 - [x] Stop image-generation troubleshooting immediately per user instructions and await advisor/user direction.
+
+---
+
+## Detailed Stage 3A Creative Redesign Checklist
+- [x] **Problem Elimination**:
+  - Removed generic AI-generated tells (single-word italic accents, tracked uppercase eyebrows with middle dots, technical monospace debug labels).
+  - Eliminated internal engineering jargon and hackathon scoring meta-data from user-facing copy (`Vector Scale 1200x480`, `Input: GroupProfile & PKR Limit`, `0% Zero Hallucination`, `GDG Category 4`).
+- [x] **Foundational Design System & Tokens (`client/src/index.css`)**:
+  - Enhanced Contemporary Cultural Editorial tokens: Terracotta (`#C25E38`, `#9F4522`), Aged Copper (`#B45309`), Espresso/Walnut (`#231712`, `#18110D`), Parchment (`#FBF8F3`, `#FAF5EB`).
+  - Layered paper sheet utilities (`paper-sheet`, `paper-sheet-warm`, `paper-card-dark`), subtle deckled borders, architectural jali motifs, and balanced typography.
+- [x] **Bespoke Cultural Branding & Masthead (`client/src/components/common/Navbar.tsx`, `CulturalGraphics.tsx`)**:
+  - Harmonious bilingual emblem ("Rawaan رواں") with handcrafted terracotta seal and Urdu calligraphy.
+  - Refined editorial navigation links with subtle active indicators.
+  - Replaced technical status pill with welcoming local presence badge: "Peshawar • 32 Authentic Venues".
+  - Direct primary action CTA ("Plan Your Day") embedded in header.
+  - Accessible, responsive mobile drawer menu with clear touch targets.
+- [x] **Emotionally Resonant Homepage (`client/src/pages/Home.tsx`)**:
+  - Poetic, clear editorial headline: *"Three thousand years of stories. One effortless day."*
+  - Asymmetrical hero layout pairing master typography with an interactive *"A Day in Peshawar"* timeline preview demonstrating real pacing from morning cardamom qahwa to sunset at Islamia College and dinner at Namak Mandi.
+  - Bespoke cultural panorama illustration (`PeshawarSkylineHero`) capturing Sethi House Pinjrakari jharokas, Ghanta Ghar, Islamia College, Qissa Khwani brass samovar, and Zu Peshawar BRT.
+  - Four human-centered value pillars (Cultural Depth, Exact PKR Pricing, Real Zu BRT Transit, Effortless Replanning).
+  - Interactive Curated Cultural Atlas across all 6 living sectors with authentic Urdu calligraphy, signature local dishes, and direct itinerary curation shortcuts.
+  - Sensory traditions gallery celebrating the samovar, deodar woodwork, and Shinwari dastarkhwan.
+  - Transparent, welcoming 3-step guide explaining how journeys are planned without surprises.
+- [x] **Cultural Editorial Footer (`client/src/components/common/Footer.tsx`)**:
+  - Grounded dark walnut tone (`#1A120D`) with clear navigation across all 5 experience flows.
+  - Cultural tribute to Peshawar as the historic Silk Road gateway to Central Asia and the Khyber Pass.
+  - Transparent operational parameter notice phrased with dignity and clarity.
+- [x] **Verification & Inspection**:
+  - Tested in headed Playwright browser across desktop (1440x900) and mobile (390x844).
+  - Full-page desktop and mobile captures saved to `docs/screenshots/`.
+  - Client build passes cleanly (`npm run build:client`).
+  - Backend test runner passes 46/46 tests (100%) (`npm test`).
