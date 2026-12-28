@@ -202,3 +202,11 @@ To establish an autonomous creative direction workflow without dependency on rat
 - **Navigation & Deep Linking Architecture:**
   - Client utilizes HTML5 native `history.pushState` and `popstate` synchronization without bulky third-party router overhead.
   - Full deep linking and browser refresh support for `/`, `/explore`, `/plan`, `/results`, `/journey`.
+
+## 8. Refined Homepage Architecture (Stage 3B)
+The homepage (`client/src/pages/Home.tsx`) has been streamlined around five purposeful, lightweight sections emphasizing ease of use, simplicity, and cultural authenticity:
+1. **Artistic Hero (Concept A: Archival Editorial Folio):** An asymmetrical layout pairing a high-impact editorial headline and subhead with an arched cultural frame holding authentic Qissa Khwani teahouse photography, an authentic postal stamp overlay, and direct CTAs. Eliminates complex dashboard widgets from the entry viewport.
+2. **Interactive Mood Selector ("What's your mood?"):** Four tactile cards representing distinct cultural intents (Heritage, Gastronomy, Nature, Family). Clicking any card triggers `onNavigate('plan', category)` in `App.tsx`, which propagates as `preselectedCategory` to `Plan.tsx` and dynamically checks the matching interest tag via React `useEffect`.
+3. **Curated Visual Discovery ("Discover Peshawar"):** A gallery of authentic landmark photography (Sethi House, Islamia College, Peshawar Museum, Mahabat Khan Mosque) with brief cultural notes, offloading granular directory searches and filters to `/explore` via progressive disclosure.
+4. **Interactive Replanning Demonstration ("Plans change. So do we."):** An interactive preview showcasing how Rawaan's deterministic validation engine recovers from real-world disruptions (rain, closures, traffic congestion) while preserving completed stops and enforcing budget ceilings.
+5. **Final Call to Action:** A warm editorial invitation guiding visitors to start planning or browse the catalog.

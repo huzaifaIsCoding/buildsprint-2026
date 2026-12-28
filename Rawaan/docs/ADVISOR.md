@@ -321,6 +321,43 @@ Visual validation was performed using Playwright across desktop (1280x800) and m
 - The rejected `peshawar-hero.png` has been removed from the hero; hero now showcases our refined `PeshawarSkylineHero` composition and editorial timeline preview card.
 - Per product owner instructions, custom image generation is reserved for external supply after design direction approval.
 
+---
+
+## Stage 3B: Homepage Refinement (Ease of Use, Simplicity & Cultural Aesthetics)
+
+### 1. User Directives & Alignment
+The homepage was redesigned around three non-negotiable priorities:
+- **Ease of use:** Clear primary actions, no complex cognitive load at entry.
+- **Simplicity:** Elimination of text walls, complex itinerary widgets in the hero, redundant badges, and unsupported claims.
+- **Cultural aesthetics:** Authentic Peshawari atmosphere, contemporary editorial layout, and genuine local photography.
+
+### 2. Architectural Decision: Concept A vs Concept B
+- **Concept A (Archival Editorial Folio — Selected):**
+  - Stately asymmetrical arrangement with DM Serif Display typography (*"Three thousand years of stories. One effortless day."*).
+  - Arch-framed authentic photograph (`peshawar-hero.png`: morning teahouse atmosphere in Qissa Khwani Bazaar).
+  - Tactile cultural stamp badge ("Old City • اندرونِ شہر پشاور").
+  - Direct primary and secondary CTAs without dashboard clutter.
+- **Concept B (Atmospheric Panorama — Rejected):**
+  - Full-bleed hero with centered search bar and floating itinerary timeline.
+  - Rejected because it re-introduced SaaS travel directory tropes, distracted first-time visitors, and added cognitive friction.
+
+### 3. Dynamic Mood-to-Planner State Coupling
+- The "What's your mood?" section features 4 tactile interactive cards:
+  - 🏛️ *Heritage & History* -> preselects `heritage` interest in `/plan`.
+  - ☕ *Gastronomy & Chai* -> preselects `food` interest in `/plan`.
+  - 🌿 *Nature & Green Trails* -> preselects `nature` interest in `/plan`.
+  - 👨‍👩‍👧 *Family & Tradition* -> preselects `social` / `recreation` interest in `/plan`.
+- Seamlessly achieved via `onNavigate('plan', category)` in `App.tsx` and reactive `useEffect` in `Plan.tsx` without mutating backend API contracts or introducing global state overhead.
+
+### 4. Playwright Inspection & Refinement Passes
+- **Pass 1:**
+  - Identified that in the `.arch-frame` dome curve, positioning badges with `top-5 left-5` caused clipping against the arched border. Centered the badge with `top-6 left-1/2 -translate-x-1/2`.
+  - Fixed mobile reassurance badges wrapping gracefully on 390px viewports without awkward text breaks.
+- **Pass 2:**
+  - Full-page screenshot stitching repeated the sticky navbar across scroll intervals; decoupled header position during capture for clean inspection.
+  - Verified touch targets, color contrast, and reduced-motion compliance.
+- **Final Artifacts:** `docs/screenshots/refined-desktop-home.png` and `docs/screenshots/refined-mobile-home.png`.
+
 
 
 

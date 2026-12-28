@@ -1,152 +1,210 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  Compass,
   Sparkles,
-  MapPin,
-  Bus,
+  CloudRain,
+  Building2,
   Clock,
-  ShieldCheck,
+  CheckCircle2,
+  RefreshCw,
   Utensils,
   Landmark,
-  CheckCircle2,
-  ChevronRight
+  TreePine,
+  Users,
+  MapPin,
+  ShieldCheck
 } from 'lucide-react';
+import { ExperienceCategory } from '../types';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 
 interface HomeProps {
-  onNavigate: (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey') => void;
+  onNavigate: (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey', category?: ExperienceCategory) => void;
 }
 
-interface ClusterFeature {
-  id: string;
-  name: string;
+interface MoodOption {
+  id: ExperienceCategory;
+  title: string;
   urdu: string;
   tagline: string;
-  description: string;
   image: string;
-  signatureDish: string;
-  highlights: string[];
-  transitStation: string;
-  mood: string;
-  colorScheme: 'yellow' | 'blue' | 'cyan' | 'purple' | 'red' | 'green';
+  spots: string[];
+  accentBorder: string;
+  ringColor: string;
+  badgeBg: string;
+  badgeText: string;
+  icon: React.ReactNode;
 }
 
-const CLUSTERS: ClusterFeature[] = [
+const MOODS: MoodOption[] = [
   {
-    id: 'old-city',
-    name: 'Old City (Andar Shehr)',
-    urdu: 'اندرونِ شہر پشاور',
-    tagline: 'Centuries of silk merchants, carved timber jharokas, and storytelling teahouses.',
-    description: 'Encircled by sixteen historic gates, the Old City is Peshawar’s beating heart. Narrow brick alleys open into sunlit haveli courtyards where coppersmiths hammer brass samovars and cardamom green tea drifts from carved wooden balconies.',
-    image: '/assets/images/sethi-house-haveli.jpg',
-    signatureDish: 'Cardamom Green Qahwa & Peshawari Halwa',
-    highlights: ['Sethi House Haveli Complex', 'Gor Khatri Caravanserai', 'Qissa Khwani Bazaar', 'Chowk Yadgar Brass Alleys'],
-    transitStation: 'Malik Saad Shaheed BRT Station (Corridor 1)',
-    mood: 'Living Silk Road Heritage & Craft',
-    colorScheme: 'yellow'
-  },
-  {
-    id: 'saddar',
-    name: 'Saddar Cantonment',
-    urdu: 'صدر کنٹونمنٹ',
-    tagline: 'Colonial Indo-Saracenic avenues, Gandharan masterpieces, and vintage bakeries.',
-    description: 'Broad avenues shaded by century-old banyan trees, red-brick colonial colonnades, and the crown jewel of ancient Greco-Buddhist art. A refined corridor where vintage European-style bakeries stand alongside antique bookshops.',
-    image: '/assets/images/peshawar-museum.jpg',
-    signatureDish: 'Jan’s Bakery Cream Rolls & Peshawari Ice Cream',
-    highlights: ['Peshawar Museum (World Gandhara Collection)', 'Saddar Colonial High Street', 'Imperial & Jan’s Historic Bakeries', 'Cantonment Botanical Gardens'],
-    transitStation: 'Saddar Bazaar BRT Station (Corridor 1)',
-    mood: 'Antiquity, Indo-Saracenic Halls & Vintage Tea',
-    colorScheme: 'blue'
-  },
-  {
-    id: 'university',
-    name: 'University Road',
-    urdu: 'یونیورسٹی روڈ',
-    tagline: 'Academic red-brick spires, student bookshops, and literary debate.',
-    description: 'Home to the iconic 1913 Islamia College with its sweeping Mughal arches and clock tower featured on Pakistan’s currency. This tree-shaded corridor pulses with youthful intellectual energy, literary open-air cafes, and lush botanic lawns.',
-    image: '/assets/images/islamia-college-peshawar.jpg',
-    signatureDish: 'Khyber Literary Tea House Chai & Samosa Chaat',
-    highlights: ['Islamia College Peshawar (1913 Mughal Landmark)', 'University Campus Oval', 'Bagh-e-Naran Family Park', 'Campus Book Bazaars'],
-    transitStation: 'University of Peshawar BRT Station',
-    mood: 'Intellectual Majesty & Youthful Culture',
-    colorScheme: 'cyan'
-  },
-  {
-    id: 'khyber',
-    name: 'Khyber Pass Corridor',
-    urdu: 'خیبر کوریڈور',
-    tagline: 'The monumental stone threshold between Central Asia and the Subcontinent.',
-    description: 'Stand before the monumental Bab-e-Khyber stone gate where Alexander, Babur, and caravans of the ancient Silk Road crossed. A dramatic mountain corridor of storied stone outposts, railway viaducts, and legendary frontier hospitality.',
-    image: '/assets/images/bab-e-khyber-gate.jpg',
-    signatureDish: 'Tribal Flatbread with Salted Roaster Mutton',
-    highlights: ['Bab-e-Khyber Monumental Stone Gateway', 'Jamrud Fort Historical Outpost', 'Khyber Steam Railway Overlook', 'Shagai Frontier Vista'],
-    transitStation: 'Karkhano Station with Dedicated Feeder Shuttle',
-    mood: 'Epic Frontiers & Mountain Vistas',
-    colorScheme: 'purple'
-  },
-  {
-    id: 'ring-road',
-    name: 'Ring Road & Namak Mandi',
-    urdu: 'رنگ روڈ اور نمک منڈی',
-    tagline: 'Sizzling open-fire karahi pits, spiced chapli kebabs, and handcrafted leather sandals.',
-    description: 'When dusk settles over Peshawar, charcoal braziers roar across Namak Mandi. Whole cuts of tender Shinwari lamb sizzle in their own rendered fat with pure rock salt, while master cobblers down Charsadda Road hand-stitch iconic traditional chappals.',
+    id: 'food',
+    title: 'Legendary Food',
+    urdu: 'کھانے اور کباب',
+    tagline: 'Charcoal Shinwari karahi, spiced chapli kebabs, and hot tandoor naan.',
     image: '/assets/images/shinwari-karahi-grill.jpg',
-    signatureDish: 'Namak Mandi Shinwari Dumbah Karahi & Chapli Kebab',
-    highlights: ['Open-Flame Charcoal Karahi Dastarkhwans', 'Charsadda Chappal Master Workshops', 'Tandoor Patteer Naan Pits', 'Spiced Beef Chapli Kebab'],
-    transitStation: 'Chamkani Terminal / Ring Road Feeder',
-    mood: 'Nocturnal Feasting & Artisan Leatherwork',
-    colorScheme: 'red'
+    spots: ['Namak Mandi', 'Qissa Khwani Tea', 'Charsadda Flatbreads'],
+    accentBorder: 'border-[#EA4335]',
+    ringColor: 'ring-[#EA4335]/20',
+    badgeBg: 'bg-[#FCE8E6]',
+    badgeText: 'text-[#EA4335]',
+    icon: <Utensils className="w-4 h-4 text-[#EA4335]" />
   },
   {
-    id: 'hayatabad',
-    name: 'Hayatabad & Karkhano',
-    urdu: 'حیات آباد اور کارخانو',
-    tagline: 'Tree-lined contemporary avenues, mountain views, and sprawling trade marts.',
-    description: 'Peshawar’s modern residential expanse framed by the rugged foothills of the Khyber range. By day, explore the labyrinthine Karkhano Silk Road spice and dry fruit marts; by evening, stroll the landscaped lakes of Tatara Park.',
-    image: '/assets/images/karkhano-spices-bazaar.jpg',
-    signatureDish: 'Shinwari Lamb Chops & Afghan Kabuli Pulao',
-    highlights: ['Tatara Park & Mountain-View Lake', 'Karkhano Silk & Spice Marts', 'Hayatabad Central Food Street', 'Bagh-e-Khyber Gardens'],
-    transitStation: 'Karkhano Terminal / Hayatabad Phase 3 BRT',
-    mood: 'Modern Leisure & Bountiful Bazaars',
-    colorScheme: 'green'
+    id: 'heritage',
+    title: 'Silk Road Heritage',
+    urdu: 'تاریخ و نوادرات',
+    tagline: '1884 Pinjrakari havelis, Gandharan stone art, and ancient city gates.',
+    image: '/assets/images/sethi-house-haveli.jpg',
+    spots: ['Sethi House Haveli', 'Peshawar Museum', 'Gor Khatri Gate'],
+    accentBorder: 'border-[#FBBC04]',
+    ringColor: 'ring-[#FBBC04]/25',
+    badgeBg: 'bg-[#FEF7E0]',
+    badgeText: 'text-[#B06000]',
+    icon: <Landmark className="w-4 h-4 text-[#B06000]" />
+  },
+  {
+    id: 'nature',
+    title: 'Nature & Strolls',
+    urdu: 'فطرت اور باغات',
+    tagline: 'Mughal red-brick college lawns, serene lakes, and mountain breezes.',
+    image: '/assets/images/islamia-college-peshawar.jpg',
+    spots: ['Islamia College Oval', 'Tatara Park Lake', 'Shahi Bagh Lawn'],
+    accentBorder: 'border-[#0F9D58]',
+    ringColor: 'ring-[#0F9D58]/20',
+    badgeBg: 'bg-[#E6F4EA]',
+    badgeText: 'text-[#0F9D58]',
+    icon: <TreePine className="w-4 h-4 text-[#0F9D58]" />
+  },
+  {
+    id: 'social',
+    title: 'Family & Easy Pacing',
+    urdu: 'خاندانی تفریح',
+    tagline: 'Step-free havelis, shaded storytelling courtyards, and gentle transit.',
+    image: '/assets/images/qahwa-tea-bazaar.jpg',
+    spots: ['Cantonment Gardens', 'Storyteller Samovar', 'Museum Galleries'],
+    accentBorder: 'border-[#1A73E8]',
+    ringColor: 'ring-[#1A73E8]/20',
+    badgeBg: 'bg-[#E8F0FE]',
+    badgeText: 'text-[#1A73E8]',
+    icon: <Users className="w-4 h-4 text-[#1A73E8]" />
+  }
+];
+
+interface DisruptionScenario {
+  id: string;
+  icon: React.ReactNode;
+  label: string;
+  condition: string;
+  originalStop: {
+    title: string;
+    type: string;
+    issue: string;
+  };
+  adaptedStop: {
+    title: string;
+    type: string;
+    reason: string;
+  };
+  reassurance: string;
+}
+
+const REPLAN_SCENARIOS: DisruptionScenario[] = [
+  {
+    id: 'rain',
+    icon: <CloudRain className="w-4 h-4 text-[#1A73E8]" />,
+    label: 'Afternoon Rain',
+    condition: 'Sudden rain shower at 2:00 PM',
+    originalStop: {
+      title: 'Bagh-e-Naran Family Walk',
+      type: 'Outdoor park & rose gardens',
+      issue: 'Open lawn unsuitable during heavy downpour'
+    },
+    adaptedStop: {
+      title: 'Peshawar Museum Gandhara Hall',
+      type: 'Fully indoor Greco-Buddhist gallery',
+      reason: '12 min away via Zu BRT, sheltered, step-free access'
+    },
+    reassurance: 'Zero budget overrun • Same return time'
+  },
+  {
+    id: 'closure',
+    icon: <Building2 className="w-4 h-4 text-[#EA4335]" />,
+    label: 'Early Venue Closure',
+    condition: 'Sethi House closes early for timber conservation',
+    originalStop: {
+      title: 'Sethi House Haveli Complex',
+      type: 'Historic timber haveli',
+      issue: 'Gate closed for conservation treatment'
+    },
+    adaptedStop: {
+      title: 'Mahabat Khan Mosque Cloister',
+      type: '17th-century Mughal white-marble court',
+      reason: '450m walking detour, historic fresco ceilings, open to visitors'
+    },
+    reassurance: 'Zero additional transit fare • Heritage theme preserved'
+  },
+  {
+    id: 'traffic',
+    icon: <Clock className="w-4 h-4 text-[#FBBC04]" />,
+    label: 'Rush-Hour Traffic',
+    condition: 'Grand Trunk Road gridlock near Chamkani',
+    originalStop: {
+      title: 'Ring Road Karahi Dastarkhwan',
+      type: 'Outskirt open-flame restaurant',
+      issue: '45-minute estimated surface traffic delay'
+    },
+    adaptedStop: {
+      title: 'Saddar High Street Shinwari Karahi',
+      type: 'Direct Zu BRT Corridor 1 access',
+      reason: 'Dedicated bus corridor bypasses all road congestion'
+    },
+    reassurance: 'Saves 25 minutes • Transit covered by Zu BRT pass'
   }
 ];
 
 export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
-  const [activeClusterIndex, setActiveClusterIndex] = useState(0);
-  const activeCluster = CLUSTERS[activeClusterIndex];
+  const [selectedMood, setSelectedMood] = useState<ExperienceCategory>('food');
+  const [activeScenarioId, setActiveScenarioId] = useState<string>('rain');
+
+  const currentMood = MOODS.find((m) => m.id === selectedMood) || MOODS[0];
+  const currentScenario = REPLAN_SCENARIOS.find((s) => s.id === activeScenarioId) || REPLAN_SCENARIOS[0];
 
   return (
-    <div className="space-y-20 sm:space-y-28">
-      {/* 1. HERO SECTION: EDITORIAL GATEWAY WITH MODERN SPEED TRACK AESTHETIC */}
-      <section className="relative">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Hero Column: Headline & Value Proposition */}
+    <div className="space-y-24 sm:space-y-32">
+      {/* =========================================================================
+          SECTION 1: ARTISTIC HERO
+          Clean, literary, visually memorable editorial introduction.
+          No complicated dashboard inside the hero.
+          ========================================================================= */}
+      <section className="relative pt-2 sm:pt-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          {/* Left Column: Headline, one supporting sentence, and primary actions */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 text-xs font-semibold shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-[#1A73E8] animate-pulse" />
-              <span>Three Millennia of Living Silk Road Heritage</span>
-              <span className="text-gray-300">•</span>
-              <span className="text-[#EA4335] font-urdu text-[11px]">پشاور</span>
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 text-xs font-medium shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-[#EA4335]" />
+              <span className="font-urdu text-sm text-[#EA4335]">رواں • پشاور</span>
+              <span className="text-gray-300">|</span>
+              <span className="text-gray-600">Peshawar in Motion</span>
             </div>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-[4rem] font-bold tracking-tight text-gray-900 leading-[1.08]">
+            <h1 className="font-serif text-4xl sm:text-6xl lg:text-[4.25rem] font-normal tracking-tight text-gray-900 leading-[1.08]">
               Three thousand years of stories.{' '}
-              <span className="devfest-gradient-text block sm:inline">Navigated with intelligence.</span>
+              <span className="devfest-gradient-text block sm:inline">One effortless day.</span>
             </h1>
 
-            <p className="text-gray-600 text-base sm:text-lg leading-relaxed font-sans max-w-xl">
-              Step into hand-carved deodar havelis, fragrant green cardamom tea alleys, and sizzling open-fire dastarkhwans. Rawaan orchestrates your day through Peshawar with honest spending math and real transit timing you can trust.
+            <p className="text-gray-600 text-base sm:text-lg leading-relaxed max-w-xl font-sans">
+              Explore ancient havelis, fragrant tea alleys, and legendary food streets with honest spending math and transit you can trust.
             </p>
 
-            {/* Primary Action Buttons */}
-            <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
+            {/* Clear Primary Planning & Exploration Actions */}
+            <div className="pt-2 flex flex-wrap items-center gap-3.5">
               <button
                 onClick={() => onNavigate('plan')}
-                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-medium text-sm transition-all shadow-md hover:shadow-lg shadow-[#1A73E8]/20 cursor-pointer"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-semibold text-sm transition-all shadow-md hover:shadow-lg shadow-[#1A73E8]/20 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-amber-200" />
-                <span className="font-semibold">Plan Your Day in Peshawar</span>
+                <span>Plan Your Journey</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -154,506 +212,505 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate('explore')}
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-gray-50 text-gray-800 border border-gray-200 font-medium text-sm transition-all shadow-2xs cursor-pointer"
               >
-                <MapPin className="w-4 h-4 text-[#EA4335]" />
-                <span>Explore 32 Curated Spots</span>
+                <Compass className="w-4 h-4 text-[#EA4335]" />
+                <span>Discover All Spots</span>
               </button>
             </div>
 
-            {/* Curated Route Quick-Starts */}
-            <div className="pt-4 border-t border-gray-200 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FBBC04]" />
-                  Curated Day Inspirations:
-                </span>
-                <span className="text-gray-400 font-urdu text-sm">انتخاباتِ پشاور</span>
-              </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <button
-                  onClick={() => onNavigate('plan')}
-                  className="px-3.5 py-2 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 transition-all hover:border-[#1A73E8] hover:text-[#1A73E8] cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                >
-                  <span>🏛️</span>
-                  <span className="font-medium">Silk Road & Old Havelis</span>
-                </button>
-                <button
-                  onClick={() => onNavigate('plan')}
-                  className="px-3.5 py-2 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 transition-all hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                >
-                  <span>🍲</span>
-                  <span className="font-medium">Namak Mandi Gastronomy</span>
-                </button>
-                <button
-                  onClick={() => onNavigate('plan')}
-                  className="px-3.5 py-2 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 transition-all hover:border-[#0F9D58] hover:text-[#0F9D58] cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                >
-                  <span>🎓</span>
-                  <span className="font-medium">Gandhara & Islamia Spires</span>
-                </button>
-                <button
-                  onClick={() => onNavigate('plan')}
-                  className="px-3.5 py-2 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 transition-all hover:border-[#9C27B0] hover:text-[#9C27B0] cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                >
-                  <span>👨‍👩‍👧</span>
-                  <span className="font-medium">Accessible Family Day</span>
-                </button>
-              </div>
+            {/* Grounding Reassurance Indicators (Responsive & Clean) */}
+            <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-500">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
+                <span>Authentic Peshawar landmarks</span>
+              </span>
+              <span className="text-gray-300 hidden sm:inline">•</span>
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#1A73E8] shrink-0" />
+                <span>Realistic PKR budget estimates</span>
+              </span>
+              <span className="text-gray-300 hidden sm:inline">•</span>
+              <span className="flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#EA4335] shrink-0" />
+                <span>Zu BRT transit guidance</span>
+              </span>
             </div>
           </div>
 
-          {/* Right Hero Column: Interactive Day in Peshawar Preview */}
-          <div className="lg:col-span-5">
-            <div className="devfest-card-rainbow-top rounded-2xl p-6 sm:p-7 relative shadow-sm border border-gray-200 bg-white">
-              <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                <div>
-                  <span className="text-[11px] uppercase tracking-wider font-bold text-[#1A73E8] block">
-                    Realistic Pacing
+          {/* Right Column: Custom Photographic Editorial Composition */}
+          <div className="lg:col-span-5 relative">
+            <div className="relative mx-auto max-w-md lg:max-w-none">
+              {/* Arch Silhouette Frame Holding Golden Hour Qissa Khwani Morning Scene */}
+              <div className="arch-frame relative h-[420px] sm:h-[480px] bg-stone-900 border border-gray-200 shadow-xl overflow-hidden group">
+                <img
+                  src="/assets/peshawar-hero.png"
+                  alt="Morning green tea in historic Qissa Khwani teahouse, Peshawar"
+                  className="w-full h-full object-cover photo-zoom"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
+
+                {/* Cultural Heritage Stamp Badge - Centered at arch dome */}
+                <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 w-max">
+                  <div className="px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-white/40 text-gray-900 text-xs font-semibold shadow-sm flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#EA4335]" />
+                    <span className="font-urdu text-sm">قصہ خوانی</span>
+                    <span className="text-gray-400">•</span>
+                    <span>Old City</span>
+                  </div>
+                </div>
+
+                {/* Bottom Poetic Inscription with safe padding above floating badge */}
+                <div className="absolute bottom-16 inset-x-6 text-white space-y-1">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-amber-200">
+                    Living Heritage
                   </span>
-                  <h3 className="text-xl font-bold text-gray-900">A Day in Peshawar</h3>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  Verified Timeline
-                </span>
-              </div>
-
-              {/* Sequential Timeline Preview with Authentic Stops */}
-              <div className="mt-4 space-y-3.5 text-xs">
-                <div className="flex items-start gap-3 group">
-                  <span className="font-mono text-[#EA4335] font-bold shrink-0 pt-0.5">08:30 AM</span>
-                  <div className="flex-1 pb-3 border-b border-gray-100">
-                    <p className="font-semibold text-gray-900 text-sm">Cardamom Qahwa & Kulcha</p>
-                    <p className="text-gray-500 text-xs">Qissa Khwani Bazaar of Storytellers • Fresh green tea</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 group">
-                  <span className="font-mono text-[#FBBC04] font-bold shrink-0 pt-0.5">11:00 AM</span>
-                  <div className="flex-1 pb-3 border-b border-gray-100">
-                    <p className="font-semibold text-gray-900 text-sm">Sethi House Haveli Complex</p>
-                    <p className="text-gray-500 text-xs">Pinjrakari carved wood balconies & Russian stained glass</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 group">
-                  <span className="font-mono text-[#0F9D58] font-bold shrink-0 pt-0.5">01:30 PM</span>
-                  <div className="flex-1 pb-3 border-b border-gray-100">
-                    <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
-                      <Bus className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Zu BRT to Peshawar Museum</span>
-                    </div>
-                    <p className="text-gray-500 text-xs">18 min transit • Premier Gandhara Greco-Buddhist collection</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 group">
-                  <span className="font-mono text-[#1A73E8] font-bold shrink-0 pt-0.5">04:45 PM</span>
-                  <div className="flex-1 pb-3 border-b border-gray-100">
-                    <p className="font-semibold text-gray-900 text-sm">Islamia College Sunset Promenade</p>
-                    <p className="text-gray-500 text-xs">1913 Mughal red-brick arches & historic campus tea lawn</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 group">
-                  <span className="font-mono text-[#EA4335] font-bold shrink-0 pt-0.5">07:30 PM</span>
-                  <div className="flex-1">
-                    <p className="font-semibold text-gray-900 text-sm">Namak Mandi Sizzling Karahi</p>
-                    <p className="text-gray-500 text-xs">Shinwari mutton simmered in natural fat & rock salt</p>
-                  </div>
+                  <p className="font-serif text-lg sm:text-xl font-normal text-stone-100 leading-snug">
+                    Where copper samovars brew green cardamom tea under carved deodar balconies.
+                  </p>
                 </div>
               </div>
 
-              {/* Bottom Total Summary & Action */}
-              <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold block">
-                    Estimated Group Total
-                  </span>
-                  <span className="text-base font-bold text-gray-900">
-                    PKR 4,200 <span className="text-xs font-normal text-gray-500">for 2 adults</span>
-                  </span>
+              {/* Floating Miniature Cultural Token */}
+              <div className="absolute -bottom-4 right-4 sm:right-6 bg-white px-4 py-3 rounded-2xl border border-gray-200 shadow-lg flex items-center gap-3 z-20">
+                <div className="w-9 h-9 rounded-xl bg-[#FEF7E0] text-[#B06000] flex items-center justify-center shrink-0">
+                  <Landmark className="w-4 h-4" />
                 </div>
-
-                <button
-                  onClick={() => onNavigate('plan')}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A73E8] hover:text-[#1557B0] transition-colors cursor-pointer"
-                >
-                  <span>Build your own</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">32 Curated Experiences</p>
+                  <p className="text-[11px] text-gray-500 font-urdu">تاریخ، دستکاری اور روایات</p>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. THE LIVING GATEWAY: INTERACTIVE 6 SECTORS WITH REAL PHOTOGRAPHY */}
+      {/* =========================================================================
+          SECTION 2: WHAT'S YOUR MOOD?
+          Interactive mood selector that directly influences the planner.
+          ========================================================================= */}
       <section className="space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#1A73E8] block">
-              Curated Cultural Atlas
+              Tailored Discovery
             </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mt-1">
-              Peshawar Across Six Living Sectors
+            <h2 className="font-serif text-3xl sm:text-4xl font-normal text-gray-900 mt-1">
+              What’s your mood today?
             </h2>
           </div>
           <p className="text-sm text-gray-600 max-w-md">
-            Peshawar is not a single tourist strip. Each sector possesses its own ancient cadence, architectural style, and culinary soul.
+            Choose an experience to start. Your selection shapes your itinerary right away.
           </p>
         </div>
 
-        {/* Sector Navigation Tabs with DevFest Styling */}
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-gray-200">
-          {CLUSTERS.map((cluster, index) => {
-            const isActive = activeClusterIndex === index;
+        {/* 4 Interactive Mood Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {MOODS.map((mood) => {
+            const isSelected = selectedMood === mood.id;
             return (
-              <button
-                key={cluster.id}
-                onClick={() => setActiveClusterIndex(index)}
-                className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
-                  isActive
-                    ? 'bg-[#1A73E8] text-white shadow-xs font-semibold'
-                    : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
+              <div
+                key={mood.id}
+                onClick={() => setSelectedMood(mood.id)}
+                className={`group relative rounded-2xl p-5 border transition-all cursor-pointer bg-white flex flex-col justify-between ${
+                  isSelected
+                    ? `${mood.accentBorder} border-2 shadow-md ring-2 ${mood.ringColor}`
+                    : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
                 }`}
               >
-                <span>{cluster.name.split(' (')[0]}</span>
-                <span className={`font-urdu text-xs ${isActive ? 'text-amber-200' : 'text-gray-400'}`}>
-                  {cluster.urdu.split(' ')[0]}
-                </span>
-              </button>
+                <div className="space-y-3.5">
+                  {/* Photo Thumbnail with High-Contrast Gradient */}
+                  <div className="relative h-36 rounded-xl overflow-hidden bg-stone-900">
+                    <img
+                      src={mood.image}
+                      alt={mood.title}
+                      className="w-full h-full object-cover photo-zoom"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
+                      <span className="text-xs font-bold drop-shadow-xs">{mood.title}</span>
+                      <span className="font-urdu text-xs text-amber-200 drop-shadow-xs">{mood.urdu}</span>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    {mood.tagline}
+                  </p>
+
+                  {/* Example Spots */}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {mood.spots.map((s, i) => (
+                      <span
+                        key={i}
+                        className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-[10px] font-medium"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Card Bottom CTA */}
+                <div className="pt-4 mt-3 border-t border-gray-100 flex items-center justify-between">
+                  <span className={`text-xs font-semibold flex items-center gap-1.5 ${mood.badgeText}`}>
+                    {mood.icon}
+                    <span>{isSelected ? 'Active Choice' : 'Select Theme'}</span>
+                  </span>
+
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate('plan', mood.id);
+                    }}
+                    className={`p-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1A73E8] text-white hover:bg-[#1557B0]'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                    title={`Plan with ${mood.title}`}
+                  >
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
             );
           })}
         </div>
 
-        {/* Active Sector Feature Display with Authentic Photography */}
-        <div className="devfest-card rounded-2xl overflow-hidden border border-gray-200 shadow-sm bg-white">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
-            {/* Sector Visual Frame with Real Photography */}
-            <div className="lg:col-span-6 relative min-h-[340px] sm:min-h-[420px] bg-stone-900 group overflow-hidden">
-              <img
-                src={activeCluster.image}
-                alt={activeCluster.name}
-                className="w-full h-full object-cover photo-zoom opacity-90"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
-
-              {/* Floating Landmark Metadata Badge */}
-              <div className="absolute top-4 left-4">
-                <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-medium border border-white/20">
-                  {activeCluster.mood}
-                </span>
-              </div>
-
-              {/* Bottom Image Caption */}
-              <div className="absolute bottom-4 inset-x-4 text-white">
-                <div className="flex items-baseline justify-between">
-                  <h3 className="text-2xl font-bold">{activeCluster.name}</h3>
-                  <span className="font-urdu text-xl text-amber-200">{activeCluster.urdu}</span>
-                </div>
-                <p className="text-xs text-stone-200 mt-1 line-clamp-2">{activeCluster.tagline}</p>
-              </div>
+        {/* Selected Mood Action Banner */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className={`w-10 h-10 rounded-xl ${currentMood.badgeBg} flex items-center justify-center shrink-0`}>
+              {currentMood.icon}
             </div>
-
-            {/* Sector Editorial Story & Highlights */}
-            <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-6">
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#1A73E8]">
-                    Cultural Essence & Life
-                  </span>
-                  <p className="text-gray-700 text-sm sm:text-base leading-relaxed">
-                    {activeCluster.description}
-                  </p>
-                </div>
-
-                {/* Signature Dish Highlight */}
-                <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#FCE8E6] text-[#EA4335] flex items-center justify-center shrink-0">
-                    <Utensils className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-gray-500">
-                      Signature Local Flavor
-                    </span>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {activeCluster.signatureDish}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Key Landmarks in this Sector */}
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Authentic Landmarks
-                  </span>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {activeCluster.highlights.map((h, i) => (
-                      <div key={i} className="flex items-center gap-1.5 text-gray-800">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
-                        <span className="truncate">{h}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Transit Connectivity & Action */}
-              <div className="pt-4 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-gray-600">
-                  <Bus className="w-4 h-4 text-[#0F9D58] shrink-0" />
-                  <span className="truncate">{activeCluster.transitStation}</span>
-                </div>
-
-                <button
-                  onClick={() => onNavigate('plan')}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
-                >
-                  <span>Curate route in this sector</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. SENSORY TRADITIONS OF PESHAWAR (VISUAL STORYTELLING) */}
-      <section className="space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#EA4335] block">
-            Living Silk Road Traditions
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-gray-900">
-            Moments You Will Remember Forever
-          </h2>
-          <p className="text-sm text-gray-600">
-            Peshawar lives through its sensory rituals — the aroma of crushed green cardamom, the warmth of deodar woodwork, and the crackle of open fires.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Moment 1: Qahwa */}
-          <div className="group devfest-card rounded-2xl overflow-hidden border border-gray-200 transition-all hover:shadow-md bg-white">
-            <div className="relative h-48 overflow-hidden bg-stone-900">
-              <img
-                src="/assets/images/qahwa-tea-bazaar.jpg"
-                alt="Storyteller's Samovar"
-                className="w-full h-full object-cover photo-zoom"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-3 left-3 text-white">
-                <span className="font-urdu text-sm text-amber-200">قصہ خوانی قہوہ</span>
-                <h4 className="text-base font-bold">The Storyteller’s Samovar</h4>
-              </div>
-            </div>
-            <div className="p-4 space-y-1.5 text-xs text-gray-600">
-              <p className="leading-relaxed">
-                Cardamom-infused green tea brewed in bubbling brass samovars, served in clear tulip glasses at Qissa Khwani Bazaar.
+            <div>
+              <p className="text-sm font-bold text-gray-900">
+                Ready to plan for {currentMood.title}?
+              </p>
+              <p className="text-xs text-gray-500">
+                We'll tailor your route around {currentMood.spots.join(', ')}.
               </p>
             </div>
           </div>
 
-          {/* Moment 2: Sethi Woodwork */}
-          <div className="group devfest-card rounded-2xl overflow-hidden border border-gray-200 transition-all hover:shadow-md bg-white">
+          <button
+            onClick={() => onNavigate('plan', currentMood.id)}
+            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer whitespace-nowrap"
+          >
+            <span>Plan a {currentMood.title} Day</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          SECTION 3: DISCOVER PESHAWAR
+          Curated visual collection of local experiences without walls of text.
+          ========================================================================= */}
+      <section className="space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0F9D58] block">
+              Curated Highlights
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl font-normal text-gray-900 mt-1">
+              Discover Peshawar
+            </h2>
+          </div>
+
+          <button
+            onClick={() => onNavigate('explore')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A73E8] hover:text-[#1557B0] transition-colors cursor-pointer"
+          >
+            <span>Browse all 32 spots in Explore</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* 4 Flagship Landmark Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Landmark 1: Sethi House */}
+          <div
+            onClick={() => onNavigate('explore')}
+            className="group rounded-2xl overflow-hidden border border-gray-200 bg-white transition-all hover:shadow-md cursor-pointer flex flex-col justify-between"
+          >
             <div className="relative h-48 overflow-hidden bg-stone-900">
               <img
                 src="/assets/images/sethi-house-haveli.jpg"
-                alt="Deodar Jharokas"
+                alt="Sethi House Haveli Complex"
                 className="w-full h-full object-cover photo-zoom"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-3 left-3 text-white">
-                <span className="font-urdu text-sm text-amber-200">سیٹھی جھروکے</span>
-                <h4 className="text-base font-bold">Pinjrakari Deodar Woodwork</h4>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute top-3 left-3">
+                <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-medium border border-white/20">
+                  Old City
+                </span>
+              </div>
+              <div className="absolute bottom-3 left-3 right-3 text-white">
+                <span className="font-urdu text-xs text-amber-200 block">سیٹھی ہاؤس حویلی</span>
+                <h4 className="text-base font-bold">Sethi House Complex</h4>
               </div>
             </div>
-            <div className="p-4 space-y-1.5 text-xs text-gray-600">
+            <div className="p-4 space-y-2 text-xs text-gray-600">
               <p className="leading-relaxed">
-                Standing inside Sethi Mohallah’s 1884 havelis, gazing through hand-carved deodar latticework and vibrant Russian stained glass.
+                1884 deodar timber jharokas, hand-carved ceilings, and colorful stained glass.
               </p>
+              <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-100">
+                <span>Best in morning light</span>
+                <span className="font-semibold text-[#1A73E8] group-hover:underline">Explore spot →</span>
+              </div>
             </div>
           </div>
 
-          {/* Moment 3: Shinwari Dastarkhwan */}
-          <div className="group devfest-card rounded-2xl overflow-hidden border border-gray-200 transition-all hover:shadow-md bg-white">
+          {/* Landmark 2: Peshawar Museum */}
+          <div
+            onClick={() => onNavigate('explore')}
+            className="group rounded-2xl overflow-hidden border border-gray-200 bg-white transition-all hover:shadow-md cursor-pointer flex flex-col justify-between"
+          >
             <div className="relative h-48 overflow-hidden bg-stone-900">
               <img
-                src="/assets/images/shinwari-karahi-grill.jpg"
-                alt="Shinwari Karahi"
+                src="/assets/images/peshawar-museum.jpg"
+                alt="Peshawar Museum"
                 className="w-full h-full object-cover photo-zoom"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-3 left-3 text-white">
-                <span className="font-urdu text-sm text-amber-200">شنواری دسترخوان</span>
-                <h4 className="text-base font-bold">The Shinwari Dastarkhwan</h4>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute top-3 left-3">
+                <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-medium border border-white/20">
+                  Saddar Cantt
+                </span>
+              </div>
+              <div className="absolute bottom-3 left-3 right-3 text-white">
+                <span className="font-urdu text-xs text-amber-200 block">پشاور عجائب گھر</span>
+                <h4 className="text-base font-bold">Peshawar Museum</h4>
               </div>
             </div>
-            <div className="p-4 space-y-1.5 text-xs text-gray-600">
+            <div className="p-4 space-y-2 text-xs text-gray-600">
               <p className="leading-relaxed">
-                Sitting cross-legged over fresh patteer naan while tender mountain mutton sizzles in cast-iron karahis with rock salt.
+                The world’s premier Gandhara Greco-Buddhist collection in a red-brick colonial hall.
               </p>
+              <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-100">
+                <span>Fully accessible</span>
+                <span className="font-semibold text-[#1A73E8] group-hover:underline">Explore spot →</span>
+              </div>
             </div>
           </div>
 
-          {/* Moment 4: Islamia College Spires */}
-          <div className="group devfest-card rounded-2xl overflow-hidden border border-gray-200 transition-all hover:shadow-md bg-white">
+          {/* Landmark 3: Islamia College */}
+          <div
+            onClick={() => onNavigate('explore')}
+            className="group rounded-2xl overflow-hidden border border-gray-200 bg-white transition-all hover:shadow-md cursor-pointer flex flex-col justify-between"
+          >
             <div className="relative h-48 overflow-hidden bg-stone-900">
               <img
                 src="/assets/images/islamia-college-peshawar.jpg"
-                alt="Islamia Spires"
+                alt="Islamia College Peshawar"
                 className="w-full h-full object-cover photo-zoom"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-3 left-3 text-white">
-                <span className="font-urdu text-sm text-amber-200">اسلامیہ کالج پشاور</span>
-                <h4 className="text-base font-bold">1913 Academic Spires</h4>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute top-3 left-3">
+                <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-medium border border-white/20">
+                  University Road
+                </span>
+              </div>
+              <div className="absolute bottom-3 left-3 right-3 text-white">
+                <span className="font-urdu text-xs text-amber-200 block">اسلامیہ کالج</span>
+                <h4 className="text-base font-bold">Islamia College Lawn</h4>
               </div>
             </div>
-            <div className="p-4 space-y-1.5 text-xs text-gray-600">
+            <div className="p-4 space-y-2 text-xs text-gray-600">
               <p className="leading-relaxed">
-                Strolling through manicured lawns framed by Victorian-Mughal brick arches under the shadow of the historic clock tower.
+                1913 Victorian-Mughal brick arches under the iconic clock tower, ideal for sunset tea.
               </p>
+              <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-100">
+                <span>Sunset promenade</span>
+                <span className="font-semibold text-[#1A73E8] group-hover:underline">Explore spot →</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Landmark 4: Namak Mandi Shinwari */}
+          <div
+            onClick={() => onNavigate('explore')}
+            className="group rounded-2xl overflow-hidden border border-gray-200 bg-white transition-all hover:shadow-md cursor-pointer flex flex-col justify-between"
+          >
+            <div className="relative h-48 overflow-hidden bg-stone-900">
+              <img
+                src="/assets/images/shinwari-karahi-grill.jpg"
+                alt="Namak Mandi Karahi"
+                className="w-full h-full object-cover photo-zoom"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute top-3 left-3">
+                <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-medium border border-white/20">
+                  Ring Road
+                </span>
+              </div>
+              <div className="absolute bottom-3 left-3 right-3 text-white">
+                <span className="font-urdu text-xs text-amber-200 block">نمک منڈی شنواری</span>
+                <h4 className="text-base font-bold">Namak Mandi Karahi</h4>
+              </div>
+            </div>
+            <div className="p-4 space-y-2 text-xs text-gray-600">
+              <p className="leading-relaxed">
+                Tender mountain mutton cooked over roaring charcoal in rendered fat and rock salt.
+              </p>
+              <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-100">
+                <span>Evening dinner</span>
+                <span className="font-semibold text-[#1A73E8] group-hover:underline">Explore spot →</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. WHY RAWAAN FEELS DIFFERENT (VERIFIABLE LOCAL INTELLIGENCE) */}
-      <section className="devfest-card rounded-2xl p-8 sm:p-10 border border-gray-200 space-y-8 bg-white shadow-sm">
-        <div className="max-w-2xl space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#0F9D58] block">
-            Guaranteed Verifiable Grounding
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Why Exploring with Rawaan Feels Different
-          </h2>
-          <p className="text-sm text-gray-600">
-            We replaced vague tourism clichés with verifiable local intelligence and realistic family budgeting.
+      {/* =========================================================================
+          SECTION 4: PLANS CHANGE. SO DO WE.
+          Interactive demonstration of adaptive replanning, clearly identified as an example.
+          ========================================================================= */}
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold mb-2">
+              <RefreshCw className="w-3 h-3 text-amber-600" />
+              <span>Interactive Demonstration</span>
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl font-normal text-gray-900">
+              Plans change. So do we.
+            </h2>
+          </div>
+          <p className="text-sm text-gray-600 max-w-md">
+            Peshawar is a living city. See how Rawaan re-routes your day when unexpected surprises happen.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center">
-              <Landmark className="w-5 h-5" />
-            </div>
-            <h4 className="text-base font-bold text-gray-900">Authentic Cultural Depth</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Every haveli, caravanserai, and bazaar is curated with genuine historical context, local traditions, and insider timing.
-            </p>
+        {/* Interactive Demonstration Box */}
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          {/* Scenario Tab Buttons */}
+          <div className="flex flex-wrap gap-2 pb-2 border-b border-gray-100">
+            {REPLAN_SCENARIOS.map((scenario) => {
+              const isActive = activeScenarioId === scenario.id;
+              return (
+                <button
+                  key={scenario.id}
+                  onClick={() => setActiveScenarioId(scenario.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
+                    isActive
+                      ? 'bg-gray-900 text-white shadow-xs'
+                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                  }`}
+                >
+                  {scenario.icon}
+                  <span>{scenario.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-[#FCE8E6] text-[#EA4335] flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <h4 className="text-base font-bold text-gray-900">Exact PKR Pricing</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Transparent group math for adults, children, and seniors. Strict budget ceiling enforcement prevents counter surprises.
-            </p>
+          {/* Condition Notification */}
+          <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+            <span className="font-semibold">Simulated Disruption:</span>
+            <span>{currentScenario.condition}</span>
           </div>
 
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-[#E6F4EA] text-[#0F9D58] flex items-center justify-center">
-              <Bus className="w-5 h-5" />
+          {/* Before & After Interactive Comparison */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            {/* Original Stop (Disrupted) */}
+            <div className="p-5 rounded-xl border border-red-200 bg-red-50/30 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-red-600">
+                  Original Stop
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold">
+                  Affected
+                </span>
+              </div>
+              <h4 className="text-base font-bold text-gray-900">
+                {currentScenario.originalStop.title}
+              </h4>
+              <p className="text-xs text-gray-600">
+                {currentScenario.originalStop.type}
+              </p>
+              <div className="pt-2 text-xs text-red-700 font-medium">
+                ⚠️ {currentScenario.originalStop.issue}
+              </div>
             </div>
-            <h4 className="text-base font-bold text-gray-900">Real Zu BRT Transit</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Actual calculated transit durations between stops across all 6 clusters. No unrealistic 5-minute hops across the city.
-            </p>
+
+            {/* Adapted Stop (Rawaan Replan) */}
+            <div className="p-5 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  Rawaan Adaptive Alternative
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  Substitute Ready
+                </span>
+              </div>
+              <h4 className="text-base font-bold text-gray-900">
+                {currentScenario.adaptedStop.title}
+              </h4>
+              <p className="text-xs text-gray-600">
+                {currentScenario.adaptedStop.type}
+              </p>
+              <div className="pt-2 text-xs text-emerald-800 font-medium">
+                ✨ {currentScenario.adaptedStop.reason}
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-[#FEF7E0] text-[#B06000] flex items-center justify-center">
-              <Clock className="w-5 h-5" />
+          {/* Bottom Reassurance Banner */}
+          <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-gray-700">
+              <CheckCircle2 className="w-4 h-4 text-[#0F9D58] shrink-0" />
+              <span>Constraint Protection: <strong>{currentScenario.reassurance}</strong></span>
             </div>
-            <h4 className="text-base font-bold text-gray-900">Effortless Replanning</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Encounter sudden monsoon rain, Friday prayer closures, or traffic? Instant rerouting preserves your day while protecting your budget.
-            </p>
+
+            <span className="text-gray-400 text-[11px]">
+              Any live itinerary modification requires your explicit approval.
+            </span>
           </div>
         </div>
       </section>
 
-      {/* 6. HOW IT WORKS IN THREE TRANSPARENT STEPS */}
-      <section className="space-y-8">
-        <div className="text-center max-w-xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#FBBC04] block">
-            Simple & Transparent
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            How Rawaan Builds Your Day
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-600">
-            No endless questionnaires. Just your preferences, verified math, and unforgettable memories.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="devfest-card rounded-2xl p-6 border border-gray-200 space-y-3 bg-white">
-            <div className="w-8 h-8 rounded-full bg-[#1A73E8] text-white flex items-center justify-center font-bold text-xs">
-              1
-            </div>
-            <h4 className="text-base font-bold text-gray-900">Set Group & Constraints</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Choose who you are traveling with (adults, kids, elderly), any mobility needs, and your strict budget ceiling in Pakistani Rupees.
-            </p>
-          </div>
-
-          <div className="devfest-card rounded-2xl p-6 border border-gray-200 space-y-3 bg-white">
-            <div className="w-8 h-8 rounded-full bg-[#EA4335] text-white flex items-center justify-center font-bold text-xs">
-              2
-            </div>
-            <h4 className="text-base font-bold text-gray-900">Compare Verified Itineraries</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Receive two thematic plans with transparent trade-offs. Opening hours, Friday Jummah prayers, and Zu BRT connections are pre-verified.
-            </p>
-          </div>
-
-          <div className="devfest-card rounded-2xl p-6 border border-gray-200 space-y-3 bg-white">
-            <div className="w-8 h-8 rounded-full bg-[#0F9D58] text-white flex items-center justify-center font-bold text-xs">
-              3
-            </div>
-            <h4 className="text-base font-bold text-gray-900">Experience Without Anxiety</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Follow your step-by-step timeline. If unexpected rain or venue closures occur, adaptive replanning adjusts your stops automatically.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. CALL TO ACTION BANNER */}
-      <section className="rounded-2xl sm:rounded-3xl bg-[#0F172A] text-white p-8 sm:p-12 relative overflow-hidden border border-gray-800 shadow-xl">
+      {/* =========================================================================
+          SECTION 5: FINAL CALL TO ACTION
+          Warm, encouraging invitation to begin their journey.
+          ========================================================================= */}
+      <section className="rounded-3xl bg-[#111827] text-white p-8 sm:p-12 relative overflow-hidden border border-gray-800 shadow-xl">
         <div className="absolute top-0 inset-x-0">
           <DevFestRainbowTrack height="h-[4px]" />
         </div>
-        <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-[#1A73E8]/10 blur-3xl pointer-events-none" />
+        <div className="absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-[#1A73E8]/10 blur-3xl pointer-events-none" />
 
         <div className="max-w-2xl space-y-4 relative z-10">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#FBBC04] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#FBBC04]" />
-            Your Peshawar Journey Begins Here
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-bold leading-tight">
-            Ready to experience Peshawar without surprises?
+          <div className="inline-flex items-center gap-2 text-amber-300 text-xs font-semibold">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Peshawar Awaits</span>
+          </div>
+
+          <h2 className="font-serif text-3xl sm:text-4xl font-normal leading-tight text-white">
+            Three thousand years of stories. Start your day in Peshawar.
           </h2>
+
           <p className="text-gray-300 text-sm sm:text-base leading-relaxed">
-            Curate your day across ancient trade lanes, peaceful college lawns, and mountain vistas with total price and transit confidence.
+            Curate an authentic journey with transparent pricing, realistic pacing, and verified local transit.
           </p>
 
-          <div className="pt-3 flex flex-wrap items-center gap-3">
+          <div className="pt-4 flex flex-wrap items-center gap-3.5">
             <button
               onClick={() => onNavigate('plan')}
-              className="px-6 py-3.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-semibold text-xs sm:text-sm transition-all shadow-md cursor-pointer"
+              className="px-7 py-3.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-semibold text-xs sm:text-sm transition-all shadow-md cursor-pointer flex items-center gap-2"
             >
-              Build an Itinerary →
+              <span>Start Planning Your Day</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
+
             <button
               onClick={() => onNavigate('explore')}
               className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-medium text-xs sm:text-sm transition-all cursor-pointer"
             >
-              Browse All 32 Spots
+              Explore All Experiences
             </button>
           </div>
         </div>

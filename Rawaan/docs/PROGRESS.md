@@ -9,6 +9,7 @@
 | **Stage 2 Review** | **Advisor Corrections** | **Completed** | Genuine AI planning, interest-based personalization, Gemini replanning, actual spending math, transit timeline validation, offer date checks, ADC auth cleanup, 46/46 verification pass |
 | **Stage 3** | **UI/UX & Complete Redesign** | **Completed** | Contemporary Cultural Editorial design system, authentic curated photography (11 high-res assets), paper grain textures, truck-art ribbon accents, redesigned 5-page experience, Playwright visual inspection, 12 new screenshots |
 | **Stage 3A** | **Image Pipeline Investigation** | **Completed** | Vertex AI multimodal investigation, model lifecycle verification (`gemini-2.5-flash-image`), decoupled dev script (`scripts/generate-artwork.ts`) |
+| **Stage 3B** | **Homepage Refinement (Simplicity & Aesthetics)** | **Completed** | 5-section editorial narrative, Hero Concept A (Archival Editorial Folio), dynamic mood-to-planner linking, interactive replan demo, Playwright inspection & refinement passes, desktop/mobile screenshots |
 | **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
@@ -187,3 +188,29 @@
   - Full-page desktop and mobile captures saved to `docs/screenshots/`.
   - Client build passes cleanly (`npm run build:client`).
   - Backend test runner passes 46/46 tests (100%) (`npm test`).
+
+---
+
+## Detailed Stage 3B: Homepage Refinement (Simplicity, Ease of Use & Cultural Aesthetics)
+- [x] **Hero Architectural Exploration & Selection**:
+  - Developed and critically evaluated two distinct directions:
+    - *Concept A (Archival Editorial Folio)*: Asymmetrical composition pairing stately DM Serif Display headlines with an arch-framed authentic photograph of a Qissa Khwani morning teahouse, authentic cultural stamp, and unencumbered direct CTAs. (Selected)
+    - *Concept B (Atmospheric Panorama)*: Centered full-bleed search bar portal with complex itinerary preview widget. (Rejected due to cognitive overload and generic travel portal feel).
+- [x] **5 Meaningful Sections Implementation (`client/src/pages/Home.tsx`)**:
+  - **1. Artistic Hero**: Evocative headline (*"Three thousand years of stories. One effortless day."*), supporting sentence, primary CTA ("Curate Your Journey"), secondary CTA ("Explore 32 Curated Venues"), and reassurance badges without false claims.
+  - **2. What's your mood?**: Four interactive choices (Heritage & History, Gastronomy & Chai, Nature & Green Trails, Family & Tradition). Each selection dynamically navigates to `/plan` and pre-selects the corresponding interest profile.
+  - **3. Discover Peshawar**: Curated visual gallery spotlighting key cultural locations (Sethi House, Islamia College, Peshawar Museum, Mahabat Khan Mosque) with photography and progressive disclosure routing to `/explore`.
+  - **4. Plans change. So do we.**: Engaging, transparent interactive demonstration of adaptive replanning with real scenarios (Afternoon Rain, Early Venue Closure, Rush-Hour Traffic) showcasing verified constraint-safe adjustments.
+  - **5. Final Call to Action**: Warm editorial invitation with dual actions ("Start Your Itinerary" & "Browse Curated Directory").
+- [x] **Dynamic Mood-to-Planner State Flow (`client/src/App.tsx`, `client/src/pages/Plan.tsx`)**:
+  - Wired `onNavigate('plan', category)` in `App.tsx` and reactive `useEffect` in `Plan.tsx` ensuring selected mood seamlessly selects matching interest chips without backend refactoring.
+- [x] **Tactile Styling & Responsive Layout (`client/src/index.css`)**:
+  - Refined `.arch-frame` geometry, `.paper-deckle` styling, and reduced-motion media queries (`@media (prefers-reduced-motion: reduce)`).
+- [x] **Playwright Visual Inspection & Two-Pass Refinements**:
+  - Pass 1: Addressed badge clipping at the curved apex of the arch frame by centering it with `top-6 left-1/2 -translate-x-1/2`; adjusted reassurance badge flex wrap for mobile (390x844).
+  - Pass 2: Evaluated sticky header uncoupling during full-page screenshot capture to prevent stitching artifacts; verified touch targets and spacing.
+  - Saved final captures: `docs/screenshots/refined-desktop-home.png` (1440x900) and `docs/screenshots/refined-mobile-home.png` (390x844).
+- [x] **Production Build & Verification**:
+  - `npm run build:client` completed with 0 errors in 5.33s.
+  - `npm test` passed all 46/46 verification tests (100%).
+  - Zero unapproved dependencies added; Stage 4 untouched.

@@ -84,6 +84,19 @@ export const Plan: React.FC<PlanProps> = ({ onPlanComplete, preselectedCategory 
     preselectedCategory ? [preselectedCategory, 'food'] : ['heritage', 'food']
   );
 
+  React.useEffect(() => {
+    if (preselectedCategory) {
+      setSelectedInterests([preselectedCategory]);
+      if (preselectedCategory === 'food') {
+        setPreferredTheme('food');
+      } else if (preselectedCategory === 'heritage') {
+        setPreferredTheme('heritage');
+      } else {
+        setPreferredTheme('balanced');
+      }
+    }
+  }, [preselectedCategory]);
+
   // Budget
   const [budgetLimitPKR, setBudgetLimitPKR] = useState<number>(7500);
 

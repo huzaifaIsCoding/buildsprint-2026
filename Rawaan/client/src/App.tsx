@@ -45,7 +45,10 @@ export default function App() {
   }, []);
 
   // Scroll to top on navigation and sync URL
-  const handleSelectTab = (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey') => {
+  const handleSelectTab = (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey', category?: ExperienceCategory) => {
+    if (category) {
+      setPreselectedCategory(category);
+    }
     setActiveTab(tab);
     const targetPath = tab === 'home' ? '/' : `/${tab}`;
     if (window.location.pathname !== targetPath) {
