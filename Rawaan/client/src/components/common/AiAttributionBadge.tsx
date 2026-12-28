@@ -1,14 +1,9 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Sparkles, ChevronDown, ChevronUp, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Sparkles, ChevronDown, ChevronUp, CheckCircle2, GitMerge } from 'lucide-react';
+import { AiAttribution } from '../../types';
 
 interface AiAttributionProps {
-  attribution?: {
-    engine: 'gemini-vertex' | 'deterministic-fallback';
-    model: string;
-    liveIntegration: boolean;
-    credentialsDetected: boolean;
-    statusMessage: string;
-  };
+  attribution?: AiAttribution;
   toolActivitySummary?: string[];
   compact?: boolean;
 }
@@ -23,6 +18,7 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
   if (!attribution) return null;
 
   const isLiveGemini = attribution.engine === 'gemini-vertex' && attribution.liveIntegration;
+  const isMixed = attribution.engine === 'mixed-gemini-deterministic';
 
   if (compact) {
     return (
@@ -32,6 +28,12 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
             <span className="text-emerald-900 font-medium">Gemini 2.5 Flash (Vertex AI)</span>
+          </>
+        ) : isMixed ? (
+          <>
+            <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
+            <GitMerge className="w-3.5 h-3.5 text-indigo-700" />
+            <span className="text-indigo-900 font-medium">Gemini + Deterministic Hybrid</span>
           </>
         ) : (
           <>
@@ -44,12 +46,24 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
   }
 
   return (
-    <div className="rounded-xl border border-[#E7DECE] bg-[#FBF8F3] p-4 text-xs space-y-2.5 shadow-xs">
+    <div
+      className={`rounded-xl border p-4 text-xs space-y-2.5 shadow-xs ${
+        isLiveGemini
+          ? 'border-emerald-200/80 bg-emerald-50/40'
+          : isMixed
+          ? 'border-indigo-200/80 bg-indigo-50/40'
+          : 'border-[#E7DECE] bg-[#FBF8F3]'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {isLiveGemini ? (
             <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
+            </div>
+          ) : isMixed ? (
+            <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 flex items-center justify-center">
+              <GitMerge className="w-4 h-4" />
             </div>
           ) : (
             <div className="w-7 h-7 rounded-lg bg-[#FEF3C7] text-[#92400E] flex items-center justify-center">
@@ -57,20 +71,28 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
             </div>
           )}
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-stone-900 text-sm">
                 {isLiveGemini
                   ? 'Gemini 2.5 Flash • Live Google Cloud Vertex AI'
+                  : isMixed
+                  ? 'Gemini 2.5 Flash + Deterministic Hybrid'
                   : 'Rawaan Deterministic Planning & Validation Authority'}
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                   isLiveGemini
                     ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                    : isMixed
+                    ? 'bg-indigo-100 text-indigo-900 border border-indigo-300'
                     : 'bg-amber-100 text-amber-900 border border-amber-300'
                 }`}
               >
-                {isLiveGemini ? 'Live AI Mode' : 'Verified Deterministic Math'}
+                {isLiveGemini
+                  ? 'Live AI Mode'
+                  : isMixed
+                  ? 'Hybrid AI & Math Mode'
+                  : 'Deterministic Fallback'}
               </span>
             </div>
             <p className="text-stone-600 text-[11px] mt-0.5">

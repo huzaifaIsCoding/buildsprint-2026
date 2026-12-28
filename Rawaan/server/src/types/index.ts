@@ -166,17 +166,26 @@ export interface PlanRequest {
   mustIncludeExperienceId?: string;
 }
 
+export type AiEngineType =
+  | 'gemini-vertex'
+  | 'mixed-gemini-deterministic'
+  | 'deterministic-fallback';
+
+export interface AiAttribution {
+  engine: AiEngineType;
+  model: string;
+  liveIntegration: boolean;
+  credentialsDetected: boolean;
+  statusMessage: string;
+  geminiCallSucceeded?: boolean;
+  geminiSuggestionsUsed?: boolean;
+}
+
 export interface PlanResponse {
   success: boolean;
   options: Itinerary[];
   toolActivitySummary: string[];
-  aiAttribution: {
-    engine: 'gemini-vertex' | 'deterministic-fallback';
-    model: string;
-    liveIntegration: boolean;
-    credentialsDetected: boolean;
-    statusMessage: string;
-  };
+  aiAttribution: AiAttribution;
   validationReport: {
     allStopsVerified: boolean;
     budgetAdhered: boolean;
@@ -226,12 +235,6 @@ export interface ReplanResponse {
   requiresUserApproval: boolean;
   userPrompt: string;
   toolActivitySummary: string[];
-  aiAttribution: {
-    engine: 'gemini-vertex' | 'deterministic-fallback';
-    model: string;
-    liveIntegration: boolean;
-    credentialsDetected: boolean;
-    statusMessage: string;
-  };
+  aiAttribution: AiAttribution;
   message?: string;
 }

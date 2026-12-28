@@ -14,7 +14,9 @@ import {
   Itinerary,
   ItineraryStop,
   ReplanRequest,
-  ReplanResponse
+  ReplanResponse,
+  AiEngineType,
+  AiAttribution
 } from '../types';
 import { buildItineraryStop } from './planner';
 import {
@@ -92,6 +94,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
 
   // 2. Invoke Gemini Live Replanning if Vertex AI credentials are present
   let geminiSuggestedIds: string[] | undefined;
+  let geminiCallSucceeded = false;
   if (client && authStatus.credentialsDetected) {
     try {
       const geminiResult = await executeLiveGeminiReplanning(
@@ -105,20 +108,19 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
       );
       toolActivitySummary.push(...geminiResult.toolSummaries);
       if (geminiResult.liveSuccess) {
-        authStatus.liveIntegration = true;
-        authStatus.engine = 'gemini-vertex';
-        authStatus.statusMessage = `Replanning assisted by Gemini Agent Platform live function calling (Model: ${authStatus.model}).`;
+        geminiCallSucceeded = true;
         if (geminiResult.suggestedReplacementIds && geminiResult.suggestedReplacementIds.length > 0) {
           geminiSuggestedIds = geminiResult.suggestedReplacementIds;
         }
       }
     } catch (err: any) {
       console.warn('[Gemini Replanning Fallback]:', err?.message || err);
-      authStatus.liveIntegration = false;
-      authStatus.engine = 'deterministic-fallback';
-      authStatus.statusMessage = `Gemini Vertex AI replanning call failed (${err?.message || 'Network/Auth error'}). Deterministic recovery engaged.`;
+      geminiCallSucceeded = false;
     }
   }
+
+  let geminiSuggestionsUsedCount = 0;
+  let deterministicSuggestionsUsedCount = 0;
 
   const revisedUpcomingStops: ItineraryStop[] = [];
   let prevExp = PESHAWAR_EXPERIENCES.find(
@@ -149,7 +151,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             `[Replanning Engine] Flagged Stop #${stop.stopNumber} ("${stop.experienceName}") as outdoor during active rainfall.`
           );
 
-          const replacementExp = findReplacementExperience(
+          const replacementResult = findReplacementExperience(
             prevExp,
             groupProfile,
             remainingBudgetPKR,
@@ -159,7 +161,13 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             toolActivitySummary
           );
 
-          if (replacementExp) {
+          if (replacementResult.experience) {
+            if (replacementResult.source === 'gemini') {
+              geminiSuggestionsUsedCount++;
+            } else {
+              deterministicSuggestionsUsedCount++;
+            }
+            const replacementExp = replacementResult.experience;
             const calculatedArrival = calculateArrivalWithTransit(prevExp, replacementExp, runningTime, groupProfile);
             const newStop = buildItineraryStop(
               completedStops.length + revisedUpcomingStops.length + 1,
@@ -214,7 +222,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             `[Replanning Engine] Stop #${stop.stopNumber} ("${stop.experienceName}") is closed early.`
           );
 
-          const replacementExp = findReplacementExperience(
+          const replacementResult = findReplacementExperience(
             prevExp,
             groupProfile,
             remainingBudgetPKR,
@@ -224,7 +232,13 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             toolActivitySummary
           );
 
-          if (replacementExp) {
+          if (replacementResult.experience) {
+            if (replacementResult.source === 'gemini') {
+              geminiSuggestionsUsedCount++;
+            } else {
+              deterministicSuggestionsUsedCount++;
+            }
+            const replacementExp = replacementResult.experience;
             const calculatedArrival = calculateArrivalWithTransit(prevExp, replacementExp, runningTime, groupProfile);
             const newStop = buildItineraryStop(
               completedStops.length + revisedUpcomingStops.length + 1,
@@ -281,7 +295,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             `[Replanning Engine] Replacing Stop #${stop.stopNumber} ("${stop.experienceName}") due to ${reason}.`
           );
 
-          const replacementExp = findReplacementExperience(
+          const replacementResult = findReplacementExperience(
             prevExp,
             groupProfile,
             remainingBudgetPKR,
@@ -291,7 +305,13 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             toolActivitySummary
           );
 
-          if (replacementExp) {
+          if (replacementResult.experience) {
+            if (replacementResult.source === 'gemini') {
+              geminiSuggestionsUsedCount++;
+            } else {
+              deterministicSuggestionsUsedCount++;
+            }
+            const replacementExp = replacementResult.experience;
             const calculatedArrival = calculateArrivalWithTransit(prevExp, replacementExp, runningTime, groupProfile);
             const newStop = buildItineraryStop(
               completedStops.length + revisedUpcomingStops.length + 1,
@@ -506,13 +526,40 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
     requiresUserApproval: true,
     userPrompt: `We have prepared an adaptive revision to your journey due to ${disruption.type.replace('_', ' ')}. Completed activities (spent PKR ${actualSpentSoFarPKR.toLocaleString()}) are preserved and your remaining budget is respected. Do you approve applying this revised itinerary?`,
     toolActivitySummary,
-    aiAttribution: {
-      engine: authStatus.engine,
-      model: authStatus.model,
-      liveIntegration: authStatus.liveIntegration,
-      credentialsDetected: authStatus.credentialsDetected,
-      statusMessage: authStatus.statusMessage
-    }
+    aiAttribution: (() => {
+      let finalEngine: AiEngineType = 'deterministic-fallback';
+      let finalLiveIntegration = false;
+      let finalStatusMessage = '';
+      const geminiSuggestionsUsed = geminiSuggestionsUsedCount > 0;
+
+      if (geminiSuggestionsUsedCount > 0 && deterministicSuggestionsUsedCount === 0) {
+        finalEngine = 'gemini-vertex';
+        finalLiveIntegration = true;
+        finalStatusMessage = `Adaptive replanning powered by live Gemini function calling with deterministic validation (Model: ${authStatus.model}).`;
+      } else if (geminiSuggestionsUsedCount > 0 && deterministicSuggestionsUsedCount > 0) {
+        finalEngine = 'mixed-gemini-deterministic';
+        finalLiveIntegration = true;
+        finalStatusMessage = `Adaptive replanning hybrid: Combined Gemini recommendations with deterministic fallback substitutions.`;
+      } else if (geminiCallSucceeded) {
+        finalEngine = 'deterministic-fallback';
+        finalLiveIntegration = false;
+        finalStatusMessage = `Gemini replanning recommendations failed deterministic constraints. Recovered using deterministic fallback engine.`;
+      } else {
+        finalEngine = 'deterministic-fallback';
+        finalLiveIntegration = false;
+        finalStatusMessage = authStatus.statusMessage || `Adaptive replanning executed via deterministic recovery engine.`;
+      }
+
+      return {
+        engine: finalEngine,
+        model: authStatus.model,
+        liveIntegration: finalLiveIntegration,
+        credentialsDetected: authStatus.credentialsDetected,
+        statusMessage: finalStatusMessage,
+        geminiCallSucceeded,
+        geminiSuggestionsUsed
+      };
+    })()
   };
 }
 
@@ -555,7 +602,7 @@ function findReplacementExperience(
   requireIndoor: boolean,
   geminiSuggestedIds?: string[],
   toolSummaries: string[] = []
-): Experience | null {
+): { experience: Experience | null; source: 'gemini' | 'deterministic' } {
   // 1. If Gemini suggested replacement IDs, check if any qualify
   if (geminiSuggestedIds && geminiSuggestedIds.length > 0) {
     for (const gid of geminiSuggestedIds) {
@@ -568,7 +615,7 @@ function findReplacementExperience(
       const cost = calculateGroupExperienceCost(match, groupProfile, '14:00').netCostPKR;
       if (cost + 200 <= maxRemainingBudget) {
         toolSummaries.push(`[Replanning Engine] Validated Gemini-suggested replacement: "${match.name}"`);
-        return match;
+        return { experience: match, source: 'gemini' };
       }
     }
   }
@@ -606,8 +653,8 @@ function findReplacementExperience(
 
   for (const pid of priorityIds) {
     const match = candidates.find((c) => c.id === pid);
-    if (match) return match;
+    if (match) return { experience: match, source: 'deterministic' };
   }
 
-  return candidates[0] || null;
+  return { experience: candidates[0] || null, source: 'deterministic' };
 }

@@ -23,16 +23,20 @@ import {
   GroupProfile,
   ReplanRequest,
   ReplanResponse,
-  DisruptionType
+  DisruptionType,
+  JourneySession
 } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { getExperienceImageMeta } from '../utils/experienceImages';
 
 interface JourneyProps {
+  journeySession?: JourneySession | null;
   currentItinerary?: Itinerary | null;
   groupProfile?: GroupProfile | null;
   onPlanNewJourney: () => void;
+  onUpdateJourneySession?: (updatedSession: JourneySession) => void;
+  onResetJourneySession?: () => void;
   onItineraryUpdate?: (revisedItinerary: Itinerary) => void;
 }
 
@@ -195,61 +199,30 @@ const DEFAULT_PROFILE: GroupProfile = {
 };
 
 export const Journey: React.FC<JourneyProps> = ({
+  journeySession,
   currentItinerary,
   groupProfile,
   onPlanNewJourney,
+  onUpdateJourneySession,
+  onResetJourneySession,
   onItineraryUpdate
 }) => {
-  // Active itinerary state with localStorage persistence
-  const [itinerary, setItinerary] = useState<Itinerary>(() => {
-    if (currentItinerary) return currentItinerary;
-    try {
-      const saved = localStorage.getItem('rawaan_journey_itinerary');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return DEFAULT_ITINERARY;
-  });
+  // Derive active session from props or create initial fallback
+  const session: JourneySession = React.useMemo(() => {
+    if (journeySession) return journeySession;
+    return {
+      sessionId: `session_${currentItinerary?.id || DEFAULT_ITINERARY.id}_default`,
+      itinerary: currentItinerary || DEFAULT_ITINERARY,
+      currentStopIndex: 0,
+      actualSpentSoFar: 0,
+      startedAt: Date.now()
+    };
+  }, [journeySession, currentItinerary]);
+
+  const itinerary = session.itinerary;
+  const currentStopIndex = session.currentStopIndex;
+  const actualSpentSoFar = session.actualSpentSoFar;
   const profile = groupProfile || DEFAULT_PROFILE;
-
-  // Active progress & spending with localStorage persistence
-  const [currentStopIndex, setCurrentStopIndex] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem('rawaan_journey_stop_index');
-      if (saved !== null) return JSON.parse(saved);
-    } catch {}
-    return currentItinerary ? 0 : 1;
-  });
-  const [actualSpentSoFar, setActualSpentSoFar] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem('rawaan_journey_spent');
-      if (saved !== null) return JSON.parse(saved);
-    } catch {}
-    return currentItinerary ? 0 : 1200;
-  });
-
-  // Sync to localStorage
-  React.useEffect(() => {
-    if (currentItinerary && currentItinerary.id !== itinerary.id) {
-      setItinerary(currentItinerary);
-      setCurrentStopIndex(0);
-      setActualSpentSoFar(0);
-      localStorage.setItem('rawaan_journey_stop_index', '0');
-      localStorage.setItem('rawaan_journey_spent', '0');
-      localStorage.setItem('rawaan_journey_itinerary', JSON.stringify(currentItinerary));
-    }
-  }, [currentItinerary]);
-
-  React.useEffect(() => {
-    localStorage.setItem('rawaan_journey_itinerary', JSON.stringify(itinerary));
-  }, [itinerary]);
-
-  React.useEffect(() => {
-    localStorage.setItem('rawaan_journey_stop_index', JSON.stringify(currentStopIndex));
-  }, [currentStopIndex]);
-
-  React.useEffect(() => {
-    localStorage.setItem('rawaan_journey_spent', JSON.stringify(actualSpentSoFar));
-  }, [actualSpentSoFar]);
 
   // Disruption Simulation Controls
   const [disruptionType, setDisruptionType] = useState<DisruptionType>('rain');
@@ -261,6 +234,12 @@ export const Journey: React.FC<JourneyProps> = ({
   const [replanning, setReplanning] = useState<boolean>(false);
   const [replanError, setReplanError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<ReplanResponse | null>(null);
+
+  // Clear unaccepted proposal if session changes
+  React.useEffect(() => {
+    setProposal(null);
+    setReplanError(null);
+  }, [session.sessionId]);
 
   // Quick Disruption Scenario Presets
   const selectDisruptionPreset = (type: DisruptionType) => {
@@ -332,15 +311,59 @@ export const Journey: React.FC<JourneyProps> = ({
     }
   };
 
-  // Apply Revised Itinerary on User Approval
+  // Apply Revised Itinerary on User Approval (maintains journey instance, completed stops, and actual spending)
   const handleAcceptProposal = () => {
     if (proposal && proposal.revisedItinerary) {
-      setItinerary(proposal.revisedItinerary);
-      localStorage.setItem('rawaan_journey_itinerary', JSON.stringify(proposal.revisedItinerary));
+      const updated: JourneySession = {
+        ...session,
+        itinerary: proposal.revisedItinerary
+      };
+      if (onUpdateJourneySession) {
+        onUpdateJourneySession(updated);
+      }
       if (onItineraryUpdate) {
         onItineraryUpdate(proposal.revisedItinerary);
       }
       setProposal(null);
+    }
+  };
+
+  // Reset progress and spend tracking to start of current journey instance
+  const handleResetTracker = () => {
+    if (onResetJourneySession) {
+      onResetJourneySession();
+    } else if (onUpdateJourneySession) {
+      onUpdateJourneySession({
+        ...session,
+        currentStopIndex: 0,
+        actualSpentSoFar: 0
+      });
+    }
+    setProposal(null);
+    setReplanError(null);
+  };
+
+  // Advance or mark stop done
+  const handleMarkStopDone = (index: number) => {
+    const stop = itinerary.stops[index];
+    const newIndex = Math.min(itinerary.stops.length - 1, index + 1);
+    const newSpent = actualSpentSoFar + (stop ? stop.netCostPKR : 0);
+    if (onUpdateJourneySession) {
+      onUpdateJourneySession({
+        ...session,
+        currentStopIndex: newIndex,
+        actualSpentSoFar: newSpent
+      });
+    }
+  };
+
+  // Select/revisit a specific stop
+  const handleSelectStop = (index: number) => {
+    if (onUpdateJourneySession) {
+      onUpdateJourneySession({
+        ...session,
+        currentStopIndex: index
+      });
     }
   };
 
@@ -370,14 +393,7 @@ export const Journey: React.FC<JourneyProps> = ({
 
           <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
             <button
-              onClick={() => {
-                localStorage.removeItem('rawaan_journey_itinerary');
-                localStorage.removeItem('rawaan_journey_stop_index');
-                localStorage.removeItem('rawaan_journey_spent');
-                setItinerary(currentItinerary || DEFAULT_ITINERARY);
-                setCurrentStopIndex(0);
-                setActualSpentSoFar(0);
-              }}
+              onClick={handleResetTracker}
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-all cursor-pointer shadow-2xs bg-white"
               title="Reset progress and spend tracking to beginning"
             >
@@ -483,7 +499,7 @@ export const Journey: React.FC<JourneyProps> = ({
 
                 {/* Stop Bar */}
                 <div
-                  onClick={() => setCurrentStopIndex(index)}
+                  onClick={() => handleSelectStop(index)}
                   className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer ${
                     isCurrent
                       ? 'bg-[#1A73E8]/5 border-[#1A73E8] shadow-sm ring-2 ring-[#1A73E8]/20'
@@ -569,10 +585,9 @@ export const Journey: React.FC<JourneyProps> = ({
                       onClick={(e) => {
                         e.stopPropagation();
                         if (isCompleted) {
-                          setCurrentStopIndex(index);
+                          handleSelectStop(index);
                         } else {
-                          setCurrentStopIndex(Math.min(itinerary.stops.length - 1, index + 1));
-                          setActualSpentSoFar(actualSpentSoFar + stop.netCostPKR);
+                          handleMarkStopDone(index);
                         }
                       }}
                       className="px-3.5 py-1.5 rounded-xl border border-gray-300 hover:bg-gray-100 text-gray-800 text-xs font-bold cursor-pointer transition-colors bg-white shadow-2xs"
@@ -647,7 +662,7 @@ export const Journey: React.FC<JourneyProps> = ({
             <input
               type="number"
               value={actualSpentSoFar}
-              onChange={(e) => setActualSpentSoFar(Number(e.target.value))}
+              onChange={(e) => onUpdateJourneySession?.({ ...session, actualSpentSoFar: Math.max(0, Number(e.target.value) || 0) })}
               className="w-full bg-[#1E293B] border border-gray-700 rounded-xl px-3 py-2.5 text-white font-mono outline-none focus:border-[#1A73E8]"
             />
             <span className="text-[11px] text-gray-400">

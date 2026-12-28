@@ -478,6 +478,59 @@ In Stage 4, Rawaan transitioned from UI/UX restructuring to full functional comp
     - *Disruption & Replanning:* Selected "Heavy Monsoon Rain" → clicked "Trigger Adaptive Replanning" → verified proposal preserved completed stop (PKR 442 spent), substituted outdoor Shahi Bagh with weather-proof indoor Deans Trade Center, calculated cost impact (-PKR 41), and required traveler approval. Clicked "Accept Revised Itinerary".
     - *State Persistence:* Rechecked page reloads across views; verified state remains intact.
 
+---
+
+## Stage 4 Post-Commit Review: Journey State Isolation & Truthful Gemini Attribution
+
+### 1. Advisor Findings on Commit b636754
+The external advisor reviewed commit `b636754` and identified two functional issues requiring resolution:
+1. **Journey state isolation:** Starting a new journey can inherit spending, completed stops, or progress from a previous journey because persisted `localStorage` values were not properly associated with a unique journey instance.
+2. **Incorrect Gemini attribution:** The planning engine can report live Gemini integration even when Gemini-generated itinerary suggestions fail validation and are replaced by deterministic alternatives.
+
+### 2. Root Cause Analysis & Architectural Fixes
+- **Issue 1 (Journey State Isolation):**
+  - *Cause:* `rawaan_journey_stop_index` and `rawaan_journey_spent` were stored as unisolated global keys. Re-selecting an itinerary restored old stop progress and spending.
+  - *Fix:* Unified all journey progress into an atomic `JourneySession` object:
+    ```typescript
+    export interface JourneySession {
+      sessionId: string;
+      itinerary: Itinerary;
+      currentStopIndex: number;
+      actualSpentSoFar: number;
+      startedAt: number;
+    }
+    ```
+  - Stored under a single atomic key: `rawaan_journey_session`.
+  - When starting a journey (e.g. `onSelectItineraryForJourney`), a brand-new unique `sessionId` is generated (`session_${itinerary.id}_${Date.now()}_...`) with `currentStopIndex: 0` and `actualSpentSoFar: 0`.
+  - Refreshing an existing journey loads the active `JourneySession` without resetting progress or spending.
+  - Accepting an adaptive replan updates `itinerary` within the active session while strictly preserving `sessionId`, `currentStopIndex`, and `actualSpentSoFar`.
+  - Resetting tracker zeroes progress and spend on the active session.
+  - Re-starting a journey using the same itinerary creates a fresh session ID and zeroes progress/spend.
+
+- **Issue 2 (Truthful Gemini Attribution):**
+  - *Cause:* In `planner.ts`, when `geminiResult.liveSuccess` was true, the engine previously set `status.liveIntegration = true` and `status.engine = 'gemini-vertex'` immediately, before checking if `assembleAndValidateItinerary` for Option A or B succeeded. If validation rejected the suggestion and triggered deterministic fallback, the badge still claimed live Gemini.
+  - *Fix:* Extended `AiEngineType` to `'gemini-vertex' | 'mixed-gemini-deterministic' | 'deterministic-fallback'`.
+  - Tracked `optionAFromGemini` and `optionBFromGemini` boolean flags post-validation:
+    - Both options from Gemini: `engine = 'gemini-vertex'`, `liveIntegration = true`.
+    - One option from Gemini, one deterministic: `engine = 'mixed-gemini-deterministic'`, `liveIntegration = true`.
+    - Both options deterministic (due to API unavailability OR constraint validation failure): `engine = 'deterministic-fallback'`, `liveIntegration = false`, with truthful status explanation.
+  - Extended replanning engine (`server/src/engine/replanning.ts`) to track suggestion provenance and mark `deterministic-fallback` whenever Gemini suggestions fail validation.
+  - Enhanced `client/src/components/common/AiAttributionBadge.tsx` with high-visibility color-coded badges: Emerald for Live AI Mode, Indigo for Hybrid AI & Math Mode, and Amber for Deterministic Fallback Authority.
+
+### 3. Verification & Regression Testing Results
+- **Automated Verification (`npm test`):** **64 / 64 tests passed (100%)**:
+  - Section 10: 6 tests asserting truthful engine attribution across planner and replanner (no false claims of live AI).
+  - Section 11: 9 tests asserting journey instance state isolation (session generation, progress tracking, state preservation across refresh and replan, zeroed state on re-start with same itinerary, and clean reset).
+- **Production Build (`npm run build`):** Clean compile for both `client` (Vite) and `server` (TypeScript) with zero errors.
+- **Playwright End-to-End Verification:**
+  - Verified full journey lifecycle in browser:
+    - Plan curation → Option 01 comparison → Start journey.
+    - Mark Stop 1 done → stop index = 1, spend = PKR 490.
+    - Page reload → stop index = 1, spend = PKR 490 preserved.
+    - Adaptive replanning → proposal accepted → stop index = 1, spend = PKR 490 preserved.
+    - Reset tracker → stop index = 0, spend = PKR 0.
+    - Return to `/results` → re-select Option 01 → new session created with stop index = 0, spend = PKR 0 (zero stale state leakage).
+
 
 
 

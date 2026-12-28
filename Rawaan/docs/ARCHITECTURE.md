@@ -79,17 +79,23 @@ export interface PlanRequest {
 
 ### Planning Response (`PlanResponse`)
 ```typescript
+export type AiEngineType = 'gemini-vertex' | 'mixed-gemini-deterministic' | 'deterministic-fallback';
+
+export interface AiAttribution {
+  engine: AiEngineType;
+  model: string;
+  liveIntegration: boolean;
+  credentialsDetected: boolean;
+  statusMessage: string;
+  geminiCallSucceeded?: boolean;
+  geminiSuggestionsUsed?: boolean;
+}
+
 export interface PlanResponse {
   success: boolean;
   options: Itinerary[];
   toolActivitySummary: string[];
-  aiAttribution: {
-    engine: 'gemini-vertex' | 'deterministic-fallback';
-    model: string;
-    liveIntegration: boolean;
-    credentialsDetected: boolean;
-    statusMessage: string;
-  };
+  aiAttribution: AiAttribution;
   validationReport: {
     allStopsVerified: boolean;
     budgetAdhered: boolean;
@@ -97,6 +103,17 @@ export interface PlanResponse {
     accessibilityPassed: boolean;
   };
   message?: string;
+}
+```
+
+### Active Journey Session (`JourneySession`)
+```typescript
+export interface JourneySession {
+  sessionId: string;           // Unique immutable identifier per journey instance (session_${itineraryId}_${timestamp}_${random})
+  itinerary: Itinerary;         // Active curated or adaptively revised itinerary
+  currentStopIndex: number;     // Active stop index (0-indexed)
+  actualSpentSoFar: number;     // Accumulated PKR spend from completed stops (immutable across replans)
+  startedAt: number;            // Timestamp when journey was initiated
 }
 ```
 
@@ -136,13 +153,7 @@ export interface ReplanResponse {
   requiresUserApproval: boolean;
   userPrompt: string;
   toolActivitySummary: string[];
-  aiAttribution: {
-    engine: 'gemini-vertex' | 'deterministic-fallback';
-    model: string;
-    liveIntegration: boolean;
-    credentialsDetected: boolean;
-    statusMessage: string;
-  };
+  aiAttribution: AiAttribution;
   message?: string;
 }
 ```

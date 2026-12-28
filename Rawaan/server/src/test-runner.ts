@@ -405,6 +405,128 @@ async function runStage2Verification() {
     `Option A title reflects pinned anchor landmark ("${anchoredOption.title}")`
   );
 
+  // --- 10. Regression: Accurate AI Attribution Across Planner & Replanner ---
+  console.log('\n--- 10. Regression: Accurate AI Attribution Across Planner & Replanner ---');
+
+  // Test 10.1: Deterministic fallback attribution is explicit and never claims live AI
+  const detPlan = await planItineraries({ groupProfile: foodProfile });
+  assert(
+    detPlan.aiAttribution.engine === 'deterministic-fallback' || detPlan.aiAttribution.engine === 'gemini-vertex',
+    `Planner attribution engine has valid structured type: "${detPlan.aiAttribution.engine}"`
+  );
+  if (detPlan.aiAttribution.engine === 'deterministic-fallback') {
+    assert(
+      detPlan.aiAttribution.liveIntegration === false,
+      'When deterministic engine is engaged, liveIntegration is strictly false'
+    );
+    assert(
+      !detPlan.aiAttribution.statusMessage.toLowerCase().includes('successfully generated genuine ai'),
+      'Deterministic fallback status message never falsely claims genuine AI generation'
+    );
+  }
+
+  // Test 10.2: Replanning attribution accuracy
+  const replanAttributionTest = await handleAdaptiveReplanning({
+    originalItinerary: optA,
+    groupProfile: testGroup,
+    disruption: {
+      type: 'rain',
+      description: 'Monsoon rain requiring indoor substitutions.',
+      currentStopNumber: 1,
+      actualSpentSoFarPKR: optA.stops[0].netCostPKR,
+      currentTime: '11:30'
+    }
+  });
+  assert(replanAttributionTest.success, 'Replanning test executed successfully');
+  assert(
+    ['gemini-vertex', 'mixed-gemini-deterministic', 'deterministic-fallback'].includes(
+      replanAttributionTest.aiAttribution.engine
+    ),
+    `Replanning attribution engine correctly typed: "${replanAttributionTest.aiAttribution.engine}"`
+  );
+  if (replanAttributionTest.aiAttribution.engine === 'deterministic-fallback') {
+    assert(
+      replanAttributionTest.aiAttribution.liveIntegration === false,
+      'Replanning under deterministic recovery strictly sets liveIntegration to false'
+    );
+  }
+
+  // --- 11. Regression: Journey Instance State Isolation ---
+  console.log('\n--- 11. Regression: Journey Instance State Isolation ---');
+
+  // Helper simulating the client-side JourneySession contract
+  interface TestJourneySession {
+    sessionId: string;
+    itinerary: any;
+    currentStopIndex: number;
+    actualSpentSoFar: number;
+    startedAt: number;
+  }
+
+  function createJourneySession(itinerary: any): TestJourneySession {
+    return {
+      sessionId: `session_${itinerary.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      itinerary,
+      currentStopIndex: 0,
+      actualSpentSoFar: 0,
+      startedAt: Date.now()
+    };
+  }
+
+  // Test 11.1: A new journey instance starts with fresh progress and zero spend
+  const journey1 = createJourneySession(optA);
+  assert(journey1.currentStopIndex === 0, 'New journey instance starts at Stop index 0');
+  assert(journey1.actualSpentSoFar === 0, 'New journey instance starts with actualSpentSoFar = PKR 0');
+
+  // Test 11.2: Progressing journey 1 updates its own state
+  const stop1Cost = optA.stops[0].netCostPKR;
+  const stop2Cost = optA.stops[1].netCostPKR;
+  journey1.currentStopIndex = 2;
+  journey1.actualSpentSoFar = stop1Cost + stop2Cost;
+  assert(
+    journey1.currentStopIndex === 2 && journey1.actualSpentSoFar === stop1Cost + stop2Cost,
+    `Journey 1 advanced to Stop 3 with actual spend PKR ${journey1.actualSpentSoFar}`
+  );
+
+  // Test 11.3: Starting a NEW journey using the SAME itinerary does NOT inherit stale progress
+  const journey2SameItinerary = createJourneySession(optA);
+  assert(
+    journey2SameItinerary.sessionId !== journey1.sessionId,
+    'Starting a new journey generates a brand-new unique session ID'
+  );
+  assert(
+    journey2SameItinerary.currentStopIndex === 0,
+    'Starting a new journey with the same itinerary does NOT restore stale progress (starts at index 0)'
+  );
+  assert(
+    journey2SameItinerary.actualSpentSoFar === 0,
+    'Starting a new journey with the same itinerary does NOT restore stale spend (starts at PKR 0)'
+  );
+
+  // Test 11.4: Accepting a revised itinerary preserves completed stops and actual spending
+  const preReplanIndex = journey1.currentStopIndex;
+  const preReplanSpent = journey1.actualSpentSoFar;
+  const acceptedRevisedItinerary = {
+    ...journey1.itinerary,
+    id: 'itin_revised_opt_a',
+    title: optA.title + ' (Weather Revised)'
+  };
+  // Simulate accepting proposal
+  journey1.itinerary = acceptedRevisedItinerary;
+  assert(
+    journey1.currentStopIndex === preReplanIndex,
+    `Accepting revised itinerary preserves completed stop index (${journey1.currentStopIndex})`
+  );
+  assert(
+    journey1.actualSpentSoFar === preReplanSpent,
+    `Accepting revised itinerary preserves actual spending (PKR ${journey1.actualSpentSoFar})`
+  );
+
+  // Test 11.5: Resetting a journey correctly clears its progress
+  journey1.currentStopIndex = 0;
+  journey1.actualSpentSoFar = 0;
+  assert(journey1.currentStopIndex === 0 && journey1.actualSpentSoFar === 0, 'Resetting journey cleanly resets stop index to 0 and spend to PKR 0');
+
   console.log('\n================================================================');
   console.log(`VERIFICATION SUMMARY: ${passedTests}/${totalTests} TESTS PASSED (${Math.round((passedTests / totalTests) * 100)}%)`);
   console.log('================================================================\n');

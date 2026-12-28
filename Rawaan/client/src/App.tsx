@@ -6,7 +6,7 @@ import { Explore } from './pages/Explore';
 import { Plan } from './pages/Plan';
 import { Results } from './pages/Results';
 import { Journey } from './pages/Journey';
-import { PlanResponse, PlanRequest, Itinerary, ExperienceCategory, Experience } from './types';
+import { PlanResponse, PlanRequest, Itinerary, ExperienceCategory, Experience, JourneySession } from './types';
 
 const getInitialTab = (): 'home' | 'explore' | 'plan' | 'results' | 'journey' => {
   const clean = window.location.pathname.replace(/^\//, '').toLowerCase() || window.location.hash.replace(/^#/, '').toLowerCase();
@@ -40,6 +40,14 @@ export default function App() {
   const [selectedItinerary, setSelectedItinerary] = useState<Itinerary | null>(() => {
     try {
       const saved = localStorage.getItem('rawaan_selected_itinerary');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [journeySession, setJourneySession] = useState<JourneySession | null>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_journey_session');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -80,6 +88,14 @@ export default function App() {
       localStorage.removeItem('rawaan_selected_itinerary');
     }
   }, [selectedItinerary]);
+
+  useEffect(() => {
+    if (journeySession) {
+      localStorage.setItem('rawaan_journey_session', JSON.stringify(journeySession));
+    } else {
+      localStorage.removeItem('rawaan_journey_session');
+    }
+  }, [journeySession]);
 
   useEffect(() => {
     if (pinnedExperience) {
@@ -176,6 +192,14 @@ export default function App() {
             planResponse={planResponse}
             planRequest={planRequest}
             onSelectItineraryForJourney={(itinerary) => {
+              const newSession: JourneySession = {
+                sessionId: `session_${itinerary.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                itinerary,
+                currentStopIndex: 0,
+                actualSpentSoFar: 0,
+                startedAt: Date.now()
+              };
+              setJourneySession(newSession);
               setSelectedItinerary(itinerary);
               handleSelectTab('journey');
             }}
@@ -185,10 +209,25 @@ export default function App() {
 
         {activeTab === 'journey' && (
           <Journey
+            journeySession={journeySession}
             currentItinerary={selectedItinerary || planResponse?.options?.[0]}
             groupProfile={planRequest?.groupProfile}
             onPlanNewJourney={() => handleSelectTab('plan')}
-            onItineraryUpdate={(revised) => setSelectedItinerary(revised)}
+            onUpdateJourneySession={(updated) => {
+              setJourneySession(updated);
+              if (updated.itinerary) {
+                setSelectedItinerary(updated.itinerary);
+              }
+            }}
+            onResetJourneySession={() => {
+              if (journeySession) {
+                setJourneySession({
+                  ...journeySession,
+                  currentStopIndex: 0,
+                  actualSpentSoFar: 0
+                });
+              }
+            }}
           />
         )}
       </main>

@@ -424,3 +424,30 @@
   - Automated test runner (`server/src/test-runner.ts`): **49 / 49 tests passed (100%)**, including new pinned landmark test.
   - Production build (`npm run build`): Vite client and TypeScript server compiled cleanly with 0 errors.
   - Playwright visual and functional verification across desktop (1440x900) and mobile (390x844) covering the complete journey: Explore → Anchor Landmark → Plan → Results Comparison → Start Journey → Progress / Spend Update → Disruption Simulation → Adaptive Replanning → Accept Revised Itinerary.
+
+---
+
+## Post-Stage 4 Advisor Corrections (Commit Review: Journey State Isolation & Truthful Gemini Attribution)
+- [x] **Issue 1: Journey State Isolation Across Instances**:
+  - **Problem Identified**: Global untagged `localStorage` keys (`rawaan_journey_stop_index`, `rawaan_journey_spent`) caused state leakage where starting a new journey inherited spending or completed stops from a prior journey.
+  - **Architectural Solution**:
+    - Created immutable `JourneySession` interface (`sessionId`, `itinerary`, `currentStopIndex`, `actualSpentSoFar`, `startedAt`) in both client and server types.
+    - Persisted as single atomic key `rawaan_journey_session` in `localStorage`.
+    - Every click on "Start This Journey" (from Results or Explore) generates a brand-new unique session ID (`session_${itinerary.id}_${Date.now()}_...`) initializing `currentStopIndex: 0` and `actualSpentSoFar: 0`.
+    - Re-starting a journey using the exact same itinerary generates a new session ID and guarantees fresh progress and zero spend.
+    - Page refresh on an existing journey preserves `sessionId`, stop index, and accumulated spend.
+    - Accepting a revised itinerary (`handleAcceptProposal`) updates `itinerary` within the active session while strictly preserving `sessionId`, `currentStopIndex`, and `actualSpentSoFar`.
+    - Resetting a journey cleanly clears stop index to 0 and spend to PKR 0.
+- [x] **Issue 2: Truthful Gemini Attribution Across Planning & Replanning**:
+  - **Problem Identified**: The planning engine previously reported live Gemini integration even when Gemini suggestions failed constraint validation and were replaced by deterministic alternatives.
+  - **Architectural Solution**:
+    - Added structured `AiEngineType = 'gemini-vertex' | 'mixed-gemini-deterministic' | 'deterministic-fallback'`.
+    - In `server/src/engine/planner.ts`, tracked `geminiCallSucceeded`, `optionAFromGemini`, and `optionBFromGemini`.
+    - If a Gemini proposal fails validation and is replaced by deterministic curation, attribution truthfully sets `engine: 'deterministic-fallback'` (or `'mixed-gemini-deterministic'` if only one option was replaced) with `liveIntegration: false` and an explicit explanation that suggestions failed constraint validation.
+    - In `server/src/engine/replanning.ts`, tracked `findReplacementExperience` sources and suggestion usage counts. If Gemini replanning was invoked but suggestions failed validation, attribution strictly records fallback.
+    - Updated `client/src/components/common/AiAttributionBadge.tsx` with high-contrast color-coded indicators for all three engine states: Emerald for Live Gemini Vertex AI, Indigo for Hybrid Mode, Amber for Deterministic Fallback Authority.
+- [x] **Verification & Regression Testing**:
+  - Added Section 10 (AI Attribution Truthfulness) and Section 11 (Journey State Isolation) to `server/src/test-runner.ts`.
+  - Automated test runner: **64 / 64 tests passed (100%)**.
+  - Production build: `npm run build` compiled client and server workspaces with 0 errors.
+  - Playwright E2E browser verification: Tested fresh journey start, stop completion, page reload preservation, replan acceptance, reset tracker, and re-start with same itinerary ensuring complete state isolation.
