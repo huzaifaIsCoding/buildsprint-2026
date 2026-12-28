@@ -53,10 +53,15 @@
     background-position: 0 0, 16px 16px;
   }
 
-  h1, h2, h3, .font-display {
+  h1, h2, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.015em;
     text-wrap: balance;
+  }
+
+  h3, h4, h5, h6 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
   }
 
   .font-serif {

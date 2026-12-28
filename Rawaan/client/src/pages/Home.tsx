@@ -70,6 +70,54 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   height={1122}
                 />
               </picture>
+              <p className="text-center text-xs text-gray-400 pt-2.5 font-sans font-normal">
+                Bab-e-Khyber, Islamia College, Sethi Haveli & Qahwa Traditions • <span className="font-urdu text-sm">پېښور د کلتور په رڼا کې</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Cultural Highlights & Living Legacy Strip */}
+        <div className="mt-8 sm:mt-12 rounded-2xl border border-gray-200/70 bg-gradient-to-r from-amber-50/40 via-white to-sky-50/30 p-4 sm:p-5 shadow-2xs">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
+              <span className="w-10 h-10 rounded-xl bg-amber-100/70 text-amber-800 flex items-center justify-center shrink-0 text-lg">
+                🏛️
+              </span>
+              <div>
+                <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">2,500+ Years</span>
+                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Oldest living city in Asia</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
+              <span className="w-10 h-10 rounded-xl bg-blue-100/70 text-blue-800 flex items-center justify-center shrink-0 text-lg">
+                🚌
+              </span>
+              <div>
+                <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">Zu BRT Connected</span>
+                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Zero-emission direct transit</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
+              <span className="w-10 h-10 rounded-xl bg-emerald-100/70 text-emerald-800 flex items-center justify-center shrink-0 text-lg">
+                🫖
+              </span>
+              <div>
+                <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">Qahwa Guilds</span>
+                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Silk Road storytellers</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
+              <span className="w-10 h-10 rounded-xl bg-rose-100/70 text-rose-800 flex items-center justify-center shrink-0 text-lg">
+                🕌
+              </span>
+              <div>
+                <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">16 Walled Gates</span>
+                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Carved Pinjrakari havelis</span>
+              </div>
             </div>
           </div>
         </div>
@@ -115,11 +163,16 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
             <div className="mt-auto pt-2 border-t border-gray-100 flex items-center justify-between">
               <div>
-                <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#EA4335] transition-colors block">
-                  Food
-                </span>
-                <span className="text-xs text-gray-500 font-normal block">
-                  Chapli kebabs & karahi
+                <div className="flex items-center gap-2">
+                  <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#EA4335] transition-colors">
+                    Food
+                  </span>
+                  <span className="font-urdu text-sm text-gray-400 font-normal">
+                    دسترخوان
+                  </span>
+                </div>
+                <span className="text-xs text-gray-500 font-normal block font-sans">
+                  Chapli kebabs & Shinwari karahi
                 </span>
               </div>
               <span className="w-7 h-7 rounded-full bg-gray-50 group-hover:bg-[#FCE8E6] text-gray-400 group-hover:text-[#EA4335] flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
@@ -151,10 +204,15 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
             <div className="mt-auto pt-2 border-t border-gray-100 flex items-center justify-between">
               <div>
-                <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#D97706] transition-colors block">
-                  Heritage
-                </span>
-                <span className="text-xs text-gray-500 font-normal block">
+                <div className="flex items-center gap-2">
+                  <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#D97706] transition-colors">
+                    Heritage
+                  </span>
+                  <span className="font-urdu text-sm text-gray-400 font-normal">
+                    اندر ښار
+                  </span>
+                </div>
+                <span className="text-xs text-gray-500 font-normal block font-sans">
                   1884 Pinjrakari havelis
                 </span>
               </div>
@@ -187,10 +245,15 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
             <div className="mt-auto pt-2 border-t border-gray-100 flex items-center justify-between">
               <div>
-                <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#0F9D58] transition-colors block">
-                  Outdoors
-                </span>
-                <span className="text-xs text-gray-500 font-normal block">
+                <div className="flex items-center gap-2">
+                  <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#0F9D58] transition-colors">
+                    Outdoors
+                  </span>
+                  <span className="font-urdu text-sm text-gray-400 font-normal">
+                    خیبر لید
+                  </span>
+                </div>
+                <span className="text-xs text-gray-500 font-normal block font-sans">
                   Gardens & hill panoramas
                 </span>
               </div>
@@ -223,10 +286,15 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
             <div className="mt-auto pt-2 border-t border-gray-100 flex items-center justify-between">
               <div>
-                <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#1A73E8] transition-colors block">
-                  Family
-                </span>
-                <span className="text-xs text-gray-500 font-normal block">
+                <div className="flex items-center gap-2">
+                  <span className="font-sans font-bold text-lg sm:text-xl text-gray-950 group-hover:text-[#1A73E8] transition-colors">
+                    Family
+                  </span>
+                  <span className="font-urdu text-sm text-gray-400 font-normal">
+                    چای خانه
+                  </span>
+                </div>
+                <span className="text-xs text-gray-500 font-normal block font-sans">
                   Teahouses & shaded parks
                 </span>
               </div>
@@ -306,8 +374,9 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   </span>
                   <span className="text-xs text-gray-400 font-medium">1884 AD</span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-gray-950 group-hover:text-[#1A73E8] transition-colors">
-                  Sethi House
+                <h3 className="font-sans text-xl font-bold tracking-tight text-gray-950 group-hover:text-[#1A73E8] transition-colors flex items-baseline justify-between gap-2">
+                  <span>Sethi House</span>
+                  <span className="font-urdu text-base font-normal text-gray-400 group-hover:text-gray-600 transition-colors">سیٹھی ہاؤس</span>
                 </h3>
                 <p className="text-sm text-gray-600 font-normal leading-relaxed line-clamp-2">
                   Merchant havelis with carved Pinjrakari deodar woodwork and Central Asian stained glass.
@@ -362,8 +431,9 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   </span>
                   <span className="text-xs text-gray-400 font-medium">1913 AD</span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-gray-950 group-hover:text-[#1A73E8] transition-colors">
-                  Islamia College
+                <h3 className="font-sans text-xl font-bold tracking-tight text-gray-950 group-hover:text-[#1A73E8] transition-colors flex items-baseline justify-between gap-2">
+                  <span>Islamia College</span>
+                  <span className="font-urdu text-base font-normal text-gray-400 group-hover:text-gray-600 transition-colors">اسلامیہ کالج</span>
                 </h3>
                 <p className="text-sm text-gray-600 font-normal leading-relaxed line-clamp-2">
                   Iconic Victorian-Mughal red brick arches, domed clock tower, and wide historic manicured lawns.
@@ -418,8 +488,9 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   </span>
                   <span className="text-xs text-gray-400 font-medium">Silk Road Guild</span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-gray-950 group-hover:text-[#1A73E8] transition-colors">
-                  Qissa Khwani Bazaar
+                <h3 className="font-sans text-xl font-bold tracking-tight text-gray-950 group-hover:text-[#1A73E8] transition-colors flex items-baseline justify-between gap-2">
+                  <span>Qissa Khwani Bazaar</span>
+                  <span className="font-urdu text-base font-normal text-gray-400 group-hover:text-gray-600 transition-colors">قصہ خوانی بازار</span>
                 </h3>
                 <p className="text-sm text-gray-600 font-normal leading-relaxed line-clamp-2">
                   The Bazaar of Storytellers, alive with steaming cardamom green qahwa and copper samovars.
