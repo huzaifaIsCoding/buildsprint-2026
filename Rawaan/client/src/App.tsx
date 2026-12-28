@@ -6,7 +6,7 @@ import { Explore } from './pages/Explore';
 import { Plan } from './pages/Plan';
 import { Results } from './pages/Results';
 import { Journey } from './pages/Journey';
-import { PlanResponse, PlanRequest, Itinerary, ExperienceCategory } from './types';
+import { PlanResponse, PlanRequest, Itinerary, ExperienceCategory, Experience } from './types';
 
 const getInitialTab = (): 'home' | 'explore' | 'plan' | 'results' | 'journey' => {
   const clean = window.location.pathname.replace(/^\//, '').toLowerCase() || window.location.hash.replace(/^#/, '').toLowerCase();
@@ -20,12 +20,74 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'explore' | 'plan' | 'results' | 'journey'>(getInitialTab);
   const [serverStatus, setServerStatus] = useState<string>('Connecting to Rawaan backend...');
 
-  // Shared application state
-  const [planResponse, setPlanResponse] = useState<PlanResponse | null>(null);
-  const [planRequest, setPlanRequest] = useState<PlanRequest | null>(null);
-  const [selectedItinerary, setSelectedItinerary] = useState<Itinerary | null>(null);
+  // Shared application state with localStorage persistence
+  const [planResponse, setPlanResponse] = useState<PlanResponse | null>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_plan_response');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [planRequest, setPlanRequest] = useState<PlanRequest | null>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_plan_request');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [selectedItinerary, setSelectedItinerary] = useState<Itinerary | null>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_selected_itinerary');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [pinnedExperience, setPinnedExperience] = useState<Experience | null>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_pinned_experience');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [preselectedCategory, setPreselectedCategory] = useState<ExperienceCategory | undefined>(undefined);
   const [exploreQuery, setExploreQuery] = useState<string | undefined>(undefined);
+
+  // Sync shared state to localStorage
+  useEffect(() => {
+    if (planResponse) {
+      localStorage.setItem('rawaan_plan_response', JSON.stringify(planResponse));
+    } else {
+      localStorage.removeItem('rawaan_plan_response');
+    }
+  }, [planResponse]);
+
+  useEffect(() => {
+    if (planRequest) {
+      localStorage.setItem('rawaan_plan_request', JSON.stringify(planRequest));
+    } else {
+      localStorage.removeItem('rawaan_plan_request');
+    }
+  }, [planRequest]);
+
+  useEffect(() => {
+    if (selectedItinerary) {
+      localStorage.setItem('rawaan_selected_itinerary', JSON.stringify(selectedItinerary));
+    } else {
+      localStorage.removeItem('rawaan_selected_itinerary');
+    }
+  }, [selectedItinerary]);
+
+  useEffect(() => {
+    if (pinnedExperience) {
+      localStorage.setItem('rawaan_pinned_experience', JSON.stringify(pinnedExperience));
+    } else {
+      localStorage.removeItem('rawaan_pinned_experience');
+    }
+  }, [pinnedExperience]);
 
   // Check health and connectivity
   useEffect(() => {
@@ -51,11 +113,8 @@ export default function App() {
     category?: ExperienceCategory,
     query?: string
   ) => {
-    // If explicit category is provided, set it; otherwise clear stale category selection
-    if (category) {
+    if (category !== undefined) {
       setPreselectedCategory(category);
-    } else {
-      setPreselectedCategory(undefined);
     }
     if (query !== undefined) {
       setExploreQuery(query);
@@ -92,8 +151,9 @@ export default function App() {
             initialCategory={preselectedCategory}
             onNavigateToPlan={() => handleSelectTab('plan')}
             onSelectExperienceForPlan={(exp) => {
+              setPinnedExperience(exp);
               setPreselectedCategory(exp.category);
-              handleSelectTab('plan');
+              handleSelectTab('plan', exp.category);
             }}
           />
         )}
@@ -101,6 +161,8 @@ export default function App() {
         {activeTab === 'plan' && (
           <Plan
             preselectedCategory={preselectedCategory}
+            pinnedExperience={pinnedExperience}
+            onClearPinnedExperience={() => setPinnedExperience(null)}
             onPlanComplete={(res, req) => {
               setPlanResponse(res);
               setPlanRequest(req);
@@ -126,6 +188,7 @@ export default function App() {
             currentItinerary={selectedItinerary || planResponse?.options?.[0]}
             groupProfile={planRequest?.groupProfile}
             onPlanNewJourney={() => handleSelectTab('plan')}
+            onItineraryUpdate={(revised) => setSelectedItinerary(revised)}
           />
         )}
       </main>

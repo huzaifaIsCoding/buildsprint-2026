@@ -33,6 +33,7 @@ interface JourneyProps {
   currentItinerary?: Itinerary | null;
   groupProfile?: GroupProfile | null;
   onPlanNewJourney: () => void;
+  onItineraryUpdate?: (revisedItinerary: Itinerary) => void;
 }
 
 // Fallback authentic itinerary for direct demonstration
@@ -196,15 +197,59 @@ const DEFAULT_PROFILE: GroupProfile = {
 export const Journey: React.FC<JourneyProps> = ({
   currentItinerary,
   groupProfile,
-  onPlanNewJourney
+  onPlanNewJourney,
+  onItineraryUpdate
 }) => {
-  // Active itinerary state
-  const [itinerary, setItinerary] = useState<Itinerary>(currentItinerary || DEFAULT_ITINERARY);
+  // Active itinerary state with localStorage persistence
+  const [itinerary, setItinerary] = useState<Itinerary>(() => {
+    if (currentItinerary) return currentItinerary;
+    try {
+      const saved = localStorage.getItem('rawaan_journey_itinerary');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return DEFAULT_ITINERARY;
+  });
   const profile = groupProfile || DEFAULT_PROFILE;
 
-  // Active progress & spending
-  const [currentStopIndex, setCurrentStopIndex] = useState<number>(1); // Currently at stop 2
-  const [actualSpentSoFar, setActualSpentSoFar] = useState<number>(1200); // PKR 1,200 already spent
+  // Active progress & spending with localStorage persistence
+  const [currentStopIndex, setCurrentStopIndex] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_journey_stop_index');
+      if (saved !== null) return JSON.parse(saved);
+    } catch {}
+    return currentItinerary ? 0 : 1;
+  });
+  const [actualSpentSoFar, setActualSpentSoFar] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_journey_spent');
+      if (saved !== null) return JSON.parse(saved);
+    } catch {}
+    return currentItinerary ? 0 : 1200;
+  });
+
+  // Sync to localStorage
+  React.useEffect(() => {
+    if (currentItinerary && currentItinerary.id !== itinerary.id) {
+      setItinerary(currentItinerary);
+      setCurrentStopIndex(0);
+      setActualSpentSoFar(0);
+      localStorage.setItem('rawaan_journey_stop_index', '0');
+      localStorage.setItem('rawaan_journey_spent', '0');
+      localStorage.setItem('rawaan_journey_itinerary', JSON.stringify(currentItinerary));
+    }
+  }, [currentItinerary]);
+
+  React.useEffect(() => {
+    localStorage.setItem('rawaan_journey_itinerary', JSON.stringify(itinerary));
+  }, [itinerary]);
+
+  React.useEffect(() => {
+    localStorage.setItem('rawaan_journey_stop_index', JSON.stringify(currentStopIndex));
+  }, [currentStopIndex]);
+
+  React.useEffect(() => {
+    localStorage.setItem('rawaan_journey_spent', JSON.stringify(actualSpentSoFar));
+  }, [actualSpentSoFar]);
 
   // Disruption Simulation Controls
   const [disruptionType, setDisruptionType] = useState<DisruptionType>('rain');
@@ -291,6 +336,10 @@ export const Journey: React.FC<JourneyProps> = ({
   const handleAcceptProposal = () => {
     if (proposal && proposal.revisedItinerary) {
       setItinerary(proposal.revisedItinerary);
+      localStorage.setItem('rawaan_journey_itinerary', JSON.stringify(proposal.revisedItinerary));
+      if (onItineraryUpdate) {
+        onItineraryUpdate(proposal.revisedItinerary);
+      }
       setProposal(null);
     }
   };
@@ -319,13 +368,30 @@ export const Journey: React.FC<JourneyProps> = ({
             </p>
           </div>
 
-          <button
-            onClick={onPlanNewJourney}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-50 hover:text-[#1A73E8] transition-all cursor-pointer self-start md:self-auto shadow-2xs bg-white"
-          >
-            <span>Plan Another Journey</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
+            <button
+              onClick={() => {
+                localStorage.removeItem('rawaan_journey_itinerary');
+                localStorage.removeItem('rawaan_journey_stop_index');
+                localStorage.removeItem('rawaan_journey_spent');
+                setItinerary(currentItinerary || DEFAULT_ITINERARY);
+                setCurrentStopIndex(0);
+                setActualSpentSoFar(0);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-all cursor-pointer shadow-2xs bg-white"
+              title="Reset progress and spend tracking to beginning"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-gray-500" />
+              <span>Reset Tracker</span>
+            </button>
+            <button
+              onClick={onPlanNewJourney}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-50 hover:text-[#1A73E8] transition-all cursor-pointer shadow-2xs bg-white"
+            >
+              <span>Plan Another Journey</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Live Financial & Progress Status Bar */}

@@ -11,14 +11,17 @@ import {
   AlertTriangle,
   ArrowRight,
   ShieldCheck,
-  Compass
+  Compass,
+  Pin
 } from 'lucide-react';
-import { GroupProfile, PlanRequest, PlanResponse, ExperienceCategory } from '../types';
+import { GroupProfile, PlanRequest, PlanResponse, ExperienceCategory, Experience } from '../types';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 
 interface PlanProps {
   onPlanComplete: (response: PlanResponse, request: PlanRequest) => void;
   preselectedCategory?: ExperienceCategory;
+  pinnedExperience?: Experience | null;
+  onClearPinnedExperience?: () => void;
 }
 
 const INTERESTS: { id: ExperienceCategory; label: string; urdu: string; icon: string; desc: string }[] = [
@@ -86,7 +89,12 @@ const PRESETS = [
 
 const QUICK_BUDGETS = [5000, 7500, 10000, 15000, 22000];
 
-export const Plan: React.FC<PlanProps> = ({ onPlanComplete, preselectedCategory }) => {
+export const Plan: React.FC<PlanProps> = ({
+  onPlanComplete,
+  preselectedCategory,
+  pinnedExperience,
+  onClearPinnedExperience
+}) => {
   // Group Composition
   const [adults, setAdults] = useState<number>(2);
   const [children, setChildren] = useState<number>(1);
@@ -229,7 +237,8 @@ export const Plan: React.FC<PlanProps> = ({ onPlanComplete, preselectedCategory 
         plannedVisitDate: visitDate
       },
       preferredTheme,
-      allowBrt
+      allowBrt,
+      mustIncludeExperienceId: pinnedExperience?.id
     };
 
     try {
@@ -274,6 +283,41 @@ export const Plan: React.FC<PlanProps> = ({ onPlanComplete, preselectedCategory 
           Configure your travelers, interests, and budget ceiling. Rawaan checks curated opening hours, Friday prayer breaks, Zu BRT transit connections, and promotional discounts.
         </p>
       </div>
+
+      {/* Pinned Anchor Landmark Banner (from Explore Add to My Day) */}
+      {pinnedExperience && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#FEF7E0] border border-[#FBBC04]/60 text-[#202124] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs animate-fadeIn">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#FBBC04] text-stone-900 flex items-center justify-center shrink-0 shadow-xs">
+              <Pin className="w-5 h-5" />
+            </div>
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-md">
+                  Selected Anchor Destination
+                </span>
+                <span className="text-xs text-amber-800 font-medium">{pinnedExperience.location.area}</span>
+              </div>
+              <h3 className="text-base sm:text-lg font-bold text-gray-950 flex items-baseline gap-2">
+                <span>{pinnedExperience.name}</span>
+                <span className="font-urdu text-sm font-semibold text-amber-800">{pinnedExperience.urduName}</span>
+              </h3>
+              <p className="text-xs text-gray-700">
+                This destination will be prioritized and guaranteed in your curated itinerary sequence.
+              </p>
+            </div>
+          </div>
+          {onClearPinnedExperience && (
+            <button
+              type="button"
+              onClick={onClearPinnedExperience}
+              className="px-3.5 py-1.5 rounded-xl border border-amber-400/80 bg-white hover:bg-amber-100/80 text-amber-950 text-xs font-bold transition-colors cursor-pointer shrink-0 shadow-2xs"
+            >
+              Clear Anchor Spot
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Preset Fast-Starts */}
       <div className="space-y-3">
@@ -727,7 +771,7 @@ export const Plan: React.FC<PlanProps> = ({ onPlanComplete, preselectedCategory 
               ) : (
                 <>
                   <Sparkles className="w-5 h-5 text-[#FBBC04]" />
-                  <span>Generate Dual Verified Itineraries</span>
+                  <span>Generate Curated Dual Itineraries</span>
                   <ArrowRight className="w-5 h-5" />
                 </>
               )}

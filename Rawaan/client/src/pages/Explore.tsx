@@ -330,13 +330,18 @@ export const Explore: React.FC<ExploreProps> = ({
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
 
                   {/* Top Badges */}
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap max-w-[70%]">
                     <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-semibold tracking-wide border border-white/20 uppercase">
                       {exp.category}
                     </span>
                     {exp.accessibility.wheelchairAccessible && (
                       <span className="px-2 py-1 rounded-full bg-emerald-900/80 backdrop-blur-md text-emerald-200 text-[10px] font-medium border border-emerald-400/30">
                         Step-Free
+                      </span>
+                    )}
+                    {imgMeta.isRepresentative && (
+                      <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-amber-300 text-[10px] font-medium border border-amber-400/30">
+                        Representative
                       </span>
                     )}
                   </div>
@@ -450,11 +455,16 @@ export const Explore: React.FC<ExploreProps> = ({
                 </button>
 
                 {/* Photo Attribution Pill */}
-                <div className="absolute top-4 left-4 z-10">
+                <div className="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white/90 text-[10px] border border-white/20">
                     <Camera className="w-3 h-3 text-amber-300" />
-                    <span>Photo: {modalImg.author} • {modalImg.license}</span>
+                    <span>{modalImg.landmark} • {modalImg.author} ({modalImg.license})</span>
                   </span>
+                  {modalImg.isRepresentative && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-400/90 text-stone-950 text-[10px] font-bold shadow-xs">
+                      Representative Setting
+                    </span>
+                  )}
                 </div>
 
                 {/* Modal Title & Urdu */}

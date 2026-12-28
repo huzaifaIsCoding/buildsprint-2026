@@ -440,6 +440,45 @@ Following the finalization of the homepage, the remaining four screens (Explore,
 - **Production Build:** `npm run build` compiled both client and server workspaces with 0 errors.
 - **Git Hygiene:** Clean workspace on branch `main` at root `D:\Projects\BuildSprint-2026`.
 
+---
+
+## Stage 4: Functional Completion & Live AI Integration Checkpoint
+
+### 1. Advisor Critique & Stage 4 Imperatives
+In Stage 4, Rawaan transitioned from UI/UX restructuring to full functional completion and robust AI integration alignment:
+1. **Photographic Provenance & Honesty:**
+   - Replaced old AI-generated homepage hero photograph (`/assets/peshawar-hero.png`) with verified authentic documentary photography (`/assets/images/qissa-khwani-street.jpg`, franek2, CC BY-SA 3.0).
+   - Flagged experiences lacking direct documentary photography (e.g. Deans Trade Center, Meena Bazaar, Dabgari pottery, Charsadda sweetshops) as `isRepresentative: true` and rendered explicit amber "Representative Setting" badges. Direct physical landmarks remain marked `isRepresentative: false` with authentic author/license attribution pills.
+   - Cataloged all 19 image assets with Wikimedia Commons/Unsplash URLs and licenses in `docs/ASSETS_CREDITS.md`.
+2. **Add to My Day State & Itinerary Grounding:**
+   - Fixed bug where `handleSelectTab` wiped category and preselected experience state.
+   - Implemented `pinnedExperience` and propagated `mustIncludeExperienceId` to the planning engine (`POST /api/plan`).
+   - The engine guarantees that the pinned landmark is anchored in Option A, with the title explicitly acknowledging the anchor landmark (e.g., *"Peshawar Heritage & Living Traditions Trail (Anchored at Sethi House Complex)"*).
+3. **Client-Side State Persistence Across Page Refreshes:**
+   - Active journey state (`rawaan_journey_itinerary`, `rawaan_journey_stop_index`, `rawaan_journey_spent`) and planning state (`rawaan_plan_response`, `rawaan_plan_request`, `rawaan_selected_itinerary`, `rawaan_pinned_experience`) persist in `localStorage`.
+   - Added bidirectional synchronization callback (`onItineraryUpdate`) so accepting an adaptive replan keeps both `App.tsx` and `Journey.tsx` synchronized.
+   - Added clean "Reset Tracker" action alongside "Plan Another Journey".
+4. **Removal of Misleading Guarantees:**
+   - Removed absolute claims ("100% verified", "never arrive at closed gates", "100% dry", "Verified Savings") across all client pages and backend strings.
+   - Replaced with honest modeling terminology: "modeled operating hours", "sheltered indoor alternative", "Estimated Savings (Simulated Offers)", and "Curated Stops".
+5. **Live Gemini Integration & Truthful Fallback:**
+   - Verified Google Cloud project (`gdp-event-reirus`), ADC authentication, and publisher models (`gemini-2.5-flash`, `gemini-3.5-flash`).
+   - Configured dual-mode GenAI client supporting both `GEMINI_API_KEY` and Google Cloud Vertex AI ADC (`GOOGLE_GENAI_USE_VERTEXAI=true`).
+   - Preserved strict try/catch with truthful attribution (`liveIntegration: false`, `engine: 'deterministic-fallback'`) when network anti-bot checks block automated queries, strictly obeying safety guidelines without crashing.
+
+### 2. Verification Suite Results (Stage 4 Milestone)
+- **Automated Verification (`npm test`):** **49 / 49 tests passed (100%)**, with new pinned landmark grounding assertions verifying guaranteed inclusion and title reflection.
+- **Production Build (`npm run build`):** Clean compile for both `client` (Vite) and `server` (TypeScript) with zero errors.
+- **Playwright End-to-End Verification:**
+  - Tested realistic flow on desktop (1440x900) and mobile (390x844):
+    - *Explore:* Selected Sethi House Complex → clicked "Curate Itinerary Around This Spot".
+    - *Plan:* Verified pinned landmark banner; submitted plan request.
+    - *Results:* Verified Option 01 was anchored at Sethi House Complex with accurate pros, notes, and simulated parameters disclaimer; clicked "Start This Journey".
+    - *Journey:* Verified Stop 1 at PKR 0 spend → clicked "Mark Done" → verified Stop 1 marked completed, actual spend updated to PKR 442, remaining cushion updated to PKR 7,558, and progress advanced to Stop 2.
+    - *Disruption & Replanning:* Selected "Heavy Monsoon Rain" → clicked "Trigger Adaptive Replanning" → verified proposal preserved completed stop (PKR 442 spent), substituted outdoor Shahi Bagh with weather-proof indoor Deans Trade Center, calculated cost impact (-PKR 41), and required traveler approval. Clicked "Accept Revised Itinerary".
+    - *State Persistence:* Rechecked page reloads across views; verified state remains intact.
+
+
 
 
 

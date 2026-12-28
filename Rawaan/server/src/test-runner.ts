@@ -378,6 +378,33 @@ async function runStage2Verification() {
     `Tool discovery directly grounds selection: Filtered ${toolExec.result.count} indoor elderly-friendly craft spots`
   );
 
+  // --- 9. Pinned Landmark ("Add to My Day") Verification ---
+  console.log('\n--- 9. Pinned Landmark ("Add to My Day") Verification ---');
+  const heritageProfile: GroupProfile = {
+    adults: 2,
+    children: 0,
+    seniors: 0,
+    mobilityConstraint: false,
+    interests: ['heritage', 'craft'],
+    budgetLimitPKR: 10000,
+    startTime: '09:30',
+    endTime: '17:30',
+    dayOfWeek: 'Sunday',
+    plannedVisitDate: '2026-12-29'
+  };
+  const anchoredPlan = await planItineraries({
+    groupProfile: heritageProfile,
+    mustIncludeExperienceId: 'exp_sethi_house'
+  });
+  assert(anchoredPlan.success, 'Pinned landmark plan returned success: true');
+  const anchoredOption = anchoredPlan.options[0];
+  const hasAnchoredStop = anchoredOption.stops.some((s) => s.experienceId === 'exp_sethi_house');
+  assert(hasAnchoredStop, 'Option A guaranteed inclusion of pinned landmark (Sethi House Complex)');
+  assert(
+    anchoredOption.title.includes('Sethi House'),
+    `Option A title reflects pinned anchor landmark ("${anchoredOption.title}")`
+  );
+
   console.log('\n================================================================');
   console.log(`VERIFICATION SUMMARY: ${passedTests}/${totalTests} TESTS PASSED (${Math.round((passedTests / totalTests) * 100)}%)`);
   console.log('================================================================\n');

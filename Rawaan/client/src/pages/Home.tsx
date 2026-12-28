@@ -459,8 +459,8 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
             {/* Image with Provenance Badges */}
             <div className="overflow-hidden bg-gray-100 aspect-[16/10] relative">
               <img
-                src="/assets/peshawar-hero.png"
-                alt="Morning green tea and carved wooden balconies in historic Qissa Khwani Bazaar"
+                src="/assets/images/qissa-khwani-street.jpg"
+                alt="Historic Qissa Khwani Bazaar street corridor with heritage shops and storytelling tradition"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
               />
@@ -537,7 +537,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
               Unexpected afternoon rain or lingering over a second pot of green qahwa? Rawaan preserves your completed morning stops and recalibrates the rest of your day toward sheltered havelis and covered bazaars.
             </p>
 
-            {/* Key Day Guarantees */}
+            {/* Key Day Planning Principles */}
             <ul className="space-y-2.5 pt-1 text-sm text-gray-700 font-medium">
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-[#0F9D58] shrink-0" />
@@ -545,11 +545,11 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-[#FBBC04] shrink-0" />
-                <span>Checks venue timings so you never arrive at closed gates</span>
+                <span>Checks typical operating hours to help avoid closed gates</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-[#1A73E8] shrink-0" />
-                <span>Calculates realistic travel times along the Zu BRT transit route</span>
+                <span>Estimates travel times and connections along the Zu BRT transit route</span>
               </li>
             </ul>
 
@@ -663,7 +663,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                           </span>
                         </div>
                         <p className="text-sm text-gray-600 font-normal">
-                          Recalibrated to sheltered Victoria Hall & Gandhara Buddhist gallery. 100% dry.
+                          Recalibrated to sheltered Victoria Hall & Gandhara Buddhist gallery. Sheltered indoor alternative.
                         </p>
                       </div>
                     </>

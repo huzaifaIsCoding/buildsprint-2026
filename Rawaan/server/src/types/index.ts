@@ -163,6 +163,7 @@ export interface PlanRequest {
   groupProfile: GroupProfile;
   preferredTheme?: 'heritage' | 'food' | 'balanced';
   allowBrt?: boolean;
+  mustIncludeExperienceId?: string;
 }
 
 export interface PlanResponse {

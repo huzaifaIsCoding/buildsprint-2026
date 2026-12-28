@@ -263,29 +263,45 @@ export function assembleAndValidateItinerary(
 export function curatePersonalizedSequence(
   groupProfile: GroupProfile,
   themeAngle: 'primary' | 'alternative',
-  excludeIds: string[] = []
+  excludeIds: string[] = [],
+  mustIncludeId?: string
 ): { ids: string[]; theme: Itinerary['theme']; title: string; summary: string } {
   const interests = groupProfile.interests || [];
 
   // Filter accessible & open venues
   const eligible = PESHAWAR_EXPERIENCES.filter((exp) => {
-    if (excludeIds.includes(exp.id)) return false;
+    if (excludeIds.includes(exp.id) && exp.id !== mustIncludeId) return false;
 
     // Closed day
     if (exp.timing.closedDays.includes(groupProfile.dayOfWeek)) return false;
 
     // Mobility constraint
     if (groupProfile.mobilityConstraint) {
-      if (!exp.accessibility.elderlyFriendly && !exp.accessibility.wheelchairAccessible) {
+      if (!exp.accessibility.elderlyFriendly && !exp.accessibility.wheelchairAccessible && exp.id !== mustIncludeId) {
         return false;
       }
-      if (exp.accessibility.physicalExertionLevel !== 'low') {
+      if (exp.accessibility.physicalExertionLevel !== 'low' && exp.id !== mustIncludeId) {
         return false;
       }
     }
 
     return true;
   });
+
+  const injectPinned = (ids: string[]): string[] => {
+    if (!mustIncludeId) return ids;
+    if (ids.includes(mustIncludeId)) return ids;
+    const pinnedExp = PESHAWAR_EXPERIENCES.find((e) => e.id === mustIncludeId);
+    if (!pinnedExp) return ids;
+    const result = [...ids];
+    // Insert pinned experience at position 1 (second stop) for smooth morning flow
+    if (result.length >= 5) {
+      result[1] = mustIncludeId;
+    } else {
+      result.splice(1, 0, mustIncludeId);
+    }
+    return result;
+  };
 
   // Determine dominant theme from interests
   const hasInterest = (cat: ExperienceCategory) => interests.includes(cat);
@@ -301,8 +317,10 @@ export function curatePersonalizedSequence(
         'exp_shahi_bagh'
       ].filter((id) => eligible.some((e) => e.id === id));
 
+      const finalIds = injectPinned(heritageSequence.length >= 4 ? heritageSequence : selectFallbackSequence(eligible, ['heritage'], mustIncludeId));
+
       return {
-        ids: heritageSequence.length >= 4 ? heritageSequence : selectFallbackSequence(eligible, ['heritage']),
+        ids: finalIds,
         theme: 'cultural_heritage',
         title: 'Peshawar Heritage & Living Traditions Trail',
         summary: 'An enriching journey through Gandhara masterpieces, ancient Silk Road caravanserais, storyteller tea alleys, and authentic Shinwari dining with senior-friendly access.'
@@ -319,8 +337,10 @@ export function curatePersonalizedSequence(
         'exp_jans_deli'
       ].filter((id) => eligible.some((e) => e.id === id));
 
+      const finalIds = injectPinned(foodSequence.length >= 4 ? foodSequence : selectFallbackSequence(eligible, ['food', 'social'], mustIncludeId));
+
       return {
-        ids: foodSequence.length >= 4 ? foodSequence : selectFallbackSequence(eligible, ['food', 'social']),
+        ids: finalIds,
         theme: 'culinary_and_social',
         title: 'Peshawar Dastarkhwan & Bazaar Gastronomy Trail',
         summary: 'A flavor-packed culinary exploration traversing Rajjar heritage mithai, Khyber spice quarter, Namak Mandi salted karahi, storyteller cardamom tea, and vintage Cantt cafe desserts.'
@@ -337,8 +357,10 @@ export function curatePersonalizedSequence(
         'exp_army_stadium_promenade'
       ].filter((id) => eligible.some((e) => e.id === id));
 
+      const finalIds = injectPinned(natureSequence.length >= 4 ? natureSequence : selectFallbackSequence(eligible, ['nature', 'recreation'], mustIncludeId));
+
       return {
-        ids: natureSequence.length >= 4 ? natureSequence : selectFallbackSequence(eligible, ['nature', 'recreation']),
+        ids: finalIds,
         theme: 'compact_explorer',
         title: 'Peshawar Green Oasis & Leisure Promenade',
         summary: 'A refreshing itinerary connecting lush Cantonment gardens, historic Wazir Bagh pavilion, Shahi Bagh royal lawns, and Tatara lakeside breeze.'
@@ -355,8 +377,10 @@ export function curatePersonalizedSequence(
         'exp_jans_deli'
       ].filter((id) => eligible.some((e) => e.id === id));
 
+      const finalIds = injectPinned(craftSequence.length >= 4 ? craftSequence : selectFallbackSequence(eligible, ['craft', 'social'], mustIncludeId));
+
       return {
-        ids: craftSequence.length >= 4 ? craftSequence : selectFallbackSequence(eligible, ['craft', 'social']),
+        ids: finalIds,
         theme: 'family_comfort',
         title: 'Khyber Master Crafts & Living Artisans Trail',
         summary: 'Hands-on heritage encounter with blue-glazed terracotta pottery, copper repoussé bazaars, brass inlay, and historic caravanserai tea.'
@@ -372,8 +396,10 @@ export function curatePersonalizedSequence(
       'exp_shahi_bagh'
     ].filter((id) => eligible.some((e) => e.id === id));
 
+    const finalIds = injectPinned(defaultSequence.length >= 4 ? defaultSequence : selectFallbackSequence(eligible, ['heritage'], mustIncludeId));
+
     return {
-      ids: defaultSequence.length >= 4 ? defaultSequence : selectFallbackSequence(eligible, ['heritage']),
+      ids: finalIds,
       theme: 'cultural_heritage',
       title: 'Peshawar Heritage & Living Traditions Trail',
       summary: 'An enriching journey through Gandhara masterpieces, ancient Silk Road caravanserais, storyteller tea alleys, and authentic Shinwari dining with senior-friendly access.'
@@ -388,8 +414,10 @@ export function curatePersonalizedSequence(
       'exp_tatara_park'
     ].filter((id) => eligible.some((e) => e.id === id));
 
+    const finalIds = injectPinned(altSequence.length >= 4 ? altSequence : selectFallbackSequence(eligible, ['craft', 'nature', 'social'], mustIncludeId));
+
     return {
-      ids: altSequence.length >= 4 ? altSequence : selectFallbackSequence(eligible, ['craft', 'nature', 'social']),
+      ids: finalIds,
       theme: 'family_comfort',
       title: 'Peshawar Cantonment, Crafts & Green Oasis Promenade',
       summary: 'A tranquil, spacious itinerary highlighting colonial green promenades, climate-controlled artisan bazaars, retro British-era high tea, hands-on pottery, and a sunset lake walk.'
@@ -397,8 +425,12 @@ export function curatePersonalizedSequence(
   }
 }
 
-function selectFallbackSequence(eligible: Experience[], preferredCategories: ExperienceCategory[]): string[] {
+function selectFallbackSequence(eligible: Experience[], preferredCategories: ExperienceCategory[], mustIncludeId?: string): string[] {
   const sorted = [...eligible].sort((a, b) => {
+    if (mustIncludeId) {
+      if (a.id === mustIncludeId) return -1;
+      if (b.id === mustIncludeId) return 1;
+    }
     const aMatch = preferredCategories.includes(a.category) ? 2 : 0;
     const bMatch = preferredCategories.includes(b.category) ? 2 : 0;
     return bMatch - aMatch;
@@ -436,7 +468,8 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       const geminiResult = await executeLiveGeminiFunctionCalling(
         client,
         status.model,
-        request.groupProfile
+        request.groupProfile,
+        request.mustIncludeExperienceId
       );
 
       toolActivitySummary.push(...geminiResult.toolSummaries);
@@ -500,10 +533,11 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
 
   // If Gemini proposal was not available or could not be validated, use personalized deterministic curation
   if (!optionA) {
-    const seqA = curatePersonalizedSequence(request.groupProfile, 'primary');
+    const seqA = curatePersonalizedSequence(request.groupProfile, 'primary', [], request.mustIncludeExperienceId);
+    const pinnedName = request.mustIncludeExperienceId ? PESHAWAR_EXPERIENCES.find(e => e.id === request.mustIncludeExperienceId)?.name : undefined;
     optionA = assembleAndValidateItinerary(
       'itn_personalized_a',
-      seqA.title,
+      pinnedName ? `${seqA.title} (Anchored at ${pinnedName})` : seqA.title,
       seqA.theme,
       seqA.summary,
       'Relaxed pacing with shaded courtyard breaks and priority seating for elders.',
@@ -512,8 +546,8 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       allowBrt,
       {
         pros: [
-          'Directly reflects selected user interests and group constraints.',
-          '100% verified for step-free mobility and seating availability.',
+          pinnedName ? `Guarantees inclusion of your selected anchor spot: "${pinnedName}".` : 'Directly reflects selected user interests and group constraints.',
+          '100% modeled for step-free mobility and seating availability.',
           'Accurately calculates transit with Zu Peshawar BRT and ride-hailing.',
           'Authentic dining included within strict budget ceiling.'
         ],
@@ -523,13 +557,13 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
         ],
         bestFor: 'Travelers seeking an authentic itinerary matching their specific interests.'
       },
-      'Curated using deterministic scoring reflecting user preferences and accessibility.',
+      pinnedName ? `Curated with priority inclusion of anchor landmark "${pinnedName}".` : 'Curated using deterministic scoring reflecting user preferences and accessibility.',
       toolActivitySummary
     );
   }
 
   if (!optionB) {
-    const seqB = curatePersonalizedSequence(request.groupProfile, 'alternative', optionA?.stops.map((s) => s.experienceId) || []);
+    const seqB = curatePersonalizedSequence(request.groupProfile, 'alternative', optionA?.stops.map((s) => s.experienceId) || [], request.mustIncludeExperienceId);
     optionB = assembleAndValidateItinerary(
       'itn_personalized_b',
       seqB.title,

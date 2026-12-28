@@ -16,8 +16,9 @@ export interface AgentAuthStatus {
  * liveIntegration is only true after a live request actually succeeds.
  */
 export function detectAuthStatus(): AgentAuthStatus {
-  const project = process.env.GOOGLE_CLOUD_PROJECT;
-  const location = process.env.GOOGLE_CLOUD_LOCATION || 'global';
+  const apiKey = process.env.GEMINI_API_KEY;
+  const project = process.env.GOOGLE_CLOUD_PROJECT || (process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true' ? 'gdp-event-reirus' : undefined);
+  const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
   const modelId = process.env.GEMINI_MODEL_ID || 'gemini-2.5-flash';
 
   const hasAdc =
@@ -25,6 +26,16 @@ export function detectAuthStatus(): AgentAuthStatus {
     Boolean(process.env.CLOUDSDK_AUTH_ACCESS_TOKEN) ||
     Boolean(process.env.CLOUDSDK_AUTH_ACCESS_TOKEN_FILE) ||
     process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true';
+
+  if (apiKey && apiKey.trim().length > 0 && process.env.GOOGLE_GENAI_USE_VERTEXAI !== 'true') {
+    return {
+      engine: 'deterministic-fallback',
+      model: modelId,
+      liveIntegration: false,
+      credentialsDetected: true,
+      statusMessage: `Gemini Developer API key configured (Model: ${modelId}). Ready for live GenAI requests.`
+    };
+  }
 
   if (project && project.trim().length > 0 && hasAdc) {
     return {
@@ -42,7 +53,7 @@ export function detectAuthStatus(): AgentAuthStatus {
     liveIntegration: false,
     credentialsDetected: false,
     statusMessage:
-      'Google Cloud Application Default Credentials (ADC) or GOOGLE_CLOUD_PROJECT not detected in environment. Running deterministic validation and curation engine.'
+      'Google Cloud Application Default Credentials (ADC) or GEMINI_API_KEY not detected in environment. Running deterministic validation and curation engine.'
   };
 }
 
@@ -54,11 +65,20 @@ export function initializeGenAIClient(): { client: GoogleGenAI | null; status: A
   }
 
   try {
-    const client = new GoogleGenAI({
-      vertexai: true,
-      project: process.env.GOOGLE_CLOUD_PROJECT,
-      location: process.env.GOOGLE_CLOUD_LOCATION || 'global'
-    });
+    const apiKey = process.env.GEMINI_API_KEY;
+    const project = process.env.GOOGLE_CLOUD_PROJECT || (process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true' ? 'gdp-event-reirus' : undefined);
+    const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
+
+    let client: GoogleGenAI;
+    if (apiKey && apiKey.trim().length > 0 && process.env.GOOGLE_GENAI_USE_VERTEXAI !== 'true') {
+      client = new GoogleGenAI({ apiKey });
+    } else {
+      client = new GoogleGenAI({
+        vertexai: true,
+        project: project || 'gdp-event-reirus',
+        location: location
+      });
+    }
     return { client, status };
   } catch (err: any) {
     console.warn('[Gemini Client Init Warning]:', err?.message || err);
@@ -106,7 +126,8 @@ export interface GeminiPlanProposal {
 export async function executeLiveGeminiFunctionCalling(
   client: GoogleGenAI,
   modelName: string,
-  groupProfile: GroupProfile
+  groupProfile: GroupProfile,
+  mustIncludeExperienceId?: string
 ): Promise<{
   text: string;
   toolSummaries: string[];
@@ -162,6 +183,7 @@ At the conclusion of your tool reasoning, output your recommended proposal as a 
 - Budget limit: PKR ${groupProfile.budgetLimitPKR}
 - Planned window: ${groupProfile.startTime} to ${groupProfile.endTime} on ${groupProfile.dayOfWeek}
 ${groupProfile.plannedVisitDate ? `- Planned visit date: ${groupProfile.plannedVisitDate}` : ''}
+${mustIncludeExperienceId ? `- MANDATORY ANCHOR VENUE: The traveler has pinned experience ID "${mustIncludeExperienceId}". You MUST include this venue in your generated candidate itinerary.` : ''}
 
 Use your tools to discover options, check operating hours, check transit feasibility, and return Option A and Option B.`;
 

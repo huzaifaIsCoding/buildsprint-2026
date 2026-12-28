@@ -73,6 +73,7 @@ export interface PlanRequest {
   };
   preferredTheme?: 'heritage' | 'food' | 'balanced';
   allowBrt?: boolean;
+  mustIncludeExperienceId?: string; // Anchors itinerary around a specific landmark chosen from Explore ("Add to My Day")
 }
 ```
 
@@ -229,4 +230,20 @@ In accordance with the approved visual reference (`rawaan-artwork/references/hom
   4. **Places Worth Discovering:** 3 authentic cultural experiences (Sethi House Haveli, Islamia College, Qissa Khwani Bazaar) with verified photography, clean card subtitles, and direct links to explore.
   5. **Adaptive Planning Demonstration:** "Plans change. So do we." headline with explicit illustrative disclaimer. Interactive Sunny day vs. Rainy day toggle demonstrating itinerary adaptation with completed stops preserved and rainy-day indoor substitutions clearly marked.
   6. **Final CTA & Light Footer:** Clean CTA ("Your next day out starts here.") with cultural floral artwork anchored to the bottom right. Light footer with brandmark, navigation links, and understated Bab-e-Khyber monochrome skyline.
+
+## 10. Client-Side State Persistence & Pinned Landmark Architecture (Stage 4)
+- **Local Storage Synchronization:**
+  - Active journey tracking (`rawaan_journey_itinerary`), completed stop index (`rawaan_journey_stop_index`), and actual spending (`rawaan_journey_spent`) are persisted to browser `localStorage`.
+  - Planning state, including `rawaan_plan_response`, `rawaan_plan_request`, `rawaan_selected_itinerary`, and `rawaan_pinned_experience`, survives accidental or intentional page reloads.
+  - An explicit `onItineraryUpdate` callback keeps `App.tsx` and `Journey.tsx` synchronized when adaptive replanning accepts a revised route.
+  - A clean "Reset Tracker" action is provided in `Journey.tsx` allowing travelers to discard active progress and plan afresh.
+- **Pinned Landmark ("Add to My Day") Grounding:**
+  - Exploring travelers can click "Curate Itinerary Around This Spot" on any experience card or detail modal.
+  - The experience is set as `pinnedExperience` and passed to `Plan.tsx` as a prominent banner with name, sector, and Urdu calligraphy.
+  - The identifier is forwarded as `mustIncludeExperienceId` in `PlanRequest`.
+  - The deterministic planner engine (`curatePersonalizedSequence` and `selectFallbackSequence`) and live Gemini agent mandate its inclusion in Option A, prepending/injecting it seamlessly and updating the itinerary title to explicitly reflect the anchor landmark (e.g. *"Peshawar Heritage & Living Traditions Trail (Anchored at Sethi House Complex)"*).
+- **Representative Photo Integrity & Guardrails:**
+  - Direct physical landmark matches retain documentary photographs with author/license pills (`isRepresentative: false`).
+  - Experiences without exact documentary photos (e.g. Deans Trade Center, Meena Bazaar, Dabgari pottery, Charsadda sweetshops) are paired with culturally authentic setting photography marked `isRepresentative: true` and rendered with high-contrast amber "Representative Setting" badges, ensuring zero landmark misrepresentation.
+
 

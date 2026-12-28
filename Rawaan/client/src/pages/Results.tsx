@@ -45,7 +45,7 @@ export const Results: React.FC<ResultsProps> = ({
         <div className="space-y-2">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-950 font-sans">No Active Itinerary Plan</h2>
           <p className="text-gray-600 text-sm max-w-md mx-auto leading-relaxed">
-            Configure your group size, budget limit, and travel date in the Journey Builder to generate mathematically verified options.
+            Configure your group size, budget limit, and travel date in the Journey Builder to generate curated, modeled options.
           </p>
         </div>
         <button
@@ -72,10 +72,10 @@ export const Results: React.FC<ResultsProps> = ({
             <span>Deterministic Constraint Verification Complete</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-950 tracking-tight font-sans">
-            Compare Your Verified Itineraries
+            Compare Your Curated Itineraries
           </h1>
           <p className="text-gray-600 text-sm sm:text-base max-w-2xl leading-relaxed">
-            Two distinct routes tailored to your group and budget ceiling. Curated opening hours, Friday prayer breaks, Zu BRT connections, and promotional vouchers have been verified.
+            Two distinct routes tailored to your group and budget ceiling. Modeled with curated opening hours, prayer pauses, estimated Zu BRT connections, and simulated promotional offers.
           </p>
         </div>
 
@@ -212,7 +212,7 @@ export const Results: React.FC<ResultsProps> = ({
                   Option 0{selectedOptionIndex + 1} • {activeItinerary.theme.replace('_', ' ')}
                 </span>
                 <span className="text-xs text-gray-500 font-medium">
-                  • {activeItinerary.stops.length} Verified Stops
+                  • {activeItinerary.stops.length} Curated Stops
                 </span>
               </div>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-950 font-sans tracking-tight">
@@ -252,7 +252,7 @@ export const Results: React.FC<ResultsProps> = ({
             <div className="space-y-1">
               <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
                 <Tag className="w-3.5 h-3.5 text-[#0F9D58]" />
-                <span>Verified Savings</span>
+                <span>Estimated Savings (Simulated Offers)</span>
               </span>
               <p className="text-xl sm:text-2xl font-extrabold text-[#0F9D58] font-mono">
                 PKR {activeItinerary.totalSavingsPKR.toLocaleString()}
@@ -337,7 +337,7 @@ export const Results: React.FC<ResultsProps> = ({
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
               <h3 className="text-base sm:text-lg font-bold text-gray-950 font-sans">
-                Sequential Verified Timeline
+                Sequential Curated Timeline
               </h3>
               <span className="text-xs text-gray-500 font-medium">
                 {activeItinerary.stops.length} Stops with Zu BRT & Walking legs
