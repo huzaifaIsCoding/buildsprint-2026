@@ -1,7 +1,23 @@
 import { Router, Request, Response } from 'express';
 import { PESHAWAR_EXPERIENCES } from '../data/experiences';
+import { VERIFIED_PESHAWAR_PLACE_REGISTRY } from '../services/places';
 
 export const experiencesRouter = Router();
+
+function attachPlaceMetadata(exp: any) {
+  const meta = VERIFIED_PESHAWAR_PLACE_REGISTRY[exp.id];
+  if (meta) {
+    return {
+      ...exp,
+      googlePlaceMetadata: {
+        ...meta,
+        isLive: false,
+        sourceNote: 'Verified Google Place ID and geographical registry'
+      }
+    };
+  }
+  return exp;
+}
 
 // GET /api/experiences
 experiencesRouter.get('/', (req: Request, res: Response) => {
@@ -44,7 +60,7 @@ experiencesRouter.get('/', (req: Request, res: Response) => {
   res.json({
     count: results.length,
     totalInDataset: PESHAWAR_EXPERIENCES.length,
-    data: results
+    data: results.map(attachPlaceMetadata)
   });
 });
 
@@ -55,5 +71,5 @@ experiencesRouter.get('/:id', (req: Request, res: Response) => {
     res.status(404).json({ error: `Experience with ID '${req.params.id}' not found.` });
     return;
   }
-  res.json(exp);
+  res.json(attachPlaceMetadata(exp));
 });

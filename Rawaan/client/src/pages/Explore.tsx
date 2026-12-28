@@ -12,11 +12,15 @@ import {
   ArrowRight,
   Camera,
   RotateCcw,
-  Info
+  Info,
+  ExternalLink,
+  Star,
+  ShieldCheck
 } from 'lucide-react';
 import { Experience, ExperienceCategory, AreaCluster } from '../types';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { getExperienceImageMeta } from '../utils/experienceImages';
+import { WeatherBadge } from '../components/common/WeatherBadge';
 
 interface ExploreProps {
   onSelectExperienceForPlan?: (experience: Experience) => void;
@@ -150,6 +154,9 @@ export const Explore: React.FC<ExploreProps> = ({
         <p className="text-gray-600 text-sm sm:text-base max-w-2xl leading-relaxed">
           Explore historic merchant havelis, century-old tea houses, Gandharan antiquity, and bustling food streets. Each entry features authentic photographs, transit guidance via Zu BRT, and realistic pricing in PKR.
         </p>
+
+        {/* Real-time Weather Telemetry */}
+        <WeatherBadge mode="banner" />
       </div>
 
       {/* Search & Category Filter Bar */}
@@ -572,6 +579,59 @@ export const Explore: React.FC<ExploreProps> = ({
                           </span>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Verified Google Places Metadata */}
+                {activeModalExp.googlePlaceMetadata && (
+                  <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1A73E8]">
+                        <ShieldCheck className="w-4 h-4 text-[#1A73E8]" />
+                        <span>Google Places Verified Registry</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4EA] text-[#0F9D58] border border-[#0F9D58]/20">
+                          {activeModalExp.googlePlaceMetadata.businessStatus}
+                        </span>
+                        {activeModalExp.googlePlaceMetadata.rating && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                            <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                            <span>{activeModalExp.googlePlaceMetadata.rating}</span>
+                            {activeModalExp.googlePlaceMetadata.userRatingCount && (
+                              <span className="text-amber-700 font-normal">
+                                ({activeModalExp.googlePlaceMetadata.userRatingCount.toLocaleString()})
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 text-xs">
+                      <p className="text-gray-900 font-semibold">
+                        {activeModalExp.googlePlaceMetadata.verifiedName}
+                      </p>
+                      <p className="text-gray-600 flex items-start gap-1 leading-relaxed">
+                        <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0 mt-0.5" />
+                        <span>{activeModalExp.googlePlaceMetadata.formattedAddress}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-blue-100 text-[11px]">
+                      <span className="font-mono text-gray-500 truncate max-w-xs">
+                        ID: {activeModalExp.googlePlaceMetadata.placeId}
+                      </span>
+                      <a
+                        href={activeModalExp.googlePlaceMetadata.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-[#1A73E8] hover:bg-blue-50 font-semibold shadow-2xs transition-colors"
+                      >
+                        <span>View on Google Maps</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
                     </div>
                   </div>
                 )}

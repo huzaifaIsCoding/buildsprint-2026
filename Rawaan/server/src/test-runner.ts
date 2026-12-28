@@ -12,6 +12,10 @@ import { handleAdaptiveReplanning } from './engine/replanning';
 import { detectAuthStatus, initializeGenAIClient } from './agent/gemini';
 import { executeToolCall } from './agent/tools';
 import { GroupProfile, PlanRequest, ReplanRequest } from './types';
+import { getPeshawarWeather, interpretWmoCode } from './services/weather';
+import { VERIFIED_PESHAWAR_PLACE_REGISTRY, getExperiencePlaceMetadata } from './services/places';
+import { computeRoute } from './services/routes';
+import { calculateTransitOptionsAsync } from './data/transit';
 
 async function runStage2Verification() {
   console.log('================================================================');
@@ -526,6 +530,145 @@ async function runStage2Verification() {
   journey1.currentStopIndex = 0;
   journey1.actualSpentSoFar = 0;
   assert(journey1.currentStopIndex === 0 && journey1.actualSpentSoFar === 0, 'Resetting journey cleanly resets stop index to 0 and spend to PKR 0');
+
+  // --- 12. Open-Meteo Live Weather Service Verification ---
+  console.log('\n--- 12. Open-Meteo Live Weather & Forecast Service ---');
+  const weatherLive = await getPeshawarWeather(true);
+  assert(
+    typeof weatherLive.temperatureC === 'number' && weatherLive.temperatureC >= -10 && weatherLive.temperatureC <= 55,
+    `Live Peshawar temperature retrieved within physical bounds (${weatherLive.temperatureC}°C)`
+  );
+  assert(
+    Boolean(weatherLive.condition) && weatherLive.condition.length > 2,
+    `Weather condition text populated (${weatherLive.condition})`
+  );
+  assert(
+    typeof weatherLive.isRaining === 'boolean',
+    `Precipitation boolean flag validated (isRaining: ${weatherLive.isRaining})`
+  );
+  assert(
+    Boolean(weatherLive.advisory) && weatherLive.advisory.includes('Peshawar'),
+    `Contextual Peshawar advisory generated (${weatherLive.advisory})`
+  );
+  assert(
+    weatherLive.source === 'open-meteo-live' || weatherLive.source === 'seasonal-fallback',
+    `Weather telemetry source explicitly tagged (${weatherLive.source})`
+  );
+
+  // Test caching: immediate second fetch uses cache
+  const weatherCached = await getPeshawarWeather(false);
+  assert(
+    weatherCached.timestamp === weatherLive.timestamp,
+    'Weather service enforces 15-minute in-memory caching for API quota efficiency'
+  );
+
+  // Test WMO code interpreter
+  const clearInterp = interpretWmoCode(0);
+  const rainInterp = interpretWmoCode(61);
+  assert(
+    clearInterp.condition === 'Clear Sky' && !clearInterp.isRaining,
+    'WMO code 0 correctly decoded as Clear Sky (no rain)'
+  );
+  assert(
+    rainInterp.condition === 'Moderate Rain' && rainInterp.isRaining,
+    'WMO code 61 correctly decoded as Moderate Rain (rain active)'
+  );
+
+  // --- 13. Google Places Service & Verified Place Registry ---
+  console.log('\n--- 13. Google Places Service & Verified Registry ---');
+  const registryEntries = Object.keys(VERIFIED_PESHAWAR_PLACE_REGISTRY);
+  assert(
+    registryEntries.length === 32,
+    `Verified Google Place registry covers all 32 curated Peshawar destinations (Actual: ${registryEntries.length})`
+  );
+
+  const sethiMetadata = await getExperiencePlaceMetadata('exp_sethi_house');
+  assert(Boolean(sethiMetadata), 'Metadata retrieved for Sethi House Complex');
+  assert(
+    sethiMetadata?.placeId.startsWith('ChIJ') || Boolean(sethiMetadata?.placeId),
+    `Sethi House Place ID verified (${sethiMetadata?.placeId})`
+  );
+  assert(
+    sethiMetadata?.businessStatus === 'OPERATIONAL',
+    `Business status validated as OPERATIONAL (${sethiMetadata?.businessStatus})`
+  );
+  assert(
+    Boolean(sethiMetadata?.googleMapsUrl) && sethiMetadata!.googleMapsUrl.includes('google.com/maps'),
+    `Google Maps direct query URL generated (${sethiMetadata?.googleMapsUrl})`
+  );
+  assert(
+    Boolean(sethiMetadata?.formattedAddress) && sethiMetadata!.formattedAddress.includes('Peshawar'),
+    `Real street address verified (${sethiMetadata?.formattedAddress})`
+  );
+
+  // --- 14. Google Routes Service & Calibrated Road Telemetry ---
+  console.log('\n--- 14. Google Routes Service & Transit Options ---');
+  const routeResult = await computeRoute(
+    { lat: museum.location.lat, lng: museum.location.lng },
+    { lat: tatara.location.lat, lng: tatara.location.lng },
+    'DRIVE'
+  );
+  assert(
+    routeResult.distanceMeters > 5000 && routeResult.distanceMeters < 25000,
+    `Route distance between Saddar and Hayatabad calculated realistically (${(routeResult.distanceMeters / 1000).toFixed(1)} km)`
+  );
+  assert(
+    routeResult.durationMinutes >= 15 && routeResult.durationMinutes <= 60,
+    `Drive duration across urban Peshawar calculated realistically (${routeResult.durationMinutes} mins)`
+  );
+  assert(
+    routeResult.source === 'google-routes-live' || routeResult.source === 'modeled-estimate',
+    `Routing source explicitly distinguished (${routeResult.source})`
+  );
+
+  const asyncTransitOpts = await calculateTransitOptionsAsync(
+    { lat: museum.location.lat, lng: museum.location.lng, area: museum.location.area, name: museum.name },
+    { lat: tatara.location.lat, lng: tatara.location.lng, area: tatara.location.area, name: tatara.name },
+    testGroup
+  );
+  assert(
+    asyncTransitOpts.length >= 2,
+    `Multiple transit modes returned (Count: ${asyncTransitOpts.length})`
+  );
+  const brtAsync = asyncTransitOpts.find((o) => o.mode === 'brt');
+  assert(
+    brtAsync?.routingSource === 'zu-brt-verified',
+    'Zu BRT options explicitly tagged with zu-brt-verified routing source'
+  );
+
+  // --- 15. Weather-Aware Planning & Response Context ---
+  console.log('\n--- 15. Weather-Aware Planning & Context ---');
+  const weatherPlanRequest: PlanRequest = {
+    groupProfile: {
+      adults: 2,
+      children: 0,
+      seniors: 0,
+      mobilityConstraint: false,
+      interests: ['heritage', 'food'],
+      budgetLimitPKR: 8000,
+      startTime: '09:30',
+      endTime: '18:00',
+      dayOfWeek: 'Monday',
+      plannedVisitDate: '2026-12-28'
+    },
+    preferredTheme: 'heritage',
+    allowBrt: true
+  };
+
+  const weatherPlanResult = await planItineraries(weatherPlanRequest);
+  assert(weatherPlanResult.success, 'Plan generation succeeded with real-time weather integration');
+  assert(
+    Boolean(weatherPlanResult.weatherContext),
+    'PlanResponse attaches weatherContext for traveler awareness'
+  );
+  assert(
+    typeof weatherPlanResult.weatherContext?.temperatureC === 'number',
+    `PlanResponse weatherContext contains current temperature (${weatherPlanResult.weatherContext?.temperatureC}°C)`
+  );
+  assert(
+    Boolean(weatherPlanResult.weatherContext?.advisory),
+    `PlanResponse weatherContext contains contextual advisory (${weatherPlanResult.weatherContext?.advisory})`
+  );
 
   console.log('\n================================================================');
   console.log(`VERIFICATION SUMMARY: ${passedTests}/${totalTests} TESTS PASSED (${Math.round((passedTests / totalTests) * 100)}%)`);

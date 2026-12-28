@@ -7,6 +7,8 @@ import { planRouter } from './routes/plan';
 import { replanRouter } from './routes/replan';
 import { transitRouter } from './routes/transit';
 import { verificationRouter } from './routes/verification';
+import { weatherRouter } from './routes/weather';
+import { placesRouter } from './routes/places';
 import { PESHAWAR_EXPERIENCES } from './data/experiences';
 
 dotenv.config();
@@ -46,6 +48,8 @@ app.use('/api/experiences', experiencesRouter);
 app.use('/api/plan', planRouter);
 app.use('/api/replan', replanRouter);
 app.use('/api/transit', transitRouter);
+app.use('/api/weather', weatherRouter);
+app.use('/api/places', placesRouter);
 app.use('/api/test', verificationRouter);
 
 app.listen(port, () => {

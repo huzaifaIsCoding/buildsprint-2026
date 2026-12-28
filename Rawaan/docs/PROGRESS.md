@@ -13,6 +13,7 @@
 | **Stage 3D** | **Approved Homepage Baseline** | **Completed** | DevFest palette balancing, spacing and copy simplification, tactile category cards, verified landmark deep-linking, Bab-e-Khyber skyline footer |
 | **Stage 3E** | **Remaining Screens & Complete UI/UX Refinement** | **Completed** | Complete overhaul of Explore, Plan, Results, and Journey screens; 19 authentic location photos with attribution pills; bug fixes (family vs social, photo attribution, timing claims, category reset); Playwright visual testing at desktop & mobile; 46/46 tests passed |
 | **Stage 4** | **Functional Completion & Live AI Integration** | **Completed** | Photographic integrity & representative badges, asset credits documentation, Add to My Day fix with pinned landmark grounding, local storage persistence, removal of misleading guarantees, Gemini SDK alignment, Playwright E2E verification, 49/49 tests passed |
+| **Stage 4 (Data)** | **Real Data Integration & Functional Completion** | **Completed** | Open-Meteo live weather integration, verified Google Place IDs for all 32 venues with Maps links, Google Routes & Zu BRT transit telemetry, weather-aware planning & replanning, frontend weather badges & Google Places registry modals, 87/87 tests passed (100%), Playwright E2E verified |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -451,3 +452,46 @@
   - Automated test runner: **64 / 64 tests passed (100%)**.
   - Production build: `npm run build` compiled client and server workspaces with 0 errors.
   - Playwright E2E browser verification: Tested fresh journey start, stop completion, page reload preservation, replan acceptance, reset tracker, and re-start with same itinerary ensuring complete state isolation.
+
+---
+
+## Detailed Stage 4: Real Data Integration & Functional Completion Checklist
+- [x] **Open-Meteo Live Weather & Forecast Service (`server/src/services/weather.ts`, `server/src/routes/weather.ts`)**:
+  - Live weather forecast integration for Peshawar (`34.0151°N, 71.5249°E`) with 15-minute in-memory caching for zero-cost efficiency.
+  - Full WMO weather code interpreter (`interpretWmoCode`) mapping codes (0-82) to condition text and rain detection.
+  - Contextual Peshawar advisories based on season, temperature chill (<10°C), summer heat (>35°C), and rain.
+  - Graceful seasonal fallback when network calls fail or time out.
+  - Tested live and verified: 4.5°C, Clear Sky, `source: 'open-meteo-live'`.
+- [x] **Google Places Verified Registry & API Service (`server/src/services/places.ts`, `server/src/routes/places.ts`)**:
+  - Researched and compiled official Google Place IDs, verified names, street addresses, and Google Maps direct search URLs for all 32 curated Peshawar destinations (`VERIFIED_PESHAWAR_PLACE_REGISTRY`).
+  - Google Places API (New) client with 24-hour caching and strict field masks (`id,displayName,formattedAddress,businessStatus,rating,userRatingCount,googleMapsUri`).
+  - Safe fallback to verified local registry when Places API is disabled or unconfigured on Google Cloud.
+  - Automatic place metadata enrichment across `/api/experiences` and `/api/places/:id`.
+- [x] **Google Routes API & Peshawar Transit Telemetry (`server/src/services/routes.ts`, `server/src/data/transit.ts`)**:
+  - Server-side Google Routes API client (`https://routes.googleapis.com/directions/v2:computeRoutes`) with 1-hour caching and field mask `routes.duration,routes.distanceMeters`.
+  - Calibrated urban Peshawar road model fallback (1.3x haversine road multiplier, 22 km/h drive speed with traffic buffer, 4.2 km/h walking speed).
+  - Explicit transit telemetry tagging: `routingSource: 'zu-brt-verified' | 'google-routes-live' | 'modeled-estimate'`.
+  - Asynchronous transit calculations (`calculateTransitOptionsAsync`) powering `/api/transit/calculate`.
+- [x] **TransPeshawar / Zu BRT Verified Transit**:
+  - Modeled 10 core stations along the Chamkani-Karkhano corridor.
+  - 100% verified step-free wheelchair accessibility (elevators & ramps).
+  - Fare formula strictly aligned with TransPeshawar fare brackets (PKR 20 base + PKR 5/zone).
+- [x] **Weather-Aware Planning & Gemini Integration (`server/src/agent/gemini.ts`, `server/src/engine/planner.ts`)**:
+  - Injected real-time Peshawar weather, temperature, precipitation status, and rain advisories into Gemini prompt context for both initial planning and adaptive replanning.
+  - Dynamic sequence curation filters exposed outdoor stops during active precipitation.
+  - Attached `weatherContext` to `PlanResponse` for traveler awareness.
+- [x] **Frontend Telemetry & Real Data UI Integration**:
+  - Created reusable `WeatherBadge.tsx` supporting compact pill mode and rich banner mode.
+  - `client/src/pages/Explore.tsx`: Real-time weather banner; destination modal displays Google Places Verified Registry with `OPERATIONAL` status badge, star rating, verified street address, Place ID, and direct "View on Google Maps" external link.
+  - `client/src/pages/Plan.tsx`: Real-time Peshawar weather pill in header.
+  - `client/src/pages/Results.tsx`: Weather context banner; step-by-step transit legs display routing source badges (*Zu BRT Verified*, *Live Google Route*, or *Peshawar Road Model*).
+  - `client/src/pages/Journey.tsx`: Real-time weather badge in active tracker header; transit legs display fare and verified routing source badges.
+- [x] **Comprehensive Test Suite Expansion (`server/src/test-runner.ts`)**:
+  - Added Section 12: Open-Meteo Live Weather & Forecast Service.
+  - Added Section 13: Google Places Service & Verified Place Registry (32/32 destinations).
+  - Added Section 14: Google Routes Service & Calibrated Road Telemetry.
+  - Added Section 15: Weather-Aware Planning & Context.
+  - **87 / 87 tests passed (100%)**.
+- [x] **Production Build & Playwright Verification**:
+  - `npm run build` compiled client and server with 0 errors.
+  - Playwright visual and functional verification confirmed complete end-to-end flow: Home → Explore (with weather banner & Place modal) → Plan (with weather pill & pinned Sethi House) → Results (with dual itineraries, weather banner & Zu BRT verified routes) → Active Journey → Adaptive Replanning (rain disruption substituting outdoor stop for indoor artisan venue while maintaining budget) → Accept Proposal.

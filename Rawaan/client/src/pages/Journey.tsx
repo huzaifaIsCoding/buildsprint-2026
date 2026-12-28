@@ -29,6 +29,7 @@ import {
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { getExperienceImageMeta } from '../utils/experienceImages';
+import { WeatherBadge } from '../components/common/WeatherBadge';
 
 interface JourneyProps {
   journeySession?: JourneySession | null;
@@ -382,6 +383,7 @@ export const Journey: React.FC<JourneyProps> = ({
               <span className="text-xs font-bold uppercase tracking-wider text-[#1A73E8]">
                 Active Journey Tracker
               </span>
+              <WeatherBadge mode="pill" />
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-950 tracking-tight font-sans">
               {itinerary.title}
@@ -490,9 +492,25 @@ export const Journey: React.FC<JourneyProps> = ({
                 {/* Transit leg */}
                 {stop.transitFromPrevious && (
                   <div className="ml-5 sm:ml-7 pl-4 border-l-2 border-dashed border-[#0F9D58]/40 py-1">
-                    <div className="inline-flex items-center gap-1.5 text-xs text-[#0F9D58] font-semibold bg-[#E6F4EA] px-3 py-1 rounded-lg">
+                    <div className="inline-flex flex-wrap items-center gap-1.5 text-xs text-[#0F9D58] font-semibold bg-[#E6F4EA] px-3 py-1.5 rounded-lg">
                       <Bus className="w-3.5 h-3.5" />
                       <span>{stop.transitFromPrevious.modeName} • {stop.transitFromPrevious.durationMinutes} min transit</span>
+                      <span className="text-stone-500">• Fare: PKR {stop.transitFromPrevious.estimatedCostPKR}</span>
+                      {stop.transitFromPrevious.routingSource === 'zu-brt-verified' && (
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#0F9D58] text-white">
+                          Zu BRT Verified
+                        </span>
+                      )}
+                      {stop.transitFromPrevious.routingSource === 'google-routes-live' && (
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#1A73E8] text-white">
+                          Live Google Route
+                        </span>
+                      )}
+                      {stop.transitFromPrevious.routingSource === 'modeled-estimate' && (
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-black/10 text-stone-700">
+                          Peshawar Road Model
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}

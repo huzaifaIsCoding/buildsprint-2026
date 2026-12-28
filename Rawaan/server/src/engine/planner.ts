@@ -26,6 +26,7 @@ import {
   GeminiPlanProposal
 } from '../agent/gemini';
 import { executeToolCall } from '../agent/tools';
+import { getPeshawarWeather } from '../services/weather';
 
 /**
  * Helper to build an ItineraryStop from an Experience
@@ -266,7 +267,8 @@ export function curatePersonalizedSequence(
   groupProfile: GroupProfile,
   themeAngle: 'primary' | 'alternative',
   excludeIds: string[] = [],
-  mustIncludeId?: string
+  mustIncludeId?: string,
+  isRaining: boolean = false
 ): { ids: string[]; theme: Itinerary['theme']; title: string; summary: string } {
   const interests = groupProfile.interests || [];
 
@@ -276,6 +278,11 @@ export function curatePersonalizedSequence(
 
     // Closed day
     if (exp.timing.closedDays.includes(groupProfile.dayOfWeek)) return false;
+
+    // Weather constraint: if active rain, filter out completely open outdoor stops unless pinned
+    if (isRaining && exp.location.indoorOutdoor === 'outdoor' && exp.id !== mustIncludeId) {
+      return false;
+    }
 
     // Mobility constraint
     if (groupProfile.mobilityConstraint) {
@@ -449,6 +456,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   const toolActivitySummary: string[] = [];
   const { client, status } = initializeGenAIClient();
   const allowBrt = request.allowBrt ?? true;
+  const weather = await getPeshawarWeather();
 
   // 1. Initial Tool Discovery Log
   const discoverTool = executeToolCall(
@@ -461,6 +469,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
     request.groupProfile
   );
   toolActivitySummary.push(`[Tool] ${discoverTool.summary}`);
+  toolActivitySummary.push(`[Weather] Real-time Peshawar forecast: ${weather.temperatureC}°C, ${weather.condition} (${weather.source}). Advisory: ${weather.advisory}`);
 
   let geminiProposal: GeminiPlanProposal | undefined;
   let geminiCallSucceeded = false;
@@ -472,7 +481,8 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
         client,
         status.model,
         request.groupProfile,
-        request.mustIncludeExperienceId
+        request.mustIncludeExperienceId,
+        weather
       );
 
       toolActivitySummary.push(...geminiResult.toolSummaries);
@@ -552,7 +562,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
 
   // If Gemini proposal was not available or could not be validated, use personalized deterministic curation
   if (!optionA) {
-    const seqA = curatePersonalizedSequence(request.groupProfile, 'primary', [], request.mustIncludeExperienceId);
+    const seqA = curatePersonalizedSequence(request.groupProfile, 'primary', [], request.mustIncludeExperienceId, weather.isRaining);
     const pinnedName = request.mustIncludeExperienceId ? PESHAWAR_EXPERIENCES.find(e => e.id === request.mustIncludeExperienceId)?.name : undefined;
     optionA = assembleAndValidateItinerary(
       'itn_personalized_a',
@@ -582,7 +592,13 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   }
 
   if (!optionB) {
-    const seqB = curatePersonalizedSequence(request.groupProfile, 'alternative', optionA?.stops.map((s) => s.experienceId) || [], request.mustIncludeExperienceId);
+    const seqB = curatePersonalizedSequence(
+      request.groupProfile,
+      'alternative',
+      optionA?.stops.map((s) => s.experienceId) || [],
+      request.mustIncludeExperienceId,
+      weather.isRaining
+    );
     optionB = assembleAndValidateItinerary(
       'itn_personalized_b',
       seqB.title,
@@ -675,6 +691,13 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       budgetAdhered: true,
       openingHoursChecked: true,
       accessibilityPassed: true
+    },
+    weatherContext: {
+      temperatureC: weather.temperatureC,
+      condition: weather.condition,
+      isRaining: weather.isRaining,
+      advisory: weather.advisory,
+      source: weather.source
     }
   };
 }

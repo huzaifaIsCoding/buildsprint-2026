@@ -18,3 +18,7 @@
    - Use Google GenAI official SDK (`@google/genai`).
    - Support both Gemini Developer API (`GEMINI_API_KEY`) and Vertex AI with enterprise credentials (`GOOGLE_GENAI_USE_VERTEXAI=true`).
    - Architect for stateless Cloud Run deployment with containerized node server serving the Vite frontend build.
+6. **Token-Efficient Development Workflow (RTK & CocoIndex Code):**
+   - **Command Output Compression (RTK):** Prefix git, test, and development commands with `rtk` (e.g., `rtk git status`, `rtk git diff`, `rtk git log`, `rtk git grep`, `rtk npm test`, `rtk tsc`). RTK condenses command output to save context window tokens while retaining critical signals. Use `rtk bypass <cmd>` only if raw uncompressed output is strictly required.
+   - **Targeted Semantic Code Retrieval (CocoIndex Code):** Before dumping or reading entire files, use CocoIndex semantic search (`& "C:\Users\HUZAYFA\.cocoindex\venv\Scripts\ccc.exe" search "<query>" --limit 3` or the `cocoindex-code` MCP server) to locate exact function definitions, types, and logic blocks. Only read full files or specific line ranges when editing or verifying complete context.
+   - **Local Embeddings Only:** CocoIndex Code runs on a free local model (`Snowflake/snowflake-arctic-embed-xs`) via sentence-transformers. Do not configure paid external embedding APIs or cloud dependencies.

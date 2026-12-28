@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { GroupProfile, PlanRequest, PlanResponse, ExperienceCategory, Experience } from '../types';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
+import { WeatherBadge } from '../components/common/WeatherBadge';
 
 interface PlanProps {
   onPlanComplete: (response: PlanResponse, request: PlanRequest) => void;
@@ -282,6 +283,11 @@ export const Plan: React.FC<PlanProps> = ({
         <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
           Configure your travelers, interests, and budget ceiling. Rawaan checks curated opening hours, Friday prayer breaks, Zu BRT transit connections, and promotional discounts.
         </p>
+
+        {/* Real-time Weather Telemetry */}
+        <div className="flex justify-center pt-1">
+          <WeatherBadge mode="pill" />
+        </div>
       </div>
 
       {/* Pinned Anchor Landmark Banner (from Explore Add to My Day) */}

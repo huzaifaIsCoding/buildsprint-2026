@@ -34,6 +34,24 @@ export interface OfferRule {
   simulatedOffer: true;
 }
 
+export interface GooglePlaceMetadata {
+  placeId: string;
+  verifiedName: string;
+  formattedAddress: string;
+  businessStatus: 'OPERATIONAL' | 'CLOSED_TEMPORARILY' | 'CLOSED_PERMANENTLY';
+  rating?: number;
+  userRatingCount?: number;
+  googleMapsUrl: string;
+  isLive: boolean;
+  sourceNote: string;
+  photoReference?: string;
+  photoAttribution?: {
+    name: string;
+    authorName?: string;
+    authorUri?: string;
+  };
+}
+
 export interface Experience {
   id: string;
   name: string;
@@ -47,6 +65,7 @@ export interface Experience {
     indoorOutdoor: IndoorOutdoorType;
     nearestBrtStation?: string;
   };
+  googlePlaceMetadata?: GooglePlaceMetadata;
   pricing: {
     averageCostPerPerson: number;
     childCostPerPerson: number;
@@ -88,6 +107,7 @@ export interface TransitOption {
   notes: string;
   brtBoardingStation?: string;
   brtAlightingStation?: string;
+  routingSource?: 'google-routes-live' | 'zu-brt-verified' | 'modeled-estimate';
 }
 
 export interface GroupProfile {
@@ -199,6 +219,13 @@ export interface PlanResponse {
     budgetAdhered: boolean;
     openingHoursChecked: boolean;
     accessibilityPassed: boolean;
+  };
+  weatherContext?: {
+    temperatureC: number;
+    condition: string;
+    isRaining: boolean;
+    advisory: string;
+    source: 'open-meteo-live' | 'seasonal-fallback';
   };
   message?: string;
 }

@@ -20,6 +20,7 @@ import { Itinerary, PlanResponse, PlanRequest } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { getExperienceImageMeta } from '../utils/experienceImages';
+import { WeatherBadge } from '../components/common/WeatherBadge';
 
 interface ResultsProps {
   planResponse?: PlanResponse | null;
@@ -93,6 +94,20 @@ export const Results: React.FC<ResultsProps> = ({
         attribution={aiAttribution}
         toolActivitySummary={toolActivitySummary}
       />
+
+      {/* Real-time Weather Context Banner */}
+      {planResponse.weatherContext && (
+        <WeatherBadge
+          weather={{
+            temperatureC: planResponse.weatherContext.temperatureC,
+            condition: planResponse.weatherContext.condition,
+            isRaining: planResponse.weatherContext.isRaining,
+            advisory: planResponse.weatherContext.advisory,
+            source: planResponse.weatherContext.source
+          }}
+          mode="banner"
+        />
+      )}
 
       {/* Verification Checkpoints */}
       {validationReport && (
@@ -364,6 +379,21 @@ export const Results: React.FC<ResultsProps> = ({
                           {stop.transitFromPrevious.brtBoardingStation && (
                             <span className="text-[11px] text-[#0F9D58]/90 font-medium">
                               ({stop.transitFromPrevious.brtBoardingStation} → {stop.transitFromPrevious.brtAlightingStation})
+                            </span>
+                          )}
+                          {stop.transitFromPrevious.routingSource === 'zu-brt-verified' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#0F9D58] text-white">
+                              Zu BRT Verified
+                            </span>
+                          )}
+                          {stop.transitFromPrevious.routingSource === 'google-routes-live' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#1A73E8] text-white">
+                              Live Google Route
+                            </span>
+                          )}
+                          {stop.transitFromPrevious.routingSource === 'modeled-estimate' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-black/10 text-stone-700">
+                              Peshawar Road Model
                             </span>
                           )}
                         </div>

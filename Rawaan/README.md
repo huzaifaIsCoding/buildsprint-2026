@@ -1,8 +1,8 @@
 # Rawaan (رواں) — Intelligent Local Experience Ecosystem for Peshawar
 
 > **GDG Peshawar BuildSprint 2026** | Primary Category: **Category 4: Local Experiences**  
-> **Status:** Stage 1 Foundation Complete  
-> **Stack:** React 19 + TypeScript + Vite + Tailwind CSS v4 + Express backend (`@google/genai` Vertex AI / Gemini Developer API)
+> **Status:** Stage 4 Real Data Integration & Functional Completion Complete (87/87 Tests Passed)  
+> **Stack:** React 19 + TypeScript + Vite + Tailwind CSS v4 + Express backend (`@google/genai` Vertex AI / Gemini Developer API, Open-Meteo Weather, Google Places & Routes APIs)
 
 ---
 
@@ -75,8 +75,14 @@ npm run dev:server    # Starts backend at http://localhost:3001
 npm run dev:client    # Starts Vite dev server at http://localhost:5173
 ```
 
-### Environment Variables
-Create `.env` inside `server/` (do not commit secrets):
+### Testing & Verification
+```bash
+# Run comprehensive automated verification suite (87 tests)
+cd server && npm test
+
+# Build client and server production bundles
+npm run build
+```
 ```env
 PORT=3001
 GEMINI_API_KEY=your_gemini_api_key_or_vertex_adc

@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { PESHAWAR_EXPERIENCES } from '../data/experiences';
-import { calculateTransitOptions, ZU_PESHAWAR_BRT_STATIONS } from '../data/transit';
+import { calculateTransitOptionsAsync, ZU_PESHAWAR_BRT_STATIONS } from '../data/transit';
 import { GroupProfile } from '../types';
 
 export const transitRouter = Router();
@@ -16,7 +16,7 @@ transitRouter.get('/stations', (_req: Request, res: Response) => {
 });
 
 // GET /api/transit/calculate?originId=...&destId=...
-transitRouter.get('/calculate', (req: Request, res: Response) => {
+transitRouter.get('/calculate', async (req: Request, res: Response) => {
   const { originId, destId, adults, children, seniors, mobilityConstraint } = req.query;
 
   const origin = PESHAWAR_EXPERIENCES.find((e) => e.id === originId);
@@ -39,7 +39,7 @@ transitRouter.get('/calculate', (req: Request, res: Response) => {
     dayOfWeek: 'Monday'
   };
 
-  const options = calculateTransitOptions(
+  const options = await calculateTransitOptionsAsync(
     { lat: origin.location.lat, lng: origin.location.lng, area: origin.location.area, name: origin.name },
     { lat: dest.location.lat, lng: dest.location.lng, area: dest.location.area, name: dest.name },
     profile

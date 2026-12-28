@@ -1,4 +1,5 @@
 import { AreaCluster, GroupProfile, TransitMode, TransitOption } from '../types';
+import { computeRoute } from '../services/routes';
 
 export interface BrtStation {
   id: string;
@@ -173,6 +174,7 @@ export function calculateTransitOptions(
         distanceKm: roadDistanceKm,
         durationMinutes: Math.max(5, walkMinutes),
         estimatedCostPKR: 0,
+        routingSource: 'modeled-estimate',
         notes:
           groupProfile.mobilityConstraint && roadDistanceKm <= 0.4
             ? 'Short level pedestrian heritage walk with smooth paving; suitable for seniors at a gentle pace.'
@@ -213,12 +215,12 @@ export function calculateTransitOptions(
       estimatedCostPKR: totalGroupFare,
       brtBoardingStation: originStation.name,
       brtAlightingStation: destStation.name,
+      routingSource: 'zu-brt-verified',
       notes: `Board at ${originStation.name}, alight at ${destStation.name}. Fully climate-controlled with elevators, priority wheelchair bays, and step-free level boarding at every station.`
     });
   }
 
   // 3. Ride-Hailing / Auto-Rickshaw Option (Door-to-door direct)
-  // Auto-rickshaw base PKR 150 + PKR 40/km. If group > 4, may require family 5-seater cab or 6-seater rickshaw (approx 1.2x)
   const baseRideFare = 150;
   const perKmRate = 45;
   const vehicleMultiplier = totalPeople > 4 ? 1.2 : 1.0;
@@ -231,6 +233,104 @@ export function calculateTransitOptions(
     distanceKm: roadDistanceKm,
     durationMinutes: directRideMinutes,
     estimatedCostPKR: rideCost,
+    routingSource: 'modeled-estimate',
+    notes:
+      groupProfile.mobilityConstraint
+        ? 'Direct vehicle drop-off at entrance; zero walking required between stops, ideal for elderly or limited mobility.'
+        : 'Convenient direct hop without station transit.'
+  });
+
+  return options;
+}
+
+/**
+ * Async version of calculateTransitOptions that queries Google Routes API
+ * for live driving and walking route telemetry when available.
+ */
+export async function calculateTransitOptionsAsync(
+  origin: { lat: number; lng: number; area: AreaCluster; name: string },
+  destination: { lat: number; lng: number; area: AreaCluster; name: string },
+  groupProfile: GroupProfile
+): Promise<TransitOption[]> {
+  const [driveRoute, walkRoute] = await Promise.all([
+    computeRoute(origin, destination, 'DRIVE'),
+    computeRoute(origin, destination, 'WALK')
+  ]);
+
+  const roadDistanceKm = driveRoute.distanceKm;
+  const totalPeople = groupProfile.adults + groupProfile.children + groupProfile.seniors;
+  const options: TransitOption[] = [];
+
+  // 1. Walking option
+  if (walkRoute.distanceKm <= 1.2) {
+    const isFeasibleWalk = !groupProfile.mobilityConstraint || walkRoute.distanceKm <= 0.4;
+    const walkMinutes = groupProfile.mobilityConstraint
+      ? Math.round(walkRoute.durationMinutes * 1.3)
+      : walkRoute.durationMinutes;
+
+    if (isFeasibleWalk) {
+      options.push({
+        mode: 'walking',
+        modeName: 'Heritage Pedestrian Walk',
+        distanceKm: walkRoute.distanceKm,
+        durationMinutes: Math.max(5, walkMinutes),
+        estimatedCostPKR: 0,
+        routingSource: walkRoute.source,
+        notes:
+          groupProfile.mobilityConstraint && walkRoute.distanceKm <= 0.4
+            ? 'Short level pedestrian heritage walk with smooth paving; suitable for seniors at a gentle pace.'
+            : 'Scenic walk through historic Old City / Saddar streets with no transit cost.'
+      });
+    }
+  }
+
+  // 2. Zu Peshawar BRT Option
+  const originStation = findNearestBrtStation(origin.lat, origin.lng);
+  const destStation = findNearestBrtStation(destination.lat, destination.lng);
+  const walkToOriginBrt = calculateDistanceKm(origin.lat, origin.lng, originStation.lat, originStation.lng);
+  const walkFromDestBrt = calculateDistanceKm(destination.lat, destination.lng, destStation.lat, destStation.lng);
+
+  if (roadDistanceKm >= 1.2 || origin.area !== destination.area) {
+    const zonesTraveled = Math.abs(destStation.zone - originStation.zone);
+    const brtRideMinutes = Math.max(10, zonesTraveled * 4 + 6);
+    const accessMinutes = Math.round((walkToOriginBrt + walkFromDestBrt) * 12) + 5;
+    const totalBrtTime = brtRideMinutes + accessMinutes;
+
+    const adultFare = 20 + zonesTraveled * 5;
+    const childFare = Math.round(adultFare * 0.5);
+    const seniorFare = Math.round(adultFare * 0.5);
+
+    const totalGroupFare =
+      groupProfile.adults * adultFare +
+      groupProfile.children * childFare +
+      groupProfile.seniors * seniorFare;
+
+    options.push({
+      mode: 'brt',
+      modeName: 'Zu Peshawar BRT (Rapid Transit)',
+      distanceKm: roadDistanceKm,
+      durationMinutes: totalBrtTime,
+      estimatedCostPKR: totalGroupFare,
+      brtBoardingStation: originStation.name,
+      brtAlightingStation: destStation.name,
+      routingSource: 'zu-brt-verified',
+      notes: `Board at ${originStation.name}, alight at ${destStation.name}. Fully climate-controlled with elevators, priority wheelchair bays, and step-free level boarding at every station.`
+    });
+  }
+
+  // 3. Ride-Hailing / Auto-Rickshaw Option
+  const baseRideFare = 150;
+  const perKmRate = 45;
+  const vehicleMultiplier = totalPeople > 4 ? 1.2 : 1.0;
+  const rideCost = Math.round((baseRideFare + roadDistanceKm * perKmRate) * vehicleMultiplier);
+
+  options.push({
+    mode: 'ride_hailing',
+    modeName: 'Door-to-Door Ride / Family Rickshaw',
+    distanceKm: roadDistanceKm,
+    durationMinutes: driveRoute.durationMinutes,
+    estimatedCostPKR: rideCost,
+    routingSource: driveRoute.source,
     notes:
       groupProfile.mobilityConstraint
         ? 'Direct vehicle drop-off at entrance; zero walking required between stops, ideal for elderly or limited mobility.'

@@ -22,6 +22,8 @@ Rawaan is architected as a lightweight, performant TypeScript monorepo designed 
 │   Routes:                                              │
 │   GET  /api/health                                     │
 │   GET  /api/experiences (filter, tags, search)         │
+│   GET  /api/places/registry & /api/places/:id          │
+│   GET  /api/weather (Open-Meteo live Peshawar forecast)│
 │   GET  /api/transit/stations & /api/transit/calculate  │
 │   POST /api/plan (generate dual itineraries)           │
 │   POST /api/replan (adaptive journey disruption)       │
@@ -256,5 +258,24 @@ In accordance with the approved visual reference (`rawaan-artwork/references/hom
 - **Representative Photo Integrity & Guardrails:**
   - Direct physical landmark matches retain documentary photographs with author/license pills (`isRepresentative: false`).
   - Experiences without exact documentary photos (e.g. Deans Trade Center, Meena Bazaar, Dabgari pottery, Charsadda sweetshops) are paired with culturally authentic setting photography marked `isRepresentative: true` and rendered with high-contrast amber "Representative Setting" badges, ensuring zero landmark misrepresentation.
+
+## 11. Real Data Integration Architecture (Stage 4)
+- **Open-Meteo Live Weather Service (`server/src/services/weather.ts`):**
+  - Connects to Open-Meteo's non-commercial forecast endpoint for Peshawar (`latitude=34.0151&longitude=71.5249`).
+  - Extracts temperature, apparent temperature, humidity, precipitation, and WMO weather codes.
+  - Implements 15-minute in-memory caching (`CACHE_TTL_MS = 15 * 60 * 1000`) for zero-cost operation and low latency.
+  - WMO code interpreter maps conditions and flags precipitation. Generates contextual Peshawar cultural advisories.
+  - Graceful fallback to seasonal model if network calls fail.
+- **Google Places API (New) & Ground Truth Registry (`server/src/services/places.ts`):**
+  - Curated `VERIFIED_PESHAWAR_PLACE_REGISTRY` mapping all 32 destinations to official Google Place IDs, verified business names, real street addresses, business operational status, ratings, and direct Google Maps query URLs.
+  - Google Places API (New) client with field masks (`id,displayName,formattedAddress,businessStatus,rating,userRatingCount,googleMapsUri`) and 24-hour caching (`CACHE_TTL_MS = 24 * 60 * 60 * 1000`).
+  - Seamless fallback to verified registry when Places API is disabled or unconfigured on Google Cloud.
+  - Enriches `/api/experiences` and `/api/places/:id` responses with `GooglePlaceMetadata`.
+- **Google Routes API & Transit Telemetry (`server/src/services/routes.ts`, `server/src/data/transit.ts`):**
+  - Targets Google Routes API (`https://routes.googleapis.com/directions/v2:computeRoutes`) with 1-hour caching and field mask `routes.duration,routes.distanceMeters`.
+  - Urban Peshawar calibrated road model fallback: 1.3x haversine road multiplier, 22 km/h drive speed (accounting for Old City and GT Road congestion), and 4.2 km/h walking speed.
+  - TransPeshawar Zu BRT: 10 verified stations, 100% step-free wheelchair accessibility, TransPeshawar fare calculation.
+  - Strict telemetry source tagging (`routingSource: 'zu-brt-verified' | 'google-routes-live' | 'modeled-estimate'`) surfaced directly to travelers in results and active journey timelines.
+
 
 

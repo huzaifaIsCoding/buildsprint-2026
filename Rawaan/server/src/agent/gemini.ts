@@ -1,6 +1,7 @@
 import { GoogleGenAI, createPartFromFunctionResponse } from '@google/genai';
 import { ALL_TOOL_DECLARATIONS, executeToolCall } from './tools';
 import { DisruptionEvent, GroupProfile, Itinerary, ItineraryStop } from '../types';
+import { PeshawarWeather } from '../services/weather';
 
 export interface AgentAuthStatus {
   engine: 'gemini-vertex' | 'deterministic-fallback';
@@ -127,7 +128,8 @@ export async function executeLiveGeminiFunctionCalling(
   client: GoogleGenAI,
   modelName: string,
   groupProfile: GroupProfile,
-  mustIncludeExperienceId?: string
+  mustIncludeExperienceId?: string,
+  weather?: PeshawarWeather
 ): Promise<{
   text: string;
   toolSummaries: string[];
@@ -137,7 +139,7 @@ export async function executeLiveGeminiFunctionCalling(
   const toolSummaries: string[] = [];
 
   const systemInstruction = `You are Rawaan's Lead Experience Curator for Peshawar, Pakistan (Google Cloud Agent Platform).
-Your role is to design two distinct, feasible, culturally rich itineraries for Peshawar travelers based on their specific group profile and interests.
+Your role is to design two distinct, feasible, culturally rich itineraries for Peshawar travelers based on their specific group profile, interests, and real-time weather.
 
 CRITICAL RULES:
 1. Always use your available tools:
@@ -148,7 +150,8 @@ CRITICAL RULES:
 2. Never hallucinate venue operating hours, pricing, or transit costs.
 3. Personalization: If interests include food or social, emphasize Peshawar culinary landmarks (e.g. Qissa Khwani, Namak Mandi, Jan's Deli, Hayatabad Food Street). If interests emphasize heritage or crafts, emphasize Peshawar Museum, Gor Khatri, Sethi House, Deans Trade Center, Dabgari Pottery.
 4. If mobilityConstraint is true, strictly pick venues with step-free access and low exertion (reject Sethi House).
-5. Ensure candidate sequences have at least 4-5 timed stops within the window ${groupProfile.startTime} to ${groupProfile.endTime}.
+5. Weather-awareness: If rain is reported, prioritize indoor havelis, museums, and covered bazaars over open parks.
+6. Ensure candidate sequences have at least 4-5 timed stops within the window ${groupProfile.startTime} to ${groupProfile.endTime}.
 
 At the conclusion of your tool reasoning, output your recommended proposal as a valid JSON block enclosed in \`\`\`json ... \`\`\` matching this schema:
 {
@@ -184,6 +187,8 @@ At the conclusion of your tool reasoning, output your recommended proposal as a 
 - Planned window: ${groupProfile.startTime} to ${groupProfile.endTime} on ${groupProfile.dayOfWeek}
 ${groupProfile.plannedVisitDate ? `- Planned visit date: ${groupProfile.plannedVisitDate}` : ''}
 ${mustIncludeExperienceId ? `- MANDATORY ANCHOR VENUE: The traveler has pinned experience ID "${mustIncludeExperienceId}". You MUST include this venue in your generated candidate itinerary.` : ''}
+${weather ? `- Live Peshawar Weather: ${weather.temperatureC}°C, ${weather.condition}. ${weather.advisory}` : ''}
+${weather?.isRaining ? '- WEATHER ALERT: Rain is currently active in Peshawar. Please prioritize indoor/sheltered locations.' : ''}
 
 Use your tools to discover options, check operating hours, check transit feasibility, and return Option A and Option B.`;
 
@@ -262,7 +267,8 @@ export async function executeLiveGeminiReplanning(
   groupProfile: GroupProfile,
   disruption: DisruptionEvent,
   completedStops: ItineraryStop[],
-  remainingBudgetPKR: number
+  remainingBudgetPKR: number,
+  weather?: PeshawarWeather
 ): Promise<{
   text: string;
   toolSummaries: string[];
@@ -284,6 +290,7 @@ Return your recommendations with recommended experience IDs.`;
   const prompt = `Disruption Event: ${disruption.type.toUpperCase()}
 Description: ${disruption.description}
 Current Time: ${disruption.currentTime}
+${weather ? `Live Weather: ${weather.temperatureC}°C, ${weather.condition} (Raining: ${weather.isRaining})` : ''}
 Completed Stops: ${completedStops.map((s) => s.experienceName).join(' -> ')}
 Actual Spent So Far: PKR ${disruption.actualSpentSoFarPKR}
 Remaining Budget: PKR ${remainingBudgetPKR}
