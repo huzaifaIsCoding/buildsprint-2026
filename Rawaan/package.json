@@ -21,7 +21,8 @@
     "start": "npm --workspace=server run start"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "sharp": "^0.35.6"
   },
   "keywords": [
     "peshawar",

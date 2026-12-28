@@ -1,6 +1,62 @@
 import React from 'react';
 
 /**
+ * Approved DevFest Multi-Color Brandmark for Rawaan (رواں)
+ * Features bold typography and the iconic DevFest blue-red-yellow-green curved wave underline.
+ */
+export const RawaanBrandmark: React.FC<{ className?: string; size?: 'sm' | 'md' | 'lg' }> = ({
+  className = '',
+  size = 'md'
+}) => {
+  const isSm = size === 'sm';
+  const isLg = size === 'lg';
+
+  return (
+    <div className={`flex flex-col items-start select-none ${className}`}>
+      <div className="flex items-baseline gap-2 leading-none">
+        <span
+          className={`font-extrabold tracking-tight text-gray-950 ${
+            isSm ? 'text-xl' : isLg ? 'text-3xl' : 'text-2xl sm:text-[1.75rem]'
+          }`}
+        >
+          Rawaan
+        </span>
+        <span
+          className={`font-urdu font-semibold text-gray-950 ${
+            isSm ? 'text-lg' : isLg ? 'text-2xl' : 'text-xl sm:text-2xl'
+          }`}
+        >
+          رواں
+        </span>
+      </div>
+      {/* DevFest Curved Spectrum Wave */}
+      <svg
+        className={`mt-1.5 ${isSm ? 'w-16 h-1.5' : isLg ? 'w-24 h-2' : 'w-20 h-2'}`}
+        viewBox="0 0 80 8"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M2 4C11 1.5 20 1.5 29 4C38 6.5 47 6.5 56 4C65 1.5 72 2.5 78 4"
+          stroke="url(#rawaan_devfest_wave)"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <defs>
+          <linearGradient id="rawaan_devfest_wave" x1="2" y1="4" x2="78" y2="4" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#1A73E8" />
+            <stop offset="34%" stopColor="#EA4335" />
+            <stop offset="68%" stopColor="#FBBC04" />
+            <stop offset="100%" stopColor="#0F9D58" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+  );
+};
+
+/**
  * DevFest Peshawar Inspired Brand Logo for Rawaan (رواں)
  * Merges Google's clean four-color developer identity with vibrant Peshawari Truck Art motifs.
  */

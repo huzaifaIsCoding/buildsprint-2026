@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Compass, MapPin, Sparkles, Route, Navigation, Menu, X, ArrowRight } from 'lucide-react';
-import { RawaanLogo, DevFestRainbowTrack } from './CulturalGraphics';
+import { Menu, X } from 'lucide-react';
+import { RawaanBrandmark } from './CulturalGraphics';
 
 interface NavbarProps {
   activeTab: 'home' | 'explore' | 'plan' | 'results' | 'journey';
@@ -9,29 +9,11 @@ interface NavbarProps {
   hasActivePlan?: boolean;
 }
 
-interface NavItem {
-  id: 'home' | 'explore' | 'plan' | 'results' | 'journey';
-  label: string;
-  shortLabel?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  countBadge?: string;
-  statusBadge?: string;
-}
-
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
-  onSelectTab,
-  hasActivePlan = false
+  onSelectTab
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const navItems: NavItem[] = [
-    { id: 'home', label: 'Discover', icon: Compass },
-    { id: 'explore', label: 'Explore', countBadge: '32', icon: MapPin },
-    { id: 'plan', label: 'Plan a Day', shortLabel: 'Plan', icon: Sparkles },
-    { id: 'results', label: 'Itineraries', icon: Route, statusBadge: hasActivePlan ? 'Ready' : undefined },
-    { id: 'journey', label: 'Live Tracker', shortLabel: 'Live', icon: Navigation, statusBadge: hasActivePlan ? 'Active' : undefined },
-  ];
 
   const handleNavClick = (id: 'home' | 'explore' | 'plan' | 'results' | 'journey') => {
     onSelectTab(id);
@@ -39,113 +21,71 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200 transition-colors">
-      {/* DevFest Rainbow Speed Track */}
-      <DevFestRainbowTrack height="h-[3px]" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-50 bg-[#FAFAFA]/95 backdrop-blur-md border-b border-gray-200/80 transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 sm:h-22 flex items-center justify-between gap-6">
         {/* Brandmark */}
-        <div
-          className="cursor-pointer focus-visible:outline-none shrink-0"
+        <button
+          className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-lg p-1 -ml-1 text-left"
           onClick={() => handleNavClick('home')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && handleNavClick('home')}
+          aria-label="Rawaan Home"
         >
-          <RawaanLogo size="md" />
-        </div>
+          <RawaanBrandmark size="md" />
+        </button>
 
-        {/* Desktop Modern Segmented Pill Navigation */}
+        {/* Desktop Navigation Links - Spacious & Clean */}
         <nav
-          className="hidden md:flex items-center gap-0.5 lg:gap-1 bg-gray-100/80 p-1 rounded-full border border-gray-200/70 shadow-2xs"
+          className="hidden md:flex items-center gap-8 lg:gap-10 text-base font-medium"
           aria-label="Primary Navigation"
         >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleNavClick(item.id)}
-                className={`group relative flex items-center gap-1.5 lg:gap-2 px-3 lg:px-3.5 py-1.5 lg:py-2 rounded-full text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 select-none ${
-                  isActive
-                    ? 'bg-white text-[#1A73E8] font-bold shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
-                }`}
-              >
-                <Icon
-                  className={`w-3.5 h-3.5 lg:w-4 lg:h-4 transition-colors shrink-0 ${
-                    isActive ? 'text-[#1A73E8]' : 'text-gray-500 group-hover:text-gray-800'
-                  }`}
-                />
-                {/* Responsive Label */}
-                <span>
-                  {item.shortLabel ? (
-                    <>
-                      <span className="inline lg:hidden">{item.shortLabel}</span>
-                      <span className="hidden lg:inline">{item.label}</span>
-                    </>
-                  ) : (
-                    item.label
-                  )}
-                </span>
+          <button
+            onClick={() => handleNavClick('explore')}
+            className={`transition-colors cursor-pointer select-none py-1 hover:text-gray-950 ${
+              activeTab === 'explore'
+                ? 'text-gray-950 font-bold'
+                : 'text-gray-600'
+            }`}
+          >
+            Explore
+          </button>
 
-                {/* Count Badge (for Explore) */}
-                {item.countBadge && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold font-mono transition-colors ${
-                      isActive
-                        ? 'bg-[#E8F0FE] text-[#1A73E8]'
-                        : 'bg-gray-200/80 text-gray-600 group-hover:bg-gray-300/80'
-                    }`}
-                  >
-                    {item.countBadge}
-                  </span>
-                )}
+          <button
+            onClick={() => handleNavClick('plan')}
+            className={`transition-colors cursor-pointer select-none py-1 hover:text-gray-950 ${
+              activeTab === 'plan'
+                ? 'text-gray-950 font-bold'
+                : 'text-gray-600'
+            }`}
+          >
+            Plan a day
+          </button>
 
-                {/* Status Badge (Ready / Active) */}
-                {item.statusBadge && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      isActive
-                        ? 'bg-[#1A73E8] text-white'
-                        : item.statusBadge === 'Active'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-blue-100 text-blue-800'
-                    }`}
-                  >
-                    {item.statusBadge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          <button
+            onClick={() => handleNavClick('journey')}
+            className={`transition-colors cursor-pointer select-none py-1 hover:text-gray-950 ${
+              activeTab === 'journey'
+                ? 'text-gray-950 font-bold'
+                : 'text-gray-600'
+            }`}
+          >
+            My journey
+          </button>
         </nav>
 
-        {/* Header Right Actions */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          {/* Authentic Local Indicator */}
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50/90 border border-emerald-200/80 text-xs font-semibold text-emerald-800 whitespace-nowrap">
-            <span className="w-2 h-2 rounded-full bg-[#0F9D58] animate-pulse shrink-0" />
-            <span>32 Venues Live</span>
-          </div>
+        {/* Right CTA Button */}
+        <div className="hidden md:flex items-center">
+          <button
+            onClick={() => handleNavClick('plan')}
+            className="px-5 py-2.5 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white font-semibold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap"
+          >
+            Plan my day
+          </button>
+        </div>
 
-          {/* Quick Plan CTA (only shown on xl screens when not already on plan page, to preserve perfect spacing) */}
-          {activeTab !== 'plan' && (
-            <button
-              onClick={() => handleNavClick('plan')}
-              className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-bold transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Plan Journey</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-
-          {/* Mobile Menu Button */}
+        {/* Mobile Hamburger Toggle */}
+        <div className="flex md:hidden items-center gap-2">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-gray-700 hover:bg-gray-200/60 transition-colors cursor-pointer"
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -154,54 +94,48 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
+      {/* Mobile Collapsible Navigation Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-gray-200 px-4 py-4 space-y-2 animate-in slide-in-from-top duration-200 shadow-lg">
-          <div className="flex items-center justify-between pb-3 mb-2 border-b border-gray-100 text-xs text-gray-500">
-            <span className="font-semibold text-gray-700">Peshawar Digital Gateway</span>
-            <span className="text-[11px] font-urdu text-[#EA4335]">رواں پشاور</span>
-          </div>
+        <div className="md:hidden border-t border-gray-200 bg-white/98 backdrop-blur-md px-4 pt-3 pb-5 space-y-2 shadow-lg animate-fadeIn">
+          <button
+            onClick={() => handleNavClick('explore')}
+            className={`w-full text-left px-4 py-3 rounded-lg text-base font-medium transition-colors ${
+              activeTab === 'explore'
+                ? 'bg-gray-100 text-gray-950 font-bold'
+                : 'text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            Explore
+          </button>
 
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleNavClick(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[#E8F0FE] text-[#1A73E8] font-semibold'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#1A73E8]' : 'text-gray-500'}`} />
-                  <span>{item.label}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {item.countBadge && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-gray-100 text-gray-600">
-                      {item.countBadge} spots
-                    </span>
-                  )}
-                  {item.statusBadge && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1A73E8] text-white">
-                      {item.statusBadge}
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
+          <button
+            onClick={() => handleNavClick('plan')}
+            className={`w-full text-left px-4 py-3 rounded-lg text-base font-medium transition-colors ${
+              activeTab === 'plan'
+                ? 'bg-gray-100 text-gray-950 font-bold'
+                : 'text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            Plan a day
+          </button>
 
-          <div className="pt-3 border-t border-gray-100">
+          <button
+            onClick={() => handleNavClick('journey')}
+            className={`w-full text-left px-4 py-3 rounded-lg text-base font-medium transition-colors ${
+              activeTab === 'journey'
+                ? 'bg-gray-100 text-gray-950 font-bold'
+                : 'text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            My journey
+          </button>
+
+          <div className="pt-2">
             <button
               onClick={() => handleNavClick('plan')}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#1A73E8] text-white text-sm font-semibold shadow-sm cursor-pointer"
+              className="w-full py-3 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white font-semibold text-center text-sm shadow-xs transition-colors cursor-pointer"
             >
-              <span>Start Planning Your Day</span>
-              <ArrowRight className="w-4 h-4" />
+              Plan my day
             </button>
           </div>
         </div>

@@ -210,3 +210,23 @@ The homepage (`client/src/pages/Home.tsx`) has been streamlined around five purp
 3. **Curated Visual Discovery ("Discover Peshawar"):** A gallery of authentic landmark photography (Sethi House, Islamia College, Peshawar Museum, Mahabat Khan Mosque) with brief cultural notes, offloading granular directory searches and filters to `/explore` via progressive disclosure.
 4. **Interactive Replanning Demonstration ("Plans change. So do we."):** An interactive preview showcasing how Rawaan's deterministic validation engine recovers from real-world disruptions (rain, closures, traffic congestion) while preserving completed stops and enforcing budget ceilings.
 5. **Final Call to Action:** A warm editorial invitation guiding visitors to start planning or browse the catalog.
+
+## 9. Approved Homepage Implementation & Cultural Artwork Kit (Stage 3C)
+In accordance with the approved visual reference (`rawaan-artwork/references/homepage-mockup.png`) and asset kit:
+- **Design Principles:**
+  - Luminous light canvas (`#FAFAFA`) with generous whitespace, eliminating visual clutter and heavy card borders.
+  - Bold sans-serif typography (*Plus Jakarta Sans*, font-extrabold) with DevFest action blue (`#1A73E8`) highlights.
+  - DevFest-inspired 4-color spectrum wave identity (Blue `#1A73E8`, Red `#EA4335`, Yellow `#FBBC04`, Green `#0F9D58`).
+  - Seamless cultural artwork integration without enclosing frames or artificial borders.
+- **Artwork Asset Pipeline:**
+  - 8 custom AI-generated branding illustrations processed via Sharp into transparent WebP files with 90% quality and 95% alpha quality (`scripts/optimize-artwork.mjs`).
+  - Sits in production directory `client/public/assets/rawaan/` (`hero/`, `categories/`, `decorations/`, `footer/`).
+  - Original PNGs retained in `rawaan-artwork/` as permanent source files.
+- **Section Layout Structure:**
+  1. **Clean Responsive Navbar:** Compact and spacious with `RawaanBrandmark` (bold title, Urdu calligraphy, DevFest wave), straightforward navigation (`Explore`, `Plan a day`, `My journey`), and primary action (`Plan my day`). Stripped of all fake pulsing statuses, badges, and icon clutter.
+  2. **Signature Cultural Hero:** Sits directly on the canvas without card borders. Left column features the approved headline ("Discover Peshawar. Make it your day."), subcopy, primary and secondary actions, and sweeping truck art ribbon decoration. Right column holds the borderless signature cultural collage (`peshawar-hero-collage.webp`).
+  3. **Mood Categories:** 4 equal interactive choices (Food, Heritage, Outdoors, Family) with custom artwork cutouts and subtle hover lifts. Each choice dynamically prefills the planner preferences when clicked.
+  4. **Places Worth Discovering:** 3 authentic cultural experiences (Sethi House Haveli, Islamia College, Qissa Khwani Bazaar) with verified photography, clean card subtitles, and direct links to explore.
+  5. **Adaptive Planning Demonstration:** "Plans change. So do we." headline with explicit illustrative disclaimer. Interactive Sunny day vs. Rainy day toggle demonstrating itinerary adaptation with completed stops preserved and rainy-day indoor substitutions clearly marked.
+  6. **Final CTA & Light Footer:** Clean CTA ("Your next day out starts here.") with cultural floral artwork anchored to the bottom right. Light footer with brandmark, navigation links, and understated Bab-e-Khyber monochrome skyline.
+

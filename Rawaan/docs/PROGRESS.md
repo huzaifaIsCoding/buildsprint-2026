@@ -10,6 +10,7 @@
 | **Stage 3** | **UI/UX & Complete Redesign** | **Completed** | Contemporary Cultural Editorial design system, authentic curated photography (11 high-res assets), paper grain textures, truck-art ribbon accents, redesigned 5-page experience, Playwright visual inspection, 12 new screenshots |
 | **Stage 3A** | **Image Pipeline Investigation** | **Completed** | Vertex AI multimodal investigation, model lifecycle verification (`gemini-2.5-flash-image`), decoupled dev script (`scripts/generate-artwork.ts`) |
 | **Stage 3B** | **Homepage Refinement (Simplicity & Aesthetics)** | **Completed** | 5-section editorial narrative, Hero Concept A (Archival Editorial Folio), dynamic mood-to-planner linking, interactive replan demo, Playwright inspection & refinement passes, desktop/mobile screenshots |
+| **Stage 3C** | **Approved Homepage Implementation** | **Completed** | Production cultural artwork kit (8 assets optimized to WebP), borderless signature hero collage, clean spacious navbar, 4 mood categories prefilling planner, authentic photography, interactive sunny/rainy replanning demo, light footer with Bab-e-Khyber skyline, 46/46 tests passed |
 | **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
@@ -214,3 +215,39 @@
   - `npm run build:client` completed with 0 errors in 5.33s.
   - `npm test` passed all 46/46 verification tests (100%).
   - Zero unapproved dependencies added; Stage 4 untouched.
+
+---
+
+## Detailed Stage 3C: Approved Homepage Implementation (Cultural Artwork Kit)
+- [x] **Cultural Artwork Kit Ingestion & Optimization**:
+  - Ingested 8 custom cultural illustrations from `rawaan-artwork/` (`hero/`, `categories/`, `decorations/`, `footer/`).
+  - Converted assets to transparent WebP at 90% quality with alpha channel preservation via Sharp (`scripts/optimize-artwork.mjs`).
+  - Placed assets in production directory `client/public/assets/rawaan/` with original uncompressed PNG fallbacks preserved.
+  - Sized assets down by ~80% (hero collage: 2.99 MB -> 598 KB; categories: ~2 MB -> ~350 KB).
+- [x] **Spacious & Minimal Responsive Navbar (`client/src/components/common/Navbar.tsx`)**:
+  - Implemented `RawaanBrandmark` featuring bold typography, Urdu script, and the DevFest curved spectrum wave.
+  - Clean, spacious desktop navigation (`Explore`, `Plan a day`, `My journey`) and prominent action button (`Plan my day`).
+  - Removed cramped segmented pills, live pulsing badges ("32 Venues Live"), and redundant icons.
+  - Mobile hamburger navigation drawer with accessible states.
+- [x] **Signature Borderless Hero Section (`client/src/pages/Home.tsx`)**:
+  - Integrated `peshawar-hero-collage.webp` directly into the luminous white canvas without card frames, borders, or image boxes.
+  - Bold headline: "Discover Peshawar. Make it your day." with DevFest blue highlight.
+  - Supporting copy, primary "Plan my day" action, and secondary "Explore places" text link.
+  - Truck art ribbon ornament flowing gracefully below the action buttons.
+- [x] **Interactive Mood Categories**:
+  - 4 categories (Food, Heritage, Outdoors, Family) with custom artwork cutouts and hover micro-interactions.
+  - Directly influences planner preferences by passing category parameter to `/plan` (`food`, `heritage`, `nature`, `social`).
+- [x] **Places Worth Discovering**:
+  - 3 authentic Peshawar cultural experiences: Sethi House Haveli, Islamia College, and Qissa Khwani Bazaar.
+  - High-resolution authentic photography with clean card typography and direct navigation to explore.
+- [x] **Adaptive Planning Interactive Demonstration**:
+  - "Plans change. So do we." headline with clear disclaimer identifying it as an illustrative demonstration, not live weather information.
+  - Interactive Sunny day vs. Rainy day toggle demonstrating itinerary adaptation while preserving completed stops (Sethi House & Qissa Khwani Bazaar preserved; Gor Khatri Courtyard dynamically substituted with indoor Peshawar Museum with "Changed" indicator).
+- [x] **Final CTA & Light Heritage Footer (`client/src/components/common/Footer.tsx`)**:
+  - Clean CTA "Your next day out starts here." with cultural floral artwork anchored to the bottom right.
+  - Light footer matching design mockup with brandmark, navigation links, and Bab-e-Khyber monochrome skyline.
+- [x] **Quality Assurance & Evidence**:
+  - 46/46 automated backend verification tests passed.
+  - Production build (`npm run build`) completed cleanly for client and server.
+  - Playwright visual testing at 1440px desktop and 390px mobile viewports.
+  - High-resolution full-page screenshots saved to `docs/screenshots/approved-homepage-desktop.png` and `docs/screenshots/approved-homepage-mobile.png`.
