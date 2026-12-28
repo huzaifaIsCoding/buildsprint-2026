@@ -379,6 +379,67 @@ Following the approval of the custom Peshawari cultural artwork kit, a targeted 
 - **Playwright Visual Quality:** Headed Playwright verification confirmed responsive layouts at 1440px desktop and 390px mobile viewports.
 - **Evidence Artifacts:** Full-page captures saved to `docs/screenshots/final-desktop-home.png` and `docs/screenshots/final-mobile-home.png`.
 
+---
+
+## Stage 3E: Complete Remaining Screens & Full UI/UX Refinement
+
+### 1. Advisor Critique & Strategic Imperatives
+Following the finalization of the homepage, the remaining four screens (Explore, Plan, Results, Journey) were evaluated against consumer-grade benchmarks, cultural authenticity, and reviewer requirements:
+1. **Photographic Authenticity & Misattribution:** Previously, certain landmarks reused incorrect photos (e.g. Gor Khatri showing Sethi House). All 32 spots must have verified, authentic photographs with explicit license and author attribution pills; zero generic stock or AI landmark hallucinations allowed.
+2. **Exaggerated Technical Claims:** Claims like "0% Hallucination" or "Guaranteed venue timings" read like hackathon buzzwords rather than a mature product. They were replaced with transparent disclaimers explaining realistic operational models.
+3. **Information Architecture & Progressive Disclosure:**
+   - **Explore:** Must feel like an open cultural atlas, not a database table.
+   - **Plan:** Must feel like an intuitive conversation about a day out, not an exhaustive tax form.
+   - **Results:** Must provide clear, at-a-glance comparison between routes (duration, net cost, focus) before diving into stop-by-stop timelines.
+   - **Journey:** Must provide actionable, calm control during disruptions (spending tracking, stop check-offs, transparent trade-offs on replanning), without exposing backend JSON states.
+4. **State Consistency:** Stale categories from previous navigations must be cleared, and family preferences should not be triggered by general social interests.
+
+### 2. Architectural & UI/UX Decisions Implemented
+- **Centralized Photo Provenance Engine (`client/src/utils/experienceImages.ts`)**:
+  - Downloaded 8 new Wikimedia Commons assets covering Gor Khatri, Cunningham Clock Tower, Bala Hissar, Chapli Kabab, Jahangirpura Chappal Guild, Tatara Park, Qissa Khwani corridor, and Khyber Pass.
+  - Sourced, compressed, and linked via `getExperienceImageMeta({ id, name, category })`.
+  - Every card and modal renders a discreet, elegant attribution pill: `Photo: [Author] • [License]`.
+- **Explore Screen Overhaul (`client/src/pages/Explore.tsx`)**:
+  - Category selector with DevFest cultural tint badges (`#E8F0FE`, `#FCE8E6`, `#FEF7E0`, `#E6F4EA`).
+  - Step-free accessibility badges, operational hour indicators, and cluster tags.
+  - Detailed modal with full provenance and direct "Add to My Day" action.
+- **Plan Screen Overhaul (`client/src/pages/Plan.tsx`)**:
+  - Group profile steppers (+/- buttons) for Adults, Children, and Seniors.
+  - Resolved `preselectedCategory === 'social'` bug: now configures Chai & Storytelling (2 adults, 0 children, 0 seniors, PKR 6,000, food theme). Family outings map to `recreation` (2 adults, 2 children, 1 senior, PKR 9,500).
+  - Mobility protection toggle ensuring step-free transit and wheelchair-accessible venues.
+  - Responsive budget slider with quick anchor chips (PKR 5k, 7.5k, 10k, 15k, 22k).
+  - Planned visit date selector with automatic Friday Jummah prayer notification (12:45–14:15).
+  - Informative animated loading screen during itinerary generation.
+- **Results & Comparison Screen Overhaul (`client/src/pages/Results.tsx`)**:
+  - At-a-Glance Route Comparison Matrix comparing Option 1 vs Option 2 across net cost, total duration, stop count, and thematic focus.
+  - Comprehensive financial ledger: Net Cost, Verified Savings, Remaining Budget Cushion, and Total Duration.
+  - Stop-by-stop timeline with authentic photo thumbnails, calculated Zu BRT transit legs (fares, durations, boarding/alighting stations), voucher discounts, and local insider tips.
+  - "Start This Journey" CTA directly transitions travelers to the live journey tracker.
+- **My Journey & Adaptive Replanning Overhaul (`client/src/pages/Journey.tsx`)**:
+  - Live financial ledger displaying initial budget ceiling, actual spend so far, live variance calculation, and remaining cushion.
+  - Interactive stop checklist allowing travelers to mark stops as completed or revisit them.
+  - Disruption Simulation Lab styled in dark obsidian with 5 realistic disruption scenario presets (Monsoon Rain, Venue Closure, Severe Traffic, Voucher Expired, Combined Rain + Closure) and simulated spend inputs.
+  - Revised itinerary approval banner displaying reason for change, cost impact, timeline adjustment, stop substitution breakdown, and explicit Accept / Decline actions.
+- **App Shell Polish (`client/src/App.tsx`)**:
+  - Reset category state on standard navigation.
+  - Adjusted main content padding to `pt-4 sm:pt-6` for comfortable clearance beneath the sticky navbar.
+  - Protected approved Homepage (`Home.tsx`) completely untouched.
+
+### 3. Autonomous Visual Quality Verification (Playwright)
+- Inspected all four screens across desktop (1440x900) and mobile (390x844) viewports.
+- Captured high-resolution full-page screenshots saved to `docs/screenshots/`:
+  - `refined-desktop-explore.png` & `refined-mobile-explore.png`
+  - `refined-desktop-plan.png` & `refined-mobile-plan.png`
+  - `refined-desktop-results.png` & `refined-mobile-results.png`
+  - `refined-desktop-journey.png` & `refined-mobile-journey.png`
+  - `refined-desktop-journey-replan.png`
+- Read and reviewed each screenshot via image analysis: typography, contrast, alignment, card padding, and responsive stacking verified.
+
+### 4. Verification Checkpoint
+- **Automated Verification:** 46/46 tests passed (100%) (`npm test`).
+- **Production Build:** `npm run build` compiled both client and server workspaces with 0 errors.
+- **Git Hygiene:** Clean workspace on branch `main` at root `D:\Projects\BuildSprint-2026`.
+
 
 
 

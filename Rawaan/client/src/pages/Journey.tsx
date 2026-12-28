@@ -12,45 +12,22 @@ import {
   Check,
   Zap,
   Tag,
-  Car
+  Car,
+  Clock,
+  MapPin,
+  Coins,
+  ShieldCheck
 } from 'lucide-react';
 import {
   Itinerary,
   GroupProfile,
   ReplanRequest,
   ReplanResponse,
-  DisruptionType,
-  ItineraryStop
+  DisruptionType
 } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
-
-function getStopImage(stop: ItineraryStop): string {
-  const name = (stop.experienceName || '').toLowerCase();
-  const id = (stop.experienceId || '').toLowerCase();
-
-  if (id.includes('sethi') || name.includes('sethi')) return '/assets/images/sethi-house-haveli.jpg';
-  if (id.includes('gor_khatri') || name.includes('gor khatri')) return '/assets/images/sethi-house-haveli.jpg';
-  if (id.includes('qissa_khwani') || name.includes('qissa khwani') || name.includes('chana') || name.includes('kahwa')) return '/assets/images/qahwa-tea-bazaar.jpg';
-  if (id.includes('museum') || name.includes('museum') || name.includes('gandhara')) return '/assets/images/peshawar-museum.jpg';
-  if (id.includes('mahabat') || name.includes('mahabat')) return '/assets/images/mahabat-khan-mosque.jpg';
-  if (id.includes('islamia') || name.includes('islamia')) return '/assets/images/islamia-college-peshawar.jpg';
-  if (id.includes('khyber') || name.includes('khyber') || name.includes('jamrud')) return '/assets/images/bab-e-khyber-gate.jpg';
-  if (id.includes('shinwari') || id.includes('karahi') || name.includes('karahi') || id.includes('charsi') || name.includes('tikka') || name.includes('kabab')) return '/assets/images/shinwari-karahi-grill.jpg';
-  if (id.includes('charsadda') || name.includes('chappal') || name.includes('leather')) return '/assets/images/charsadda-leather-craft.jpg';
-  if (id.includes('misgaran') || name.includes('copper') || name.includes('brass')) return '/assets/images/bazaar-copper-brass.jpg';
-  if (id.includes('karkhano') || id.includes('spice') || name.includes('spice')) return '/assets/images/karkhano-spices-bazaar.jpg';
-  if (name.includes('naan') || name.includes('bread') || name.includes('roti')) return '/assets/images/tandoor-naan-bread.jpg';
-
-  switch (stop.category) {
-    case 'food': return '/assets/images/shinwari-karahi-grill.jpg';
-    case 'craft': return '/assets/images/charsadda-leather-craft.jpg';
-    case 'social': return '/assets/images/qahwa-tea-bazaar.jpg';
-    case 'heritage': return '/assets/images/sethi-house-haveli.jpg';
-    case 'nature': return '/assets/images/islamia-college-peshawar.jpg';
-    default: return '/assets/images/qahwa-tea-bazaar.jpg';
-  }
-}
+import { getExperienceImageMeta } from '../utils/experienceImages';
 
 interface JourneyProps {
   currentItinerary?: Itinerary | null;
@@ -323,28 +300,28 @@ export const Journey: React.FC<JourneyProps> = ({
   const spendVariance = actualSpentSoFar - (itinerary.stops[0]?.netCostPKR || 0);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 sm:space-y-10 pb-12">
       {/* Active Journey Top Banner */}
-      <div className="space-y-4">
+      <div className="space-y-4 pt-2">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#0F9D58] animate-pulse" />
               <span className="text-xs font-bold uppercase tracking-wider text-[#1A73E8]">
-                Live Active Journey Tracker
+                Active Journey Tracker
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-950 tracking-tight font-sans">
               {itinerary.title}
             </h1>
-            <p className="text-gray-600 text-sm max-w-2xl leading-relaxed">
-              Track your live progress across Peshawar. When weather changes or venues close, trigger adaptive replanning without exceeding your allocated budget ceiling.
+            <p className="text-gray-600 text-sm sm:text-base max-w-2xl leading-relaxed">
+              Track your live progress across Peshawar. When weather changes or venues close, trigger adaptive replanning without exceeding your budget ceiling.
             </p>
           </div>
 
           <button
             onClick={onPlanNewJourney}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 hover:text-[#1A73E8] transition-all cursor-pointer self-start md:self-auto shadow-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-50 hover:text-[#1A73E8] transition-all cursor-pointer self-start md:self-auto shadow-2xs bg-white"
           >
             <span>Plan Another Journey</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -352,39 +329,51 @@ export const Journey: React.FC<JourneyProps> = ({
         </div>
 
         {/* Live Financial & Progress Status Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 rounded-2xl bg-white border border-gray-200/80 shadow-xs text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 p-5 sm:p-6 rounded-2xl bg-white border border-gray-200/90 shadow-2xs text-xs">
           <div className="space-y-1">
-            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider">Budget Ceiling</span>
-            <p className="text-xl sm:text-2xl font-black text-gray-900">
+            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-gray-400" />
+              <span>Budget Ceiling</span>
+            </span>
+            <p className="text-xl sm:text-2xl font-extrabold text-gray-950 font-mono">
               PKR {profile.budgetLimitPKR.toLocaleString()}
             </p>
-            <p className="text-[10px] text-gray-500 font-medium">Immutable spending ceiling</p>
+            <p className="text-[11px] text-gray-500 font-medium">Immutable spending ceiling</p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider">Actual Spent So Far</span>
-            <p className="text-xl sm:text-2xl font-black text-[#EA4335]">
+            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
+              <Coins className="w-3.5 h-3.5 text-[#EA4335]" />
+              <span>Actual Spent So Far</span>
+            </span>
+            <p className="text-xl sm:text-2xl font-extrabold text-[#EA4335] font-mono">
               PKR {actualSpentSoFar.toLocaleString()}
             </p>
-            <p className="text-[10px] text-gray-500 font-medium">
-              {spendVariance > 0 ? `+PKR ${spendVariance} above projection` : 'Within projected allocation'}
+            <p className="text-[11px] text-gray-500 font-medium">
+              {spendVariance > 0 ? `+PKR ${spendVariance} vs plan` : 'On track with plan'}
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider">Remaining Cushion</span>
-            <p className={`text-xl sm:text-2xl font-black ${remainingBudget >= 0 ? 'text-[#0F9D58]' : 'text-[#EA4335]'}`}>
+            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
+              <Tag className="w-3.5 h-3.5 text-[#0F9D58]" />
+              <span>Remaining Cushion</span>
+            </span>
+            <p className={`text-xl sm:text-2xl font-extrabold font-mono ${remainingBudget >= 0 ? 'text-[#0F9D58]' : 'text-[#EA4335]'}`}>
               PKR {remainingBudget.toLocaleString()}
             </p>
-            <p className="text-[10px] text-gray-500 font-medium">Available for remaining stops</p>
+            <p className="text-[11px] text-gray-500 font-medium">Available for remaining stops</p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider">Journey Progress</span>
-            <p className="text-xl sm:text-2xl font-black text-gray-900">
+            <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-[#1A73E8]" />
+              <span>Current Progress</span>
+            </span>
+            <p className="text-xl sm:text-2xl font-extrabold text-gray-950">
               Stop {currentStopIndex + 1} of {itinerary.stops.length}
             </p>
-            <p className="text-[10px] text-[#0F9D58] font-bold truncate">
+            <p className="text-[11px] text-[#0F9D58] font-bold truncate">
               {itinerary.stops[currentStopIndex]?.experienceName || 'Active'}
             </p>
           </div>
@@ -392,15 +381,15 @@ export const Journey: React.FC<JourneyProps> = ({
       </div>
 
       {/* Interactive Stop Progress Timeline */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-white border border-gray-200/80 shadow-xs space-y-6 relative overflow-hidden">
-        <DevFestRainbowTrack className="absolute top-0 left-0 right-0" height="h-1" />
+      <div className="p-6 sm:p-8 rounded-3xl bg-white border border-gray-200/80 shadow-sm space-y-6 relative overflow-hidden">
+        <DevFestRainbowTrack className="absolute top-0 left-0 right-0" height="h-[3px]" />
 
         <div className="flex items-center justify-between border-b border-gray-100 pb-4 pt-1">
-          <h2 className="text-xl font-bold text-gray-900 tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-950 font-sans tracking-tight">
             Active Timeline & Progress Controls
           </h2>
-          <span className="text-xs text-gray-500 font-mono">
-            Click any stop to adjust active progress
+          <span className="text-xs text-gray-500 font-medium hidden sm:inline">
+            Click any stop to mark complete or adjust progress
           </span>
         </div>
 
@@ -408,13 +397,18 @@ export const Journey: React.FC<JourneyProps> = ({
           {itinerary.stops.map((stop, index) => {
             const isCompleted = index < currentStopIndex;
             const isCurrent = index === currentStopIndex;
+            const imageMeta = getExperienceImageMeta({
+              id: stop.experienceId,
+              name: stop.experienceName,
+              category: stop.category
+            });
 
             return (
               <div key={stop.stopNumber} className="space-y-3">
                 {/* Transit leg */}
                 {stop.transitFromPrevious && (
                   <div className="ml-5 sm:ml-7 pl-4 border-l-2 border-dashed border-[#0F9D58]/40 py-1">
-                    <div className="inline-flex items-center gap-1.5 text-xs text-[#0F9D58] font-medium">
+                    <div className="inline-flex items-center gap-1.5 text-xs text-[#0F9D58] font-semibold bg-[#E6F4EA] px-3 py-1 rounded-lg">
                       <Bus className="w-3.5 h-3.5" />
                       <span>{stop.transitFromPrevious.modeName} • {stop.transitFromPrevious.durationMinutes} min transit</span>
                     </div>
@@ -426,22 +420,23 @@ export const Journey: React.FC<JourneyProps> = ({
                   onClick={() => setCurrentStopIndex(index)}
                   className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer ${
                     isCurrent
-                      ? 'bg-[#1A73E8]/5 border-[#1A73E8] shadow-sm ring-1 ring-[#1A73E8]/30'
+                      ? 'bg-[#1A73E8]/5 border-[#1A73E8] shadow-sm ring-2 ring-[#1A73E8]/20'
                       : isCompleted
                       ? 'bg-gray-50/80 border-gray-200 opacity-80'
-                      : 'bg-white border-gray-200 hover:border-gray-300 hover:shadow-xs'
+                      : 'bg-white border-gray-200 hover:border-gray-300 hover:shadow-2xs'
                   }`}
                 >
-                  <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-                    {/* Status Circle & Photo Thumbnail */}
-                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 bg-gray-900 shadow-xs">
+                  <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+                    {/* Status Badge & Photo Thumbnail */}
+                    <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 bg-stone-900 shadow-xs">
                       <img
-                        src={getStopImage(stop)}
-                        alt={stop.experienceName}
-                        className="w-full h-full object-cover"
+                        src={imageMeta.url}
+                        alt={imageMeta.landmark}
+                        className="w-full h-full object-cover photo-zoom"
+                        loading="lazy"
                       />
                       <div
-                        className={`absolute top-1 left-1 w-6 h-6 rounded-md flex items-center justify-center font-bold text-[10px] ${
+                        className={`absolute top-1 left-1 w-6 h-6 rounded-md flex items-center justify-center font-bold text-[11px] ${
                           isCurrent
                             ? 'bg-[#1A73E8] text-white shadow-xs'
                             : isCompleted
@@ -449,16 +444,19 @@ export const Journey: React.FC<JourneyProps> = ({
                             : 'bg-black/60 text-white backdrop-blur-xs'
                         }`}
                       >
-                        {isCompleted ? <Check className="w-3.5 h-3.5" /> : `0${stop.stopNumber}`}
+                        {isCompleted ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : `0${stop.stopNumber}`}
+                      </div>
+                      <div className="absolute bottom-0.5 right-0.5 max-w-[90%] truncate px-1 py-0.2 rounded bg-black/60 backdrop-blur-xs text-[8px] text-white/80 font-mono">
+                        {imageMeta.author}
                       </div>
                     </div>
 
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-base text-gray-900">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-base text-gray-950 font-sans">
                           {stop.experienceName}
                         </span>
-                        <span className="font-urdu text-xs text-[#1A73E8] font-semibold">
+                        <span className="font-urdu text-xs text-[#EA4335] font-semibold">
                           {stop.urduName}
                         </span>
                         {isCurrent && (
@@ -472,20 +470,30 @@ export const Journey: React.FC<JourneyProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-gray-500 text-xs">
-                        {stop.arrivalTime} - {stop.departureTime} • {stop.area} • Setting: {stop.indoorOutdoor}
+                      <p className="text-gray-500 text-xs flex flex-wrap items-center gap-2">
+                        <span className="flex items-center gap-1 font-mono">
+                          <Clock className="w-3 h-3 text-gray-400" />
+                          <span>{stop.arrivalTime} – {stop.departureTime}</span>
+                        </span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-gray-400" />
+                          <span>{stop.area}</span>
+                        </span>
+                        <span>•</span>
+                        <span className="capitalize">{stop.indoorOutdoor}</span>
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-4 text-xs pt-2 sm:pt-0 border-t sm:border-0 border-gray-100">
+                  <div className="flex items-center justify-between sm:justify-end gap-4 text-xs pt-2 sm:pt-0 border-t sm:border-0 border-gray-100 shrink-0">
                     <div className="text-right">
-                      <span className="font-mono font-bold text-gray-900 block">
+                      <span className="font-mono font-bold text-gray-950 block text-sm">
                         PKR {stop.netCostPKR.toLocaleString()}
                       </span>
                       {stop.appliedOffer && (
                         <span className="text-[10px] text-[#0F9D58] font-medium">
-                          Includes offer discount
+                          Offer applied
                         </span>
                       )}
                     </div>
@@ -501,7 +509,7 @@ export const Journey: React.FC<JourneyProps> = ({
                           setActualSpentSoFar(actualSpentSoFar + stop.netCostPKR);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs font-semibold cursor-pointer transition-colors"
+                      className="px-3.5 py-1.5 rounded-xl border border-gray-300 hover:bg-gray-100 text-gray-800 text-xs font-bold cursor-pointer transition-colors bg-white shadow-2xs"
                     >
                       {isCompleted ? 'Revisit' : 'Mark Done'}
                     </button>
@@ -520,12 +528,12 @@ export const Journey: React.FC<JourneyProps> = ({
         <div className="space-y-2 border-b border-gray-800 pb-5 relative z-10">
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-[#FBBC04]" />
-            <h2 className="text-2xl font-extrabold text-white tracking-tight">
-              Adaptive Disruption & Replanning Lab
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-sans">
+              Adaptive Disruption & Replanning Simulation
             </h2>
           </div>
           <p className="text-gray-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-            Simulate real travel disruptions. Rawaan preserves your completed stops, locks in your actual spending, and computes compliant alternatives via the deterministic replanning engine.
+            Simulate real travel disruptions. Rawaan preserves your completed stops, locks in your actual spending, and computes compliant alternatives via deterministic replanning.
           </p>
         </div>
 
@@ -536,11 +544,11 @@ export const Journey: React.FC<JourneyProps> = ({
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {[
-              { type: 'rain' as const, label: 'Heavy Monsoon Rain', icon: CloudRain, desc: 'Invalidates outdoor spots' },
-              { type: 'venue_closure' as const, label: 'Emergency Venue Closure', icon: ShieldAlert, desc: 'Target venue closed' },
-              { type: 'traffic_congestion' as const, label: 'Severe Traffic Jam', icon: Car, desc: 'GT / Jamrud Road delay' },
-              { type: 'expired_offer' as const, label: 'Voucher Expired / Rejected', icon: Tag, desc: 'Pricing disparity check' },
-              { type: 'combined_rain_and_closure' as const, label: 'Combined Rain + Closure', icon: AlertTriangle, desc: 'High difficulty composite' },
+              { type: 'rain' as const, label: 'Heavy Monsoon Rain', icon: CloudRain, desc: 'Substitutes flooded outdoor bazaars' },
+              { type: 'venue_closure' as const, label: 'Emergency Venue Closure', icon: ShieldAlert, desc: 'Replaces closed landmark' },
+              { type: 'traffic_congestion' as const, label: 'Severe Traffic Jam', icon: Car, desc: 'GT / Jamrud Road delay adjustment' },
+              { type: 'expired_offer' as const, label: 'Voucher Expired / Rejected', icon: Tag, desc: 'Recalculates budget math' },
+              { type: 'combined_rain_and_closure' as const, label: 'Combined Rain + Closure', icon: AlertTriangle, desc: 'Composite disruption test' },
             ].map((sc) => {
               const Icon = sc.icon;
               const isSelected = disruptionType === sc.type;
@@ -549,7 +557,7 @@ export const Journey: React.FC<JourneyProps> = ({
                   key={sc.type}
                   type="button"
                   onClick={() => selectDisruptionPreset(sc.type)}
-                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer ${
+                  className={`p-4 rounded-2xl text-left border transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-[#1A73E8] text-white border-[#1A73E8] shadow-lg ring-2 ring-[#1A73E8]/40'
                       : 'bg-[#1E293B] text-gray-300 border-gray-800 hover:bg-[#334155]'
@@ -568,7 +576,7 @@ export const Journey: React.FC<JourneyProps> = ({
 
         {/* Dynamic Disruption Inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs relative z-10">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <span className="text-gray-300 font-semibold">Simulated Spend So Far (PKR)</span>
             <input
               type="number"
@@ -576,12 +584,12 @@ export const Journey: React.FC<JourneyProps> = ({
               onChange={(e) => setActualSpentSoFar(Number(e.target.value))}
               className="w-full bg-[#1E293B] border border-gray-700 rounded-xl px-3 py-2.5 text-white font-mono outline-none focus:border-[#1A73E8]"
             />
-            <span className="text-[10px] text-gray-400">
+            <span className="text-[11px] text-gray-400">
               Money already paid is immutable in revised total calculation
             </span>
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <span className="text-gray-300 font-semibold">Disruption Detail</span>
             <input
               type="text"
@@ -589,7 +597,7 @@ export const Journey: React.FC<JourneyProps> = ({
               onChange={(e) => setDisruptionNote(e.target.value)}
               className="w-full bg-[#1E293B] border border-gray-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-[#1A73E8]"
             />
-            <span className="text-[10px] text-gray-400">
+            <span className="text-[11px] text-gray-400">
               Context passed to Gemini / deterministic replanner
             </span>
           </div>
@@ -601,16 +609,16 @@ export const Journey: React.FC<JourneyProps> = ({
             type="button"
             disabled={replanning}
             onClick={handleTriggerReplan}
-            className="w-full py-4 rounded-2xl bg-[#FBBC04] hover:bg-[#EAA800] text-gray-900 font-bold text-sm transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full py-4 rounded-2xl bg-[#FBBC04] hover:bg-[#EAA800] text-gray-950 font-bold text-sm transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {replanning ? (
               <>
-                <span className="w-4 h-4 border-2 border-gray-900/30 border-t-gray-900 rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-gray-950/30 border-t-gray-950 rounded-full animate-spin" />
                 <span>Orchestrating Adaptive Replanning Proposal...</span>
               </>
             ) : (
               <>
-                <RefreshCw className="w-4 h-4 text-gray-900" />
+                <RefreshCw className="w-4 h-4 text-gray-950" />
                 <span>Trigger Adaptive Replanning ({disruptionType.replace(/_/g, ' ')})</span>
               </>
             )}
@@ -641,7 +649,7 @@ export const Journey: React.FC<JourneyProps> = ({
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Revised Itinerary Proposal Available</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight font-sans">
                 Traveler Approval Required
               </h2>
               <p className="text-gray-600 text-sm">{proposal.userPrompt}</p>

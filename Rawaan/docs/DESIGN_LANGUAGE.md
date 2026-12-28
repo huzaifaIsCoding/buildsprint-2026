@@ -88,3 +88,48 @@ bg-gradient-to-r from-[#1A73E8] via-[#EA4335] via-[#FBBC04] to-[#0F9D58]
    - **Approved**: *"Live Day Adaptation"*, *"Checks venue timings so you never arrive at closed gates"*, *"Authentic Local Timings"*, *"Transparent PKR Budgets"*.
 3. **Peshawar Authenticity**: Accurately ground all transit (Zu BRT Stations, Malik Saad Shaheed, Saddar, University Road), heritage (Pinjrakari, Sethi Mohallah, Gor Khatri), and food (Shinwari karahi, Namak Mandi, cardamom qahwa, tandoor bread).
 4. **Honest Operational Disclaimers**: Transparently state that prices and timings represent verified realistic models rather than claiming live satellite telemetry.
+
+---
+
+## 6. Standard Component Patterns
+
+### Photo Attribution Pills
+Every authentic landmark photograph must display a subtle, non-intrusive credit overlay:
+```tsx
+<span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-sm">
+  <Camera className="h-3 w-3 text-white/70" />
+  Photo: {imageMeta.author} • {imageMeta.license}
+</span>
+```
+- Placement: Bottom-left or bottom-right of image containers.
+- Styling: Semi-transparent obsidian black (`bg-black/60`) with backdrop blur (`backdrop-blur-sm`).
+- Guarantees complete cultural and copyright transparency for all 32 curated venues.
+
+### Planner Group Steppers & Budget Anchors
+- **Group Steppers**: Intuitive `+` and `-` circular buttons for Adults, Children, and Seniors with live total traveler badges.
+- **Budget Slider with Quick Anchors**: Responsive range slider flanked by quick-selection chips (`PKR 5,000`, `PKR 7,500`, `PKR 10,000`, `PKR 15,000`, `PKR 22,000`) and clear budget level labels (Budget-Friendly, Moderate, Premium).
+- **Date & Friday Jummah Prayer Advisory**: Automatic amber banner (`bg-amber-50 border-amber-200 text-amber-900`) warning when a planned date is a Friday (prayer break 12:45–14:15).
+
+### Itinerary At-a-Glance Comparison Matrix
+Before displaying sequential stop details, Results presents a side-by-side comparison table:
+- Evaluates Route Option 1 vs. Route Option 2 across:
+  - **Net Group Cost** (PKR with discount savings badge)
+  - **Total Duration** (Hours & Minutes)
+  - **Stop Count** (e.g. 4 Curated Spots)
+  - **Thematic Character** (e.g. Heritage & Cultural Depth vs. Gastronomy & Living Bazaars)
+- Highlights the recommended option with a signature DevFest Azure badge (`#1A73E8`).
+
+### Financial Transparency Ledger
+Summary stat card strip placed on both Results and Journey:
+- **Net Cost / Projected Total**: Bold PKR amount with verified transit & activity breakdown.
+- **Verified Savings**: Emerald green badge (`text-emerald-700 bg-emerald-50`) tallying promotional offer voucher discounts.
+- **Remaining Budget Cushion**: Remaining PKR buffer showing exact financial margin.
+- **Total Duration / Pacing**: Start time to end time with calculated transit legs.
+
+### Live Journey & Adaptive Replanning Banner
+- **Stop Checklist**: Interactive check-off indicators allowing travelers to mark visited locations or revert if necessary.
+- **Replanning Proposal Banner**: Displayed when a disruption is simulated or encountered:
+  - Clean explanation of the disruption trigger (e.g., Monsoon rain or early venue closure).
+  - Clear breakdown of changes: completed stops preserved, affected outdoor/closed stops swapped for indoor alternatives.
+  - Financial impact delta: difference between original budget and revised total.
+  - Distinct **Accept & Update Journey** (DevFest Azure) and **Decline & Keep Current** (neutral outline) buttons.

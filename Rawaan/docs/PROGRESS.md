@@ -10,7 +10,8 @@
 | **Stage 3** | **UI/UX & Complete Redesign** | **Completed** | Contemporary Cultural Editorial design system, authentic curated photography (11 high-res assets), paper grain textures, truck-art ribbon accents, redesigned 5-page experience, Playwright visual inspection, 12 new screenshots |
 | **Stage 3A** | **Image Pipeline Investigation** | **Completed** | Vertex AI multimodal investigation, model lifecycle verification (`gemini-2.5-flash-image`), decoupled dev script (`scripts/generate-artwork.ts`) |
 | **Stage 3B** | **Homepage Refinement (Simplicity & Aesthetics)** | **Completed** | 5-section editorial narrative, Hero Concept A (Archival Editorial Folio), dynamic mood-to-planner linking, interactive replan demo, Playwright inspection & refinement passes, desktop/mobile screenshots |
-| **Stage 3C** | **Approved Homepage Implementation** | **Completed** | Production cultural artwork kit (8 assets optimized to WebP), borderless signature hero collage, clean spacious navbar, 4 mood categories prefilling planner, authentic photography, interactive sunny/rainy replanning demo, light footer with Bab-e-Khyber skyline, 46/46 tests passed |
+| **Stage 3D** | **Approved Homepage Baseline** | **Completed** | DevFest palette balancing, spacing and copy simplification, tactile category cards, verified landmark deep-linking, Bab-e-Khyber skyline footer |
+| **Stage 3E** | **Remaining Screens & Complete UI/UX Refinement** | **Completed** | Complete overhaul of Explore, Plan, Results, and Journey screens; 19 authentic location photos with attribution pills; bug fixes (family vs social, photo attribution, timing claims, category reset); Playwright visual testing at desktop & mobile; 46/46 tests passed |
 | **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
@@ -326,3 +327,61 @@
 - [x] **Automated Tests & Production Build**:
   - All 46/46 verification tests pass (100%).
   - Clean production build (`npm run build`) with zero warnings.
+
+---
+
+## Detailed Stage 3E: Remaining Screens & Complete UI/UX Refinement (Explore, Plan, Results, Journey)
+- [x] **Authentic Curated Photography Pipeline (`client/src/utils/experienceImages.ts`, `docs/ASSETS_CREDITS.md`)**:
+  - Downloaded and integrated 8 additional verified photographs from Wikimedia Commons:
+    - `gor-khatri-caravanserai.jpg` (Tan Afridi, CC BY-SA 4.0) — authentic Gor Khatri caravanserai and shrine complex.
+    - `cunningham-clock-tower.jpg` (Mrjunaidkhalid, CC BY-SA 3.0) — Ghanta Ghar Peshawar.
+    - `bala-hissar-fort.jpg` (Khalid Mahmood, CC BY-SA 3.0) — Historic royal citadel ramparts.
+    - `peshawari-chapli-kabab.jpg` (Chef Nina, CC BY-SA 4.0) — Authentic fried chapli kababs.
+    - `peshawari-chappal-craft.jpg` (Smsulari, CC BY-SA 3.0) — Jahangirpura traditional leather guild.
+    - `tatara-park-hayatabad.jpg` (Umerfarooq821, CC BY-SA 4.0) — Tatara lake & promenade.
+    - `qissa-khwani-street.jpg` (franek2, CC BY-SA 3.0) — Historical street corridor.
+    - `khyber-pass-valley.jpg` (James Abbott, CC BY-SA 3.0) — Mountain pass corridor.
+  - Sourced, verified, and optimized with Sharp to under 400KB.
+  - Created centralized image helper `getExperienceImageMeta()` providing authentic mapping for all 32 venues with explicit author and license attribution pill metadata (`Photo: [Author] • [License]`).
+  - Strict guardrail: Zero stock or AI-generated landmark hallucinations.
+- [x] **Resolved Functional Bugs**:
+  - **Misleading Landmark Photos**: Gor Khatri no longer reuses Sethi House photo; Cunningham Clock Tower, Bala Hissar, and others now feature their own authentic photos.
+  - **Unsupported Timing Claims**: Removed claims of guaranteed venue timings or 100% accuracy across all screens; added clear, transparent disclaimers noting realistic modeled parameters.
+  - **Stale Category Selections**: App navigation now clears `preselectedCategory` on ordinary navigation, preventing sticky category state between views.
+  - **Family vs. Social Disentanglement**: Fixed bug where social interests forced 5-person family profiles. `social` now correctly configures Chai & Storytelling (2 adults, budget PKR 6,000, theme 'food'); `recreation` configures Family Gathering (2 adults, 2 children, 1 senior, budget PKR 9,500). Home page Category 4 now properly navigates to `recreation`.
+- [x] **Screen 1: Explore (`client/src/pages/Explore.tsx`)**:
+  - Cultural editorial header with search bar and DevFest category accent pills.
+  - Rich cards displaying authentic location photography with verified attribution pill overlays (`Photo: [Author] • [License]`).
+  - Accessibility step-free badges, operating hour badges, cluster location pills, and transparent operational data notices.
+  - Modal with detailed heritage description, timing advisories, and direct "Add to My Day" action.
+- [x] **Screen 2: Plan Your Day (`client/src/pages/Plan.tsx`)**:
+  - Clean group steppers (+/- buttons) for adults, children, and seniors with instant total traveler count.
+  - Mobility protection toggle ensuring step-free, wheelchair/elderly friendly routing.
+  - Interactive interest chips with Lucide vector icons and authentic Urdu subtitles.
+  - Responsive budget slider with quick anchor chips (PKR 5k, 7.5k, 10k, 15k, 22k) and budget level guidance.
+  - Planned visit date selector with Friday Jummah prayer advisory (12:45–14:15).
+  - Zu BRT preference toggle and informative loading states.
+- [x] **Screen 3: Results & Itinerary Comparison (`client/src/pages/Results.tsx`)**:
+  - At-a-Glance Route Comparison side-by-side summary matrix (Option 1 vs Option 2: net cost, stop count, total duration, and thematic focus).
+  - Financial transparency ledger displaying Net Cost, Verified Savings, Remaining Budget Cushion, and Total Duration.
+  - Chronological stop-by-stop timeline with authentic photo thumbnails, calculated Zu BRT transit legs (fares, duration, boarding & alighting stations), applied voucher discounts, and local insider tips.
+  - Direct "Start This Journey" CTA activating the selected route in live journey state.
+- [x] **Screen 4: My Journey & Adaptive Replanning (`client/src/pages/Journey.tsx`)**:
+  - Live financial ledger tracking budget ceiling, actual spend so far with real-time variance calculation, remaining cushion, and current stop indicator.
+  - Interactive stop progress timeline allowing travelers to check off completed stops or revisit them.
+  - Dark obsidian Disruption Simulation Lab with scenario presets (Monsoon Rain, Venue Closure, Severe Traffic, Voucher Expired, Combined Rain + Closure) and simulated spend inputs.
+  - Revised itinerary approval banner displaying reason for change, cost impact, timeline adjustment, stop substitution breakdown, and explicit Accept / Decline actions.
+- [x] **App Shell & Layout Polish (`client/src/App.tsx`)**:
+  - Adjusted main content padding to `pt-4 sm:pt-6` ensuring comfortable clearance beneath the sticky navbar.
+  - Preserved the approved finalized Homepage (`client/src/pages/Home.tsx`) untouched.
+- [x] **Autonomous Visual Review with Playwright**:
+  - Inspected all 4 screens at desktop (1440x900) and mobile (390x844) viewports.
+  - Full-page screenshots verified and saved to `docs/screenshots/`:
+    - `refined-desktop-explore.png` & `refined-mobile-explore.png`
+    - `refined-desktop-plan.png` & `refined-mobile-plan.png`
+    - `refined-desktop-results.png` & `refined-mobile-results.png`
+    - `refined-desktop-journey.png` & `refined-mobile-journey.png`
+    - `refined-desktop-journey-replan.png` (active replan state)
+- [x] **Verification Suite & Production Build**:
+  - Test suite: `npm test` executed with **46 / 46 tests passed (100%)**.
+  - Production build: `npm run build` executed cleanly for client and server with 0 errors.

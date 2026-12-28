@@ -265,7 +265,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
           {/* Category 4: Family - Azure Blue DevFest Accent */}
           <button
-            onClick={() => onNavigate('plan', 'social')}
+            onClick={() => onNavigate('plan', 'recreation')}
             className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#1A73E8] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#1A73E8]/60 hover:shadow-md hover:shadow-[#1A73E8]/10 hover:-translate-y-1"
             aria-label="Plan a Family journey with green tea teahouses and shaded parks"
           >
