@@ -17,6 +17,8 @@ import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 interface ExploreProps {
   onSelectExperienceForPlan?: (experience: Experience) => void;
   onNavigateToPlan: () => void;
+  initialQuery?: string;
+  initialCategory?: ExperienceCategory;
 }
 
 const CATEGORIES: { id: ExperienceCategory | 'all'; label: string; urdu: string }[] = [
@@ -75,14 +77,19 @@ function getExperienceImage(exp: Experience): string {
   }
 }
 
-export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onNavigateToPlan }) => {
+export const Explore: React.FC<ExploreProps> = ({
+  onSelectExperienceForPlan,
+  onNavigateToPlan,
+  initialQuery,
+  initialCategory
+}) => {
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<ExperienceCategory | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState(initialQuery || '');
+  const [selectedCategory, setSelectedCategory] = useState<ExperienceCategory | 'all'>(initialCategory || 'all');
   const [selectedCluster, setSelectedCluster] = useState<string>('all');
   const [accessibleOnly, setAccessibleOnly] = useState(false);
   const [offersOnly, setOffersOnly] = useState(false);
@@ -122,6 +129,15 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
         setLoading(false);
       });
   };
+
+  useEffect(() => {
+    if (initialQuery !== undefined) {
+      setSearchQuery(initialQuery);
+    }
+    if (initialCategory) {
+      setSelectedCategory(initialCategory);
+    }
+  }, [initialQuery, initialCategory]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

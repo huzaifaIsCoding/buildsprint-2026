@@ -53,7 +53,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 src="/assets/rawaan/footer/khyber-skyline.png"
                 alt="Bab-e-Khyber gateway skyline illustration"
                 className="h-16 sm:h-20 md:h-22 w-auto max-w-[280px] sm:max-w-[360px] md:max-w-[420px] object-contain opacity-90 select-none pointer-events-none"
-                loading="lazy"
                 width={2172}
                 height={724}
               />

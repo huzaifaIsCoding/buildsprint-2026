@@ -25,6 +25,7 @@ export default function App() {
   const [planRequest, setPlanRequest] = useState<PlanRequest | null>(null);
   const [selectedItinerary, setSelectedItinerary] = useState<Itinerary | null>(null);
   const [preselectedCategory, setPreselectedCategory] = useState<ExperienceCategory | undefined>(undefined);
+  const [exploreQuery, setExploreQuery] = useState<string | undefined>(undefined);
 
   // Check health and connectivity
   useEffect(() => {
@@ -45,9 +46,18 @@ export default function App() {
   }, []);
 
   // Scroll to top on navigation and sync URL
-  const handleSelectTab = (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey', category?: ExperienceCategory) => {
+  const handleSelectTab = (
+    tab: 'home' | 'explore' | 'plan' | 'results' | 'journey',
+    category?: ExperienceCategory,
+    query?: string
+  ) => {
     if (category) {
       setPreselectedCategory(category);
+    }
+    if (query !== undefined) {
+      setExploreQuery(query);
+    } else if (tab === 'explore' && !query) {
+      setExploreQuery(undefined);
     }
     setActiveTab(tab);
     const targetPath = tab === 'home' ? '/' : `/${tab}`;
@@ -75,6 +85,8 @@ export default function App() {
 
         {activeTab === 'explore' && (
           <Explore
+            initialQuery={exploreQuery}
+            initialCategory={preselectedCategory}
             onNavigateToPlan={() => handleSelectTab('plan')}
             onSelectExperienceForPlan={(exp) => {
               setPreselectedCategory(exp.category);

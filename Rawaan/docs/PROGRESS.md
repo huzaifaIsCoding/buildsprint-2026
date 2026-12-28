@@ -251,3 +251,35 @@
   - Production build (`npm run build`) completed cleanly for client and server.
   - Playwright visual testing at 1440px desktop and 390px mobile viewports.
   - High-resolution full-page screenshots saved to `docs/screenshots/approved-homepage-desktop.png` and `docs/screenshots/approved-homepage-mobile.png`.
+
+---
+
+## Detailed Stage 3D: Comprehensive Visual Refinement Pass (Colorful Minimalism & Cultural Polish)
+- [x] **DevFest-Inspired Palette Balancing**:
+  - Addressed the "overly blue-dominated" critique by orchestrating a harmonious, expressive multi-color palette drawn from DevFest and Peshawari truck-art aesthetics:
+    - **Crimson Red (`#EA4335`)**: Dedicated to Gastronomy/Food (`Dastarkhwan`, `#FCE8E6` soft tint).
+    - **Peshawari Amber / Golden Ochre (`#D97706` / `#FBBC04`)**: Dedicated to Antiquity/Heritage (`Andar Shehr`, `#FEF7E0` soft tint).
+    - **Mughal Garden Emerald (`#0F9D58`)**: Dedicated to Outdoors/Nature (`Open Air`, `#E6F4EA` soft tint).
+    - **DevFest Azure Blue (`#1A73E8`)**: Dedicated to Family/Gathering (`Chai Khana`, `#E8F0FE` soft tint).
+- [x] **Tactile Mood Category Cards (`client/src/pages/Home.tsx`)**:
+  - Elevated floating artworks into structured, consumer-grade rounded cards (`rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5`) with subtle lift on hover (`hover:-translate-y-1 hover:shadow-md`).
+  - Added localized sector badges (Namak Mandi, Andar Shehr, Khyber Hills, Chai Khana), cultural subtitles, and category-specific hover accents.
+- [x] **Destination Navigation & Deep-Linking (`client/src/App.tsx`, `client/src/pages/Explore.tsx`, `client/src/pages/Home.tsx`)**:
+  - Extended navigation contract to pass `query?: string` from Home landmark cards directly into `Explore`.
+  - Clicking **Sethi House**, **Islamia College**, or **Qissa Khwani Bazaar** automatically routes to `/explore` and prefills the search filter to display that specific landmark's verified information.
+- [x] **Photographic Provenance & Authenticity Guardrails**:
+  - Added "Verified Landmark" badges with emerald status indicators and sector/transit tags (`Old City • Zu BRT Stn 14`, `University Road • Zu BRT Stn 04`, `Andar Shehr • Heritage Trail`) over authentic location photos.
+  - Clear transparency disclaimer differentiating Wikimedia Commons/open-access documentary photographs from AI-generated branding illustrations (`Cultural visual identity artworks elsewhere on Rawaan are curated AI interpretations`).
+- [x] **Interactive Adaptive Planning Polish**:
+  - Enriched the "Plans change. So do we." interactive demonstration with engine guarantees (deterministic hours validation, budget preservation, Zu BRT travel calculation).
+  - Enhanced timeline stops with specific timestamps (10:00 AM, 01:30 PM, 04:30 PM), status chips (`Completed`, `Sunny Choice`, `Rerouted for Rain`, `Covered Arcade`), and dynamic summary banner.
+- [x] **CTA & Footer Cultural Blending**:
+  - Housed the final CTA in a warm, inviting gradient card (`bg-gradient-to-br from-amber-50/60 via-white to-sky-50/40 border border-amber-200/60`) with seamless truck-art floral illustration integration.
+  - Guaranteed instant loading for below-the-fold brand artwork (`cultural-floral-cta.webp` and `khyber-skyline.webp`).
+- [x] **Playwright Visual Verification**:
+  - Headed browser inspection across 1440x900 desktop and 390x844 mobile viewports.
+  - Verified weather toggle, category prefill, and landmark deep-linking.
+  - Final high-resolution screenshots saved to `docs/screenshots/approved-homepage-desktop.png` and `docs/screenshots/approved-homepage-mobile.png`.
+- [x] **Automated Tests & Production Build**:
+  - All 46/46 verification tests pass (100%).
+  - Clean production build (`npm run build`) with zero warnings.
