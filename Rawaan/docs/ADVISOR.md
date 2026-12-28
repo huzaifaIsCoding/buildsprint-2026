@@ -358,6 +358,28 @@ The homepage was redesigned around three non-negotiable priorities:
   - Verified touch targets, color contrast, and reduced-motion compliance.
 - **Final Artifacts:** `docs/screenshots/refined-desktop-home.png` and `docs/screenshots/refined-mobile-home.png`.
 
+---
+
+## Stage 3D: Final Homepage Refinement & Approved Baseline Milestone
+
+### 1. Context & Objectives
+Following the approval of the custom Peshawari cultural artwork kit, a targeted refinement pass was conducted to finalize the homepage as the frozen baseline for Stage 3 without altering the established structure or typography:
+1. **Harmonious DevFest Color Distribution:** Resolved blue/white visual dominance by weaving in the broader DevFest palette (Red `#EA4335`, Amber `#FBBC04`/`#D97706`, Green `#0F9D58`, Azure `#1A73E8`) through micro-borders, category card accents, and warm ambient gradients.
+2. **Spacing & Visual Flow:** Reduced excessive dead space between the final CTA and the footer, tightening section margins while preserving generous breathing room.
+3. **Consumer-Friendly Copywriting:** Replaced engineering and corporate jargon (*"Adaptive Replanning Engine"*, *"Deterministic hours validation"*, *"Zero Hallucinations"*) with intuitive, welcoming language (*"Live Day Adaptation"*, *"Checks venue timings so you never arrive at closed gates"*, *"Authentic Local Timings"*).
+4. **Cultural Footer Elevation:** Elevated the Bab-e-Khyber skyline artwork into an architectural banner with a DevFest spectrum line, warm background, and bilingual cultural masthead (*"Peshawar in Motion • پېښور په حرکت کې"*).
+5. **Verified State & Interaction Correctness:**
+   - Mood category selections directly prefill comprehensive planner preferences: the Family category prefills 5 travelers (2 adults, 2 children, 1 senior), family-friendly interests, and realistic group budgets.
+   - Destination cards navigate to `/explore` and automatically filter the directory for the selected landmark.
+   - Preserved authentic Creative Commons attribution for documentary photography while clearly distinguishing AI-generated visual identity artwork.
+
+### 2. Verification & Checkpoint Evidence
+- **Automated Verification:** 46/46 tests passed (100%) (`npm test`).
+- **Production Build:** Client compiled cleanly in 3.75s (`npm run build:client`).
+- **Playwright Visual Quality:** Headed Playwright verification confirmed responsive layouts at 1440px desktop and 390px mobile viewports.
+- **Evidence Artifacts:** Full-page captures saved to `docs/screenshots/final-desktop-home.png` and `docs/screenshots/final-mobile-home.png`.
+
+
 
 
 

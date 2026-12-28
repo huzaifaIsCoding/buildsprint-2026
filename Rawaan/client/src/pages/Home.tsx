@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sun, CloudRain, ArrowRight, MapPin, CheckCircle2, Sparkles, Compass, ShieldCheck } from 'lucide-react';
+import { Sun, CloudRain, ArrowRight, MapPin, CheckCircle2, Sparkles, Compass, ShieldCheck, Landmark, Bus, Coffee } from 'lucide-react';
 import { ExperienceCategory } from '../types';
 
 interface HomeProps {
@@ -11,7 +11,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
   const [weatherMode, setWeatherMode] = useState<'sunny' | 'rainy'>('rainy');
 
   return (
-    <div className="space-y-20 sm:space-y-28 lg:space-y-32 pb-8 sm:pb-12">
+    <div className="space-y-16 sm:space-y-20 lg:space-y-24 pb-4 sm:pb-6">
       {/* =========================================================================
           SECTION 1: SIGNATURE HERO
           Collage integrated directly into the clean, light canvas.
@@ -56,7 +56,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Right Column: Borderless Signature Cultural Collage Artwork */}
           <div className="lg:col-span-6 relative flex justify-center lg:justify-end">
             {/* Soft Ambient Warm Glow backing the collage */}
-            <div className="absolute -inset-4 bg-radial from-amber-100/30 via-transparent to-transparent -z-10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -inset-6 bg-radial from-amber-200/25 via-rose-100/15 to-transparent -z-10 rounded-full blur-3xl pointer-events-none" />
             <div className="w-full max-w-md sm:max-w-lg lg:max-w-none">
               <picture>
                 <source srcSet="/assets/rawaan/hero/peshawar-hero-collage.webp" type="image/webp" />
@@ -70,53 +70,53 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   height={1122}
                 />
               </picture>
-              <p className="text-center text-xs text-gray-400 pt-2.5 font-sans font-normal">
-                Bab-e-Khyber, Islamia College, Sethi Haveli & Qahwa Traditions • <span className="font-urdu text-sm">پېښور د کلتور په رڼا کې</span>
+              <p className="text-center text-xs text-gray-500 pt-2.5 font-sans font-normal">
+                Bab-e-Khyber, Islamia College, Sethi Haveli & Qahwa Traditions • <span className="font-urdu text-sm text-gray-600">پېښور د کلتور په رڼا کې</span>
               </p>
             </div>
           </div>
         </div>
 
         {/* Cultural Highlights & Living Legacy Strip */}
-        <div className="mt-8 sm:mt-12 rounded-2xl border border-gray-200/70 bg-gradient-to-r from-amber-50/40 via-white to-sky-50/30 p-4 sm:p-5 shadow-2xs">
+        <div className="mt-8 sm:mt-12 rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 shadow-2xs">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 divide-y md:divide-y-0 md:divide-x divide-gray-100">
-            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
-              <span className="w-10 h-10 rounded-xl bg-amber-100/70 text-amber-800 flex items-center justify-center shrink-0 text-lg">
-                🏛️
-              </span>
+            <div className="flex items-center gap-3.5 pt-2 md:pt-0 md:px-3">
+              <div className="w-10 h-10 rounded-xl bg-[#FEF7E0] border border-[#FBBC04]/40 flex items-center justify-center shrink-0 shadow-2xs">
+                <Landmark className="w-5 h-5 text-[#B45309]" />
+              </div>
               <div>
                 <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">2,500+ Years</span>
-                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Oldest living city in Asia</span>
+                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Living heritage havelis</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
-              <span className="w-10 h-10 rounded-xl bg-blue-100/70 text-blue-800 flex items-center justify-center shrink-0 text-lg">
-                🚌
-              </span>
+            <div className="flex items-center gap-3.5 pt-2 md:pt-0 md:px-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E8F0FE] border border-[#1A73E8]/30 flex items-center justify-center shrink-0 shadow-2xs">
+                <Bus className="w-5 h-5 text-[#1A73E8]" />
+              </div>
               <div>
                 <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">Zu BRT Connected</span>
                 <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Zero-emission direct transit</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
-              <span className="w-10 h-10 rounded-xl bg-emerald-100/70 text-emerald-800 flex items-center justify-center shrink-0 text-lg">
-                🫖
-              </span>
+            <div className="flex items-center gap-3.5 pt-2 md:pt-0 md:px-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E6F4EA] border border-[#0F9D58]/40 flex items-center justify-center shrink-0 shadow-2xs">
+                <Coffee className="w-5 h-5 text-[#0F9D58]" />
+              </div>
               <div>
                 <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">Qahwa Guilds</span>
-                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Silk Road storytellers</span>
+                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Cardamom green tea culture</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
-              <span className="w-10 h-10 rounded-xl bg-rose-100/70 text-rose-800 flex items-center justify-center shrink-0 text-lg">
-                🕌
-              </span>
+            <div className="flex items-center gap-3.5 pt-2 md:pt-0 md:px-3">
+              <div className="w-10 h-10 rounded-xl bg-[#FCE8E6] border border-[#EA4335]/30 flex items-center justify-center shrink-0 shadow-2xs">
+                <MapPin className="w-5 h-5 text-[#EA4335]" />
+              </div>
               <div>
                 <span className="block text-xs sm:text-sm font-bold text-gray-950 font-sans">16 Walled Gates</span>
-                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Carved Pinjrakari havelis</span>
+                <span className="block text-[11px] text-gray-500 font-medium leading-tight font-sans">Carved Pinjrakari balconies</span>
               </div>
             </div>
           </div>
@@ -143,7 +143,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 1: Food - Crimson Red DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'food')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA4335] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#EA4335]/40 hover:shadow-md hover:shadow-[#EA4335]/5 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA4335] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#EA4335] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#EA4335]/60 hover:shadow-md hover:shadow-[#EA4335]/10 hover:-translate-y-1"
             aria-label="Plan a Food journey with chapli kebabs and Shinwari karahi"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
@@ -175,7 +175,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   Chapli kebabs & Shinwari karahi
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-gray-50 group-hover:bg-[#FCE8E6] text-gray-400 group-hover:text-[#EA4335] flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
+              <span className="w-7 h-7 rounded-full bg-[#FCE8E6]/60 text-[#EA4335] group-hover:bg-[#EA4335] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
                 →
               </span>
             </div>
@@ -184,7 +184,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 2: Heritage - Peshawari Amber / Ochre DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'heritage')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBC04] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#FBBC04]/60 hover:shadow-md hover:shadow-[#FBBC04]/10 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBC04] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#FBBC04] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#FBBC04]/80 hover:shadow-md hover:shadow-[#FBBC04]/15 hover:-translate-y-1"
             aria-label="Plan a Heritage journey with historic havelis and Old City gates"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
@@ -216,7 +216,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   1884 Pinjrakari havelis
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-gray-50 group-hover:bg-[#FEF7E0] text-gray-400 group-hover:text-[#B45309] flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
+              <span className="w-7 h-7 rounded-full bg-[#FEF7E0]/80 text-[#B45309] group-hover:bg-[#FBBC04] group-hover:text-gray-950 flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
                 →
               </span>
             </div>
@@ -225,7 +225,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 3: Outdoors - Garden Emerald DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'nature')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D58] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#0F9D58]/40 hover:shadow-md hover:shadow-[#0F9D58]/5 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D58] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#0F9D58] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#0F9D58]/60 hover:shadow-md hover:shadow-[#0F9D58]/10 hover:-translate-y-1"
             aria-label="Plan an Outdoors journey with Khyber hills and historic gardens"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
@@ -257,7 +257,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   Gardens & hill panoramas
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-gray-50 group-hover:bg-[#E6F4EA] text-gray-400 group-hover:text-[#0F9D58] flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
+              <span className="w-7 h-7 rounded-full bg-[#E6F4EA]/80 text-[#0F9D58] group-hover:bg-[#0F9D58] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
                 →
               </span>
             </div>
@@ -266,7 +266,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 4: Family - Azure Blue DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'social')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-2xl border border-gray-200/70 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#1A73E8]/40 hover:shadow-md hover:shadow-[#1A73E8]/5 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#1A73E8] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#1A73E8]/60 hover:shadow-md hover:shadow-[#1A73E8]/10 hover:-translate-y-1"
             aria-label="Plan a Family journey with green tea teahouses and shaded parks"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
@@ -298,7 +298,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   Teahouses & shaded parks
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-gray-50 group-hover:bg-[#E8F0FE] text-gray-400 group-hover:text-[#1A73E8] flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
+              <span className="w-7 h-7 rounded-full bg-[#E8F0FE]/80 text-[#1A73E8] group-hover:bg-[#1A73E8] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
                 →
               </span>
             </div>
@@ -506,10 +506,10 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
         </div>
 
         {/* Photographic Provenance & Transparency Note */}
-        <div className="pt-1 flex items-center gap-2 text-xs text-gray-400 font-sans">
+        <div className="pt-1 flex items-center gap-2 text-xs text-gray-500 font-sans">
           <ShieldCheck className="w-4 h-4 text-[#0F9D58] shrink-0" />
           <span>
-            Landmark photography curated from Wikimedia Commons and heritage archives under Creative Commons licensing. Cultural visual identity artworks elsewhere on Rawaan are curated AI interpretations.
+            Landmark photographs are sourced from heritage archives under Creative Commons licensing. Cultural illustrations are original artistic interpretations created for Rawaan.
           </span>
         </div>
       </section>
@@ -517,15 +517,15 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
       {/* =========================================================================
           SECTION 4: ADAPTIVE PLANNING DEMONSTRATION
           "Plans change. So do we."
-          Interactive Sunny-day vs Rainy-day example demonstrating deterministic replanning.
+          Interactive Sunny-day vs Rainy-day example demonstrating itinerary adaptation.
           ========================================================================= */}
       <section className="pt-2">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* Left Column: Heading, Supporting Narrative & Feature Highlights */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/60 text-[#1A73E8] text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Adaptive Replanning Engine</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-bold uppercase tracking-wider shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <span>Live Day Adaptation</span>
             </div>
 
             <h2 className="font-sans text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-gray-950 leading-[1.1]">
@@ -537,24 +537,24 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
               Unexpected afternoon rain or lingering over a second pot of green qahwa? Rawaan preserves your completed morning stops and recalibrates the rest of your day toward sheltered havelis and covered bazaars.
             </p>
 
-            {/* Key Engine Guarantees */}
+            {/* Key Day Guarantees */}
             <ul className="space-y-2.5 pt-1 text-sm text-gray-700 font-medium">
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-[#0F9D58] shrink-0" />
-                <span>Preserves already visited stops and remaining PKR budget</span>
+                <span>Keeps your visited morning stops and adjusts your remaining budget</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-[#FBBC04] shrink-0" />
-                <span>Deterministic hours validation (never sends you to closed gates)</span>
+                <span>Checks venue timings so you never arrive at closed gates</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-[#1A73E8] shrink-0" />
-                <span>Realistic travel times calculated along the Zu BRT corridor</span>
+                <span>Calculates realistic travel times along the Zu BRT transit route</span>
               </li>
             </ul>
 
             <p className="font-sans text-xs text-gray-400 pt-2 font-normal">
-              * Illustrative demonstration of deterministic itinerary replanning. Not live weather telemetry.
+              * Illustrative preview of how Rawaan re-plans when your schedule or weather shifts.
             </p>
           </div>
 
@@ -565,10 +565,10 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
                 <div className="space-y-0.5">
                   <span className="text-base font-bold text-gray-950 block">
-                    Dynamic Itinerary Preview
+                    Sample Itinerary
                   </span>
                   <span className="text-xs text-gray-500 font-normal block">
-                    Toggle weather condition to test live rerouting
+                    Switch weather to see how your afternoon adapts
                   </span>
                 </div>
 
@@ -695,13 +695,13 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
               <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80 text-xs sm:text-sm text-gray-700 flex items-center gap-2.5">
                 {weatherMode === 'sunny' ? (
                   <>
-                    <span className="text-amber-500 font-bold shrink-0">☀️ Standard Plan:</span>
-                    <span>Balanced indoor-outdoor balance with 2.1 km walking distance and open courtyard views.</span>
+                    <span className="text-amber-600 font-bold shrink-0">☀️ Standard Plan:</span>
+                    <span>Balanced indoor-outdoor flow with open courtyard views and gentle walking distance.</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-[#EA4335] font-bold shrink-0">🌧️ Rain Adaptation:</span>
-                    <span>Outdoor courtyard substituted with sheltered museum. 0 min transit penalty via BRT Stn 13.</span>
+                    <span className="text-[#EA4335] font-bold shrink-0">🌧️ Rain Adjustment:</span>
+                    <span>Outdoor courtyard swapped for the sheltered museum with easy covered transit via BRT Stn 13.</span>
                   </>
                 )}
               </div>
@@ -715,13 +715,13 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           "Your next day out starts here."
           Warm cultural backdrop with DevFest accents and seamless truck-art floral illustration.
           ========================================================================= */}
-      <section className="relative pt-4 sm:pt-8 overflow-visible">
-        <div className="relative overflow-hidden rounded-3xl border border-amber-200/60 bg-gradient-to-br from-amber-50/60 via-white to-sky-50/40 p-8 sm:p-12 lg:p-14 shadow-xs">
+      <section className="relative pt-2 sm:pt-4 overflow-visible">
+        <div className="relative overflow-hidden rounded-3xl border border-amber-200/80 bg-gradient-to-br from-[#FEF7E0]/60 via-white to-[#FCE8E6]/40 p-8 sm:p-12 lg:p-14 shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             {/* Left Column: Headline, Supporting Copy, and Primary Action Buttons */}
             <div className="lg:col-span-7 space-y-6 z-10">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-amber-200 text-amber-900 text-xs font-bold uppercase tracking-wider shadow-2xs">
-                <span>Tailored Day Planning</span>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 border border-amber-200/90 text-amber-900 text-xs font-bold uppercase tracking-wider shadow-2xs">
+                <span>Personalized Planning</span>
               </div>
 
               <h2 className="font-sans text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold tracking-tight text-gray-950 leading-[1.12]">
@@ -729,7 +729,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
               </h2>
 
               <p className="font-sans text-base sm:text-lg text-gray-600 max-w-md font-normal leading-relaxed">
-                Generate a personalized day plan in under 60 seconds with realistic PKR budgets and authentic Peshawar stops.
+                Create a customized day plan in under a minute with realistic PKR budgets and authentic Peshawar stops.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">

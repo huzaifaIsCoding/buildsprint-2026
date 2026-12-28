@@ -248,6 +248,49 @@
   - Light footer matching design mockup with brandmark, navigation links, and Bab-e-Khyber monochrome skyline.
 - [x] **Quality Assurance & Evidence**:
   - 46/46 automated backend verification tests passed.
+
+---
+
+## Detailed Stage 3D: Final Homepage Refinement (Approved Baseline Milestone)
+- [x] **Color Balance & DevFest Palette Harmonization**:
+  - Balanced the previous blue-and-white dominance by introducing subtle, culturally expressive accents using the complete DevFest palette (Red `#EA4335`, Yellow/Ochre `#FBBC04`/`#D97706`, Green/Jade `#0F9D58`, Azure `#1A73E8`).
+  - Added subtle DevFest top accent borders to the 4 Mood Category cards (`border-t-2 border-t-[#EA4335]`, `border-t-2 border-t-[#FBBC04]`, `border-t-2 border-t-[#0F9D58]`, `border-t-2 border-t-[#1A73E8]`) with matching soft hover glows.
+  - Enriched the Cultural Highlights strip with vector icons (Landmark, Bus, Coffee, MapPin) in amber, sky blue, emerald, and coral tint badges, eliminating broken OS emoji rendering on Windows.
+  - Enriched the hero background with subtle radial warm sand ambient glow behind the cultural collage.
+  - Saffron-amber and soft rose gradient background on the final CTA container celebrating the truck-art floral illustration.
+- [x] **Spacing and Visual Flow Refinement**:
+  - Replaced excessive vertical gaps (`space-y-32` and `mt-28` totaling 160px+ dead space before footer) with harmonious, comfortable breathing room (`space-y-16 sm:space-y-20 lg:space-y-24` and `mt-12 sm:mt-16` on footer).
+- [x] **Copywriting Simplification & Corporate Terminology Removal**:
+  - Replaced technical and SaaS jargon with welcoming, human-centered copy:
+    - *"Adaptive Replanning Engine"* → *"Live Day Adaptation"*
+    - *"Deterministic hours validation"* → *"Checks venue timings so you never arrive at closed gates"*
+    - *"Preserves already visited stops and remaining PKR budget"* → *"Keeps your visited morning stops and adjusts your remaining budget"*
+    - *"Realistic travel times calculated along the Zu BRT corridor"* → *"Calculates realistic travel times along the Zu BRT transit route"*
+    - *"Zero Hallucinations"* → *"Authentic Local Timings"*
+    - *"Deterministic constraint validation"* → *"Clear, realistic budgets and authentic havelis"*
+  - Simplified photographic provenance note: *"Landmark photographs are sourced from heritage archives under Creative Commons licensing. Cultural illustrations are original artistic interpretations created for Rawaan."*
+- [x] **Cultural Footer Elevation & Skyline Integration (`client/src/components/common/Footer.tsx`)**:
+  - Transformed the footer from a cold corporate table into a culturally grounded architectural anchor.
+  - Integrated the Bab-e-Khyber skyline artwork into a warm banner with a top DevFest spectrum line (`2px`), clear contrast, and bilingual heading *"Peshawar in Motion • پېښور په حرکت کې"*.
+  - Organized intuitive navigation columns: Discover, Plan Your Day, and DevFest 2026.
+  - Replaced tech-heavy jargon with warm cultural companion copy and verified local landmarks.
+- [x] **Functional & Visual Correctness**:
+  - Verified that mood selections translate into meaningful planner preferences:
+    - **Family Category**: Prefills 5 travelers (2 adults, 2 children, 1 senior), balanced theme, PKR 9,000 budget, and family-friendly interests (`social`, `nature`, `recreation`, `food`).
+    - **Food Category**: Prefills 2 travelers, food theme, PKR 6,500 budget, and culinary interests (`food`, `social`).
+    - **Heritage Category**: Prefills 4 travelers (including senior & child), heritage theme, PKR 8,000 budget, and heritage interests (`heritage`, `craft`).
+    - **Outdoors Category**: Prefills outdoor & nature interests with balanced theme and PKR 7,000 budget.
+  - Destination cards: Clicking Sethi House, Islamia College, or Qissa Khwani Bazaar correctly navigates to `/explore` and filters for the selected landmark.
+  - Card typography: Destination card headings use highly legible `Plus Jakarta Sans` bold with authentic Urdu subtitles (`سیٹھی ہاؤس`, `اسلامیہ کالج`, `قصہ خوانی بازار`).
+  - Mobile responsiveness: Verified clean layout on 390px mobile with accessible hamburger drawer and properly scaled artwork.
+- [x] **Playwright Visual Quality Verification**:
+  - Inspected desktop (1440x900) and mobile (390x844) viewports using Playwright.
+  - Verified visual balance, typography, spacing, and interaction states.
+  - Full-page screenshots captured and saved to `docs/screenshots/final-desktop-home.png` and `docs/screenshots/final-mobile-home.png`.
+- [x] **Production Build & Test Suite**:
+  - Client build: `npm run build:client` completed with 0 errors in 3.75s.
+  - Test suite: `npm test` verified 46/46 tests passed (100%).
+
   - Production build (`npm run build`) completed cleanly for client and server.
   - Playwright visual testing at 1440px desktop and 390px mobile viewports.
   - High-resolution full-page screenshots saved to `docs/screenshots/approved-homepage-desktop.png` and `docs/screenshots/approved-homepage-mobile.png`.

@@ -25,76 +25,96 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* DevFest Cultural Spectrum Top Line */}
       <div className="h-[2.5px] w-full bg-gradient-to-r from-[#1A73E8] via-[#EA4335] via-[#FBBC04] to-[#0F9D58]" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[4.25rem] flex items-center justify-between gap-4">
-        {/* Brandmark and Cultural Subtitle */}
-        <div className="flex items-center gap-3">
-          <button
-            className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-lg p-1 -ml-1 text-left"
-            onClick={() => handleNavClick('home')}
-            aria-label="Rawaan Home"
-          >
-            <RawaanBrandmark size="md" />
-          </button>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[4.25rem] relative flex items-center justify-between">
+        {/* Brandmark - Left Anchored */}
+        <button
+          className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-lg p-1 -ml-1 text-left z-10"
+          onClick={() => handleNavClick('home')}
+          aria-label="Rawaan Home"
+        >
+          <RawaanBrandmark size="md" />
+        </button>
 
-          <div className="hidden lg:flex items-center gap-2 pl-3 border-l border-gray-200/90 text-xs font-semibold text-gray-500 font-sans">
-            <span>Peshawar Cultural Navigator</span>
-            <span className="text-gray-300">•</span>
-            <span className="font-urdu text-sm text-gray-600 font-normal">پېښور</span>
-          </div>
-        </div>
-
-        {/* Desktop Navigation Links - Modern Segmented Control */}
+        {/* Desktop Navigation Links - Centered Relative to Entire Navbar */}
         <nav
-          className="hidden md:flex items-center p-1 bg-gray-100/80 border border-gray-200/70 rounded-xl text-sm font-medium backdrop-blur-xs shadow-2xs"
+          className="hidden md:flex items-center gap-1 lg:gap-2 absolute left-1/2 -translate-x-1/2 z-10"
           aria-label="Primary Navigation"
         >
           <button
             onClick={() => handleNavClick('home')}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer select-none ${
+            className={`relative px-4 py-2 text-sm font-semibold transition-colors cursor-pointer select-none group ${
               activeTab === 'home'
-                ? 'text-gray-950 font-bold bg-white shadow-xs border border-gray-200/60'
-                : 'text-gray-600 hover:text-gray-950 hover:bg-white/40'
+                ? 'text-gray-950 font-bold'
+                : 'text-gray-600 hover:text-gray-950'
             }`}
           >
-            Home
+            <span>Home</span>
+            <span
+              className={`absolute bottom-0 left-2.5 right-2.5 h-[2.5px] rounded-full transition-all duration-200 ${
+                activeTab === 'home'
+                  ? 'bg-[#1A73E8] opacity-100 scale-x-100'
+                  : 'bg-gray-300 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+              }`}
+            />
           </button>
 
           <button
             onClick={() => handleNavClick('explore')}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer select-none ${
+            className={`relative px-4 py-2 text-sm font-semibold transition-colors cursor-pointer select-none group ${
               activeTab === 'explore'
-                ? 'text-gray-950 font-bold bg-white shadow-xs border border-gray-200/60'
-                : 'text-gray-600 hover:text-gray-950 hover:bg-white/40'
+                ? 'text-gray-950 font-bold'
+                : 'text-gray-600 hover:text-gray-950'
             }`}
           >
-            Explore
+            <span>Explore</span>
+            <span
+              className={`absolute bottom-0 left-2.5 right-2.5 h-[2.5px] rounded-full transition-all duration-200 ${
+                activeTab === 'explore'
+                  ? 'bg-[#1A73E8] opacity-100 scale-x-100'
+                  : 'bg-gray-300 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+              }`}
+            />
           </button>
 
           <button
             onClick={() => handleNavClick('plan')}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer select-none ${
+            className={`relative px-4 py-2 text-sm font-semibold transition-colors cursor-pointer select-none group ${
               activeTab === 'plan'
-                ? 'text-gray-950 font-bold bg-white shadow-xs border border-gray-200/60'
-                : 'text-gray-600 hover:text-gray-950 hover:bg-white/40'
+                ? 'text-gray-950 font-bold'
+                : 'text-gray-600 hover:text-gray-950'
             }`}
           >
-            Plan a day
+            <span>Plan a day</span>
+            <span
+              className={`absolute bottom-0 left-2.5 right-2.5 h-[2.5px] rounded-full transition-all duration-200 ${
+                activeTab === 'plan'
+                  ? 'bg-[#1A73E8] opacity-100 scale-x-100'
+                  : 'bg-gray-300 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+              }`}
+            />
           </button>
 
           <button
             onClick={() => handleNavClick('journey')}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer select-none ${
+            className={`relative px-4 py-2 text-sm font-semibold transition-colors cursor-pointer select-none group ${
               activeTab === 'journey'
-                ? 'text-gray-950 font-bold bg-white shadow-xs border border-gray-200/60'
-                : 'text-gray-600 hover:text-gray-950 hover:bg-white/40'
+                ? 'text-gray-950 font-bold'
+                : 'text-gray-600 hover:text-gray-950'
             }`}
           >
-            My journey
+            <span>My journey</span>
+            <span
+              className={`absolute bottom-0 left-2.5 right-2.5 h-[2.5px] rounded-full transition-all duration-200 ${
+                activeTab === 'journey'
+                  ? 'bg-[#1A73E8] opacity-100 scale-x-100'
+                  : 'bg-gray-300 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+              }`}
+            />
           </button>
         </nav>
 
-        {/* Right CTA Button */}
-        <div className="hidden md:flex items-center">
+        {/* Right CTA Button - Right Anchored */}
+        <div className="hidden md:flex items-center z-10">
           <button
             onClick={() => handleNavClick('plan')}
             className="px-4.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap active:scale-[0.98] inline-flex items-center gap-1.5 font-sans"

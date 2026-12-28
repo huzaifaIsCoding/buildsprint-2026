@@ -86,12 +86,37 @@ export const Plan: React.FC<PlanProps> = ({ onPlanComplete, preselectedCategory 
 
   React.useEffect(() => {
     if (preselectedCategory) {
-      setSelectedInterests([preselectedCategory]);
-      if (preselectedCategory === 'food') {
+      if (preselectedCategory === 'social') {
+        // Family category selection from homepage
+        setAdults(2);
+        setChildren(2);
+        setSeniiors(1);
+        setSelectedInterests(['social', 'nature', 'recreation', 'food']);
+        setPreferredTheme('balanced');
+        setBudgetLimitPKR(9000);
+      } else if (preselectedCategory === 'food') {
+        setAdults(2);
+        setChildren(0);
+        setSeniiors(0);
+        setSelectedInterests(['food', 'social']);
         setPreferredTheme('food');
+        setBudgetLimitPKR(6500);
       } else if (preselectedCategory === 'heritage') {
+        setAdults(2);
+        setChildren(1);
+        setSeniiors(1);
+        setSelectedInterests(['heritage', 'craft']);
         setPreferredTheme('heritage');
+        setBudgetLimitPKR(8000);
+      } else if (preselectedCategory === 'nature') {
+        setAdults(2);
+        setChildren(1);
+        setSeniiors(0);
+        setSelectedInterests(['nature', 'social']);
+        setPreferredTheme('balanced');
+        setBudgetLimitPKR(7000);
       } else {
+        setSelectedInterests([preselectedCategory]);
         setPreferredTheme('balanced');
       }
     }
