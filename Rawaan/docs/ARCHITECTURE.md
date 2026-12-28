@@ -165,15 +165,19 @@ $$\text{Arrival Time}_{\text{Stop } i} = \text{Departure Time}_{\text{Stop } i-1
 
 ## 6. Independent Development-Time Image Generation Architecture (Stage 3A)
 To establish an autonomous creative direction workflow without dependency on rate-limited chat subagents:
-- **Model Migration (Post-Imagen Retirement):** As per Google's official model lifecycle documentation, legacy Imagen 3 endpoints (`imagen-3.0-generate-002` and `imagen-3.0-fast-generate-001`) were retired on June 30, 2026. The pipeline has been updated to Google's active multimodal image-generation model:
-  - **Active Model:** `gemini-2.5-flash-image` (Generally Available on Vertex AI).
-  - **Pricing:** $0.30 / 1M input tokens, $30.00 / 1M image output tokens (~$0.039 - $0.04 per generated image).
+- **Model Migration & Lifecycle Corrections:**
+  - Legacy Imagen 3 endpoints (`imagen-3.0-generate-002` and `imagen-3.0-fast-generate-001`) were retired on June 30, 2026.
+  - `gemini-2.5-flash` is a text/multimodal input model that supports image input, **not image output**, and was retired on October 20, 2026.
+  - `gemini-2.5-flash-image` (*Nano Banana*) is a valid image-generation model supporting both global and `us-central1` locations.
+  - **Active GA Image Generation Model:** `gemini-3.1-flash-image` (*Nano Banana 2*), generally available on Vertex AI (`global`, `us`, `eu`).
+  - **Pricing Architecture:** Output pricing scales by target resolution: 1K resolution (~1 MP, default) consumes 1,120 tokens (~$0.067/image), adhering strictly to the <$0.10 per image ceiling.
 - **SDK Method & Structure:**
-  - Invoked via `ai.models.generateContent({ model: 'gemini-2.5-flash-image', contents: prompt, config: { responseModalities: [Modality.IMAGE], imageConfig: { aspectRatio: '16:9' } } })`.
+  - Invoked via `ai.models.generateContent({ model: 'gemini-3.1-flash-image', contents: prompt, config: { responseModalities: [Modality.TEXT, Modality.IMAGE], imageConfig: { aspectRatio: '16:9' } } })`.
   - Image data extracted from `candidate.content.parts[].inlineData.data` as base64 bytes.
-- **Region & Endpoint:** `us-central1` (or `global`).
+  - Strict pre-write validation: validates `image/*` MIME type and verifies binary file signature (PNG `\x89PNG\r\n\x1a\n`, JPEG `FF D8 FF`, or WebP `RIFF....WEBP`).
+- **Region & Endpoint:** `global` (`https://global-aiplatform.googleapis.com/`).
 - **Decoupled Execution:** Standalone utility ([`scripts/generate-artwork.ts`](file:///d:/Projects/BuildSprint-2026/Rawaan/scripts/generate-artwork.ts)) invoked via `npx tsx` / `npm run art:preview` / `npm run art:generate`.
-- **Target Assets:** High-resolution 16:9 PNG editorial assets written directly to `client/public/assets/`:
+- **Target Assets:** High-resolution 16:9 editorial assets written directly to `client/public/assets/`:
   - `namak-mandi.png` (Culinary heritage)
   - `sethi-house.png` (Architectural timber craft)
   - `bazaar-craft.png` (Ancient copper & brass artisanship)

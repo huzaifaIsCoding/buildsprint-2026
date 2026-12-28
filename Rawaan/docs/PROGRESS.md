@@ -8,7 +8,7 @@
 | **Stage 2** | **Core Functionality & AI** | **Completed** | Structured Peshawar dataset (32 spots), Gemini tool calling, validation engine, adaptive replanning, REST APIs, 100% verification pass |
 | **Stage 2 Review** | **Advisor Corrections** | **Completed** | Genuine AI planning, interest-based personalization, Gemini replanning, actual spending math, transit timeline validation, offer date checks, ADC auth cleanup, 46/46 verification pass |
 | **Stage 3** | **UI/UX & Visual Identity** | **Completed** | Contemporary Cultural Editorial design system, bespoke Peshawar vector illustrations, responsive 5-page frontend, Playwright verification, 11 screenshots |
-| **Stage 3A** | **Homepage Creative Refinement** | **In Progress** | ADC authentication verified for `gdp-event-reirus`, Imagen 3 retirement corrected, migrated to `gemini-2.5-flash-image`, dry-run verified, ready for test generation |
+| **Stage 3A** | **Homepage Creative Refinement** | **In Progress** | ADC authentication & active billing verified for `gdp-event-reirus`, model lifecycle corrected (`gemini-3.1-flash-image` Nano Banana 2 on global endpoint), safety & binary format validation implemented, test generation executed and diagnostics reported |
 | **Stage 4** | **Integration & Refinement** | Pending | Live Gemini verification, end-to-end edge-case testing, performance tuning |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
@@ -99,9 +99,11 @@
 - [x] Implement decoupled, development-only image-generation script (`scripts/generate-artwork.ts`) using `generateContent` with `Modality.IMAGE`.
 - [x] Configure curated editorial prompts for 4 companion assets (`namak-mandi.png`, `sethi-house.png`, `bazaar-craft.png`, `zu-transit.png`).
 - [x] Verify dry-run compilation and execution (`npm run art:preview`).
-- [x] Document cost breakdown (~$0.04/image; total ~$0.16–$0.64 for complete set).
+- [x] Document cost breakdown (1,120 tokens / ~$0.067 per 1K image; total ~$0.27 for complete set).
 - [x] Add safety controls: enforce explicit single asset selection and non-zero exit code on failure.
-- [x] Verify Google Cloud project billing status (`gdp-event-reirus` billing enabled).
-- [x] Execute single test generation request (`namak-mandi.png`).
-- [x] Investigate regional endpoint routing and model naming (`gemini-2.5-flash` with `responseModalities: ["TEXT", "IMAGE"]` on global endpoint).
-- [ ] Await user approval to execute revised single test generation (`namak-mandi.png`).
+- [x] Implement binary image signature (PNG, JPEG, WebP) and MIME type validation before saving.
+- [x] Verify Google Cloud project billing status (`gdp-event-reirus` billing enabled on account `01F2AB-430595-0A11D1`).
+- [x] Correct model diagnosis per advisor review: `gemini-2.5-flash` retired October 20, 2026 (input-only); `gemini-3.1-flash-image` is active GA image generation model on global endpoint.
+- [x] Execute single test generation request for `namak-mandi.png` with `gemini-3.1-flash-image` on global endpoint.
+- [x] Capture exact API response: HTTP 404 (`{"error":{"message":"exception parsing response","code":404,"status":""}}`) on Vertex AI global publisher endpoint.
+- [x] Stop image-generation troubleshooting immediately per user instructions and await advisor/user direction.

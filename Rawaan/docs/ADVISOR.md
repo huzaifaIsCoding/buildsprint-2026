@@ -250,12 +250,51 @@ Visual validation was performed using Playwright across desktop (1280x800) and m
   - Command: `npx tsx scripts/generate-artwork.ts --asset namak-mandi` (Endpoint: `global`)
   - Duration: 21.00s
   - Outcome: Exited with code 1; `ClientError: got status: 404 . {"error":{"message":"exception parsing response","code":404,"status":""}}`.
-- **Root-Cause Analysis:**
-  - Vertex AI's global publisher model endpoint (`https://global-aiplatform.googleapis.com/v1beta1/projects/gdp-event-reirus/locations/global/publishers/google/models/...`) returned 404 because `gemini-2.5-flash-image` is not a valid publisher model resource ID in Vertex AI.
-  - Per Google's official Vertex AI documentation, the canonical GA multimodal generation model supporting image output is **`gemini-2.5-flash`** configured with `responseModalities: ["TEXT", "IMAGE"]` and `imageConfig: { aspectRatio: "16:9" }`.
-- **Resolution Applied:**
-  - Updated `scripts/generate-artwork.ts` default model to `gemini-2.5-flash` with `responseModalities: [Modality.TEXT, Modality.IMAGE]`.
-  - Maintained zero unapproved repeated calls; awaiting user authorization for the revised single generation test.
+- **Root-Cause Analysis (Superseded by External Advisor Review):**
+  - *Correction:* The hypothesis that `gemini-2.5-flash` was an image output model was incorrect. As confirmed by external advisor review and official Google Cloud documentation, `gemini-2.5-flash` supports image input only (not image output) and was retired on October 20, 2026. `gemini-2.5-flash-image` (Nano Banana) and `gemini-3.1-flash-image` (Nano Banana 2) are the valid multimodal image-generation models.
+
+### 7. Advisor Review & Model Lifecycle Alignment (`gemini-3.1-flash-image`)
+
+- **External Advisor Findings:**
+  1. `gemini-2.5-flash` supports image input, **not image output**, and was retired on October 20, 2026.
+  2. `gemini-2.5-flash-image` (*Nano Banana*) is a valid image-generation model supporting both global and `us-central1` locations.
+  3. `gemini-3.1-flash-image` (*Nano Banana 2*) is an active, generally available multimodal image-generation model on Vertex AI (`global`, `us`, `eu`).
+  - **Official Documentation References:**
+    - Model specification: `https://docs.cloud.google.com/gemini/platform/models/gemini/3-1-flash-image`
+    - Capabilities: `https://docs.cloud.google.com/gemini/platform/models/capabilities/image-generation`
+    - Model versions & lifecycles: `https://docs.cloud.google.com/gemini/platform/models/model-versions`
+
+- **SDK & Pricing Verification:**
+  - **SDK:** `@google/genai` v0.2.0 initialized with `{ vertexai: true, project: 'gdp-event-reirus', location: 'global' }`.
+  - **API Version:** Defaults to Vertex AI `v1beta1` (`VERTEX_AI_API_DEFAULT_VERSION`).
+  - **Pricing Model:** Output image costs scale with resolution:
+    - 512 resolution (~0.25 MP): 747 tokens (~$0.045)
+    - 1K resolution (~1 MP, default): 1,120 tokens (~$0.067) — strictly complies with the authorized <$0.10 ceiling.
+    - 2K resolution (~4 MP): 1,680 tokens (~$0.101)
+  - **Pre-write Safety Controls Added:**
+    - API `mimeType` validation (verifies `image/*`).
+    - Binary magic byte validation: PNG (`\x89PNG\r\n\x1a\n`), JPEG (`FF D8 FF`), and WebP (`RIFF....WEBP`).
+    - Single asset execution constraint (`--asset <name>`, rejects batch `all`) and non-zero exit code (1) on failure.
+
+- **Controlled Generation Execution (`namak-mandi.png`):**
+  - **Pre-flight Confirmation:**
+    - ADC authenticated under `imhuzaifa54@gmail.com`.
+    - Active event billing verified: `billingAccountName: billingAccounts/01F2AB-430595-0A11D1`, `billingEnabled: true`.
+    - Estimated cost: ~$0.067 (within $0.10 ceiling).
+  - **Command:** `npx tsx scripts/generate-artwork.ts --asset namak-mandi`
+  - **Model:** `gemini-3.1-flash-image` on endpoint `global` (`https://global-aiplatform.googleapis.com/`)
+  - **Duration:** 21.00s
+  - **Exit Code:** 1 (Failure handled cleanly per safety controls)
+  - **Exact Error:**
+    ```
+    ClientError: got status: 404 . {"error":{"message":"exception parsing response","code":404,"status":""}}
+        at throwErrorIfNotOK (D:\Projects\BuildSprint-2026\Rawaan\node_modules\@google\genai\src\_api_client.ts:631:27)
+        at <anonymous> (D:\Projects\BuildSprint-2026\Rawaan\node_modules\@google\genai\src\_api_client.ts:400:15)
+        at async Models.Models.generateContent (D:\Projects\BuildSprint-2026\Rawaan\node_modules\@google\genai\src\models.ts:63:12)
+        at async main (D:\Projects\BuildSprint-2026\Rawaan\scripts\generate-artwork.ts:213:24)
+    ```
+  - **Status:** In accordance with the user's explicit directive ("If unsuccessful, stop image-generation troubleshooting and report the exact error"), all further troubleshooting was stopped immediately. Zero unapproved calls were made, and Stage 4 was not initiated.
+
 
 
 

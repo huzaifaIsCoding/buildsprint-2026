@@ -6,13 +6,15 @@ import * as path from 'node:path';
  * Development Utility: Independent Image-Generation for Rawaan Visual Assets
  * Uses official Google GenAI SDK with Google Cloud Vertex AI (Gemini Flash Image).
  *
- * Model: gemini-2.5-flash (Active GA Multimodal Generation Model)
+ * Model: gemini-3.1-flash-image (Nano Banana 2 - Active GA Multimodal Image Generation Model)
  * Endpoint: global (https://global-aiplatform.googleapis.com/)
+ * Pricing: 1,120 tokens (~$0.067) per 1K resolution image output (strictly <= $0.10 ceiling)
  *
  * SAFETY CONTROLS:
  * 1. Live generation strictly requires an explicit asset key (no accidental batch).
  * 2. Non-zero exit code (1) is returned on any failure or missing image bytes.
- * 3. Deep error diagnostics: captures full error cause, status, response, and stack.
+ * 3. Validation of returned image MIME type and binary format signature (PNG/JPEG/WebP).
+ * 4. Deep error diagnostics: captures full error cause, status, response, and stack.
  *
  * NOTE: This is strictly a development-time script and is never bundled
  * or executed in production.
@@ -61,6 +63,62 @@ export const ASSET_CATALOG: Record<string, AssetConfig> = {
   }
 };
 
+interface ImageValidationResult {
+  valid: boolean;
+  detectedFormat: 'png' | 'jpeg' | 'webp' | 'unknown';
+  error?: string;
+}
+
+function validateImageFormat(buffer: Buffer, mimeType?: string): ImageValidationResult {
+  if (!buffer || buffer.length === 0) {
+    return { valid: false, detectedFormat: 'unknown', error: 'Buffer is empty (0 bytes)' };
+  }
+
+  // Validate declared MIME type if provided by API
+  if (mimeType && !mimeType.startsWith('image/')) {
+    return {
+      valid: false,
+      detectedFormat: 'unknown',
+      error: `Invalid MIME type: "${mimeType}". Expected image/* (e.g. image/png, image/jpeg).`
+    };
+  }
+
+  // Check PNG signature: \x89PNG\r\n\x1a\n (89 50 4E 47 0D 0A 1A 0A)
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return { valid: true, detectedFormat: 'png' };
+  }
+
+  // Check JPEG signature: FF D8 FF
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { valid: true, detectedFormat: 'jpeg' };
+  }
+
+  // Check WebP signature: RIFF....WEBP
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return { valid: true, detectedFormat: 'webp' };
+  }
+
+  return {
+    valid: false,
+    detectedFormat: 'unknown',
+    error: `Unrecognized image binary signature (first 8 bytes: ${buffer.subarray(0, Math.min(8, buffer.length)).toString('hex')})`
+  };
+}
+
 function parsePngDimensions(buffer: Buffer): { width: number; height: number } | null {
   try {
     // Check PNG signature: \x89PNG\r\n\x1a\n
@@ -82,7 +140,7 @@ async function main() {
   const assetArgIndex = args.indexOf('--asset');
   const assetKey = assetArgIndex !== -1 ? args[assetArgIndex + 1] : null;
   const modelArgIndex = args.indexOf('--model');
-  const model = modelArgIndex !== -1 ? args[modelArgIndex + 1] : 'gemini-2.5-flash';
+  const model = modelArgIndex !== -1 ? args[modelArgIndex + 1] : 'gemini-3.1-flash-image';
 
   if (showHelp) {
     console.log(`
@@ -93,7 +151,7 @@ Usage:
 Options:
   --dry-run          Preview catalog, prompts, target paths, model and cost without calling API
   --asset <name>     [REQUIRED for live generation] Specific asset: namak-mandi | sethi-house | bazaar-craft | zu-transit
-  --model <id>       Model ID (default: gemini-2.5-flash)
+  --model <id>       Model ID (default: gemini-3.1-flash-image)
   --help, -h         Show this help message
     `);
     return;
@@ -134,7 +192,7 @@ Options:
     console.log(`[Asset] ${asset.title} (${key})`);
     console.log(`  Target File:  ${outputPath}`);
     console.log(`  Aspect Ratio: ${asset.aspectRatio}`);
-    console.log(`  Est. Cost:    ~$0.04 (Image output tokens)`);
+    console.log(`  Est. Cost:    ~$0.067 (1,120 tokens for 1K resolution; <= $0.10 ceiling)`);
     console.log(`  Prompt:       "${asset.prompt.slice(0, 100)}..."\n`);
 
     if (isDryRun) {
@@ -142,7 +200,7 @@ Options:
       continue;
     }
 
-    // Live Generation Execution using Gemini 2.5 Flash Image via generateContent
+    // Live Generation Execution using Gemini 3.1 Flash Image via generateContent
     const startTime = Date.now();
     try {
       console.log(`  Calling Vertex AI Gemini Image API (${model}) on endpoint [${location}]...`);
@@ -167,6 +225,7 @@ Options:
       console.log(`  API call finished in ${(durationMs / 1000).toFixed(2)}s`);
 
       let imageBuffer: Buffer | null = null;
+      let returnedMimeType: string | undefined = undefined;
       let textNote: string = '';
 
       const candidates = response.candidates || [];
@@ -178,13 +237,14 @@ Options:
           }
           if (part.inlineData && part.inlineData.data) {
             imageBuffer = Buffer.from(part.inlineData.data, 'base64');
+            returnedMimeType = part.inlineData.mimeType;
             break;
           }
         }
         if (imageBuffer) break;
       }
 
-      // Safety Requirement 2: Return non-zero exit code if generation fails or no valid image is returned
+      // Safety Requirement 2: Return non-zero exit code if generation fails or no image is returned
       if (!imageBuffer) {
         console.error(`  [FAILED] No image bytes returned for ${key}.`);
         if (textNote) {
@@ -198,6 +258,15 @@ Options:
         process.exit(1);
       }
 
+      // Safety Requirement 3: Validate MIME type and binary file format before saving
+      console.log(`  MIME Type reported by API: ${returnedMimeType || 'unspecified'}`);
+      const validation = validateImageFormat(imageBuffer, returnedMimeType);
+      if (!validation.valid) {
+        console.error(`  [VALIDATION FAILED] Returned payload is not a valid image: ${validation.error}`);
+        process.exit(1);
+      }
+      console.log(`  [VALIDATION PASSED] Detected format: ${validation.detectedFormat.toUpperCase()} (${imageBuffer.length} bytes)`);
+
       if (!fs.existsSync(outputDir)) {
         fs.mkdirSync(outputDir, { recursive: true });
       }
@@ -206,9 +275,11 @@ Options:
       console.log(`  [SUCCESS] Wrote ${imageBuffer.length} bytes to ${outputPath}`);
       console.log(`  Generation Duration: ${(durationMs / 1000).toFixed(2)}s`);
 
-      const dims = parsePngDimensions(imageBuffer);
-      if (dims) {
-        console.log(`  Output Dimensions: ${dims.width}x${dims.height} px`);
+      if (validation.detectedFormat === 'png') {
+        const dims = parsePngDimensions(imageBuffer);
+        if (dims) {
+          console.log(`  Output Dimensions: ${dims.width}x${dims.height} px`);
+        }
       }
 
       if (response.usageMetadata) {
