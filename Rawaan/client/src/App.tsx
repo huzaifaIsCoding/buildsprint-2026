@@ -55,7 +55,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-sans bg-[#FBF8F3] text-stone-900 selection:bg-[#C25E38]/20 selection:text-[#78350F]">
+    <div className="min-h-screen flex flex-col font-sans bg-[#FAFAFA] text-gray-900 selection:bg-[#1A73E8]/20 selection:text-[#1A73E8]">
       {/* Top Editorial Navbar */}
       <Navbar
         activeTab={activeTab}

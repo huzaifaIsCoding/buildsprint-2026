@@ -12,6 +12,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { Experience, ExperienceCategory, AreaCluster } from '../types';
+import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 
 interface ExploreProps {
   onSelectExperienceForPlan?: (experience: Experience) => void;
@@ -135,19 +136,19 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAF5EB] border border-[#E8E0D2] text-[#8C3A1D] text-xs font-semibold tracking-wider mb-2">
-              <span className="w-2 h-2 rounded-full bg-[#C25E38]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-gray-200 text-[#1A73E8] text-xs font-semibold tracking-wider mb-2 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-[#1A73E8]" />
               <span>Verified Local Curations</span>
             </div>
-            <h1 className="font-serif text-3xl sm:text-5xl font-bold text-[#231712]">
+            <h1 className="text-3xl sm:text-5xl font-bold text-gray-900">
               Explore Authentic Peshawar
             </h1>
           </div>
-          <div className="text-xs text-stone-500 font-medium">
-            <span className="font-bold text-[#231712]">{experiences.length}</span> spots matched • 32 total in verified dataset
+          <div className="text-xs text-gray-500 font-medium">
+            <span className="font-bold text-gray-900">{experiences.length}</span> spots matched • 32 total in verified dataset
           </div>
         </div>
-        <p className="text-[#4A3326] text-sm sm:text-base max-w-2xl leading-relaxed">
+        <p className="text-gray-600 text-sm sm:text-base max-w-2xl leading-relaxed">
           Search historic havelis, authentic mutton karahi pits, Mughal caravanserais, and mountain gateways. Every venue includes verified accessibility data, Zu BRT stops, and structured promotional vouchers.
         </p>
       </div>
@@ -156,18 +157,18 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
       <div className="space-y-4">
         {/* Search Input Bar */}
         <div className="relative">
-          <Search className="w-5 h-5 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by landmark name, Urdu title, historical story, or tag (e.g. 'Sethi', 'Karahi', 'Bazaar')..."
-            className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-white border border-[#E8E0D2] text-stone-900 placeholder:text-stone-400 text-sm shadow-xs focus:ring-2 focus:ring-[#C25E38] focus:border-[#C25E38] outline-none transition-all"
+            className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-white border border-gray-200 text-gray-900 placeholder:text-gray-400 text-sm shadow-xs focus:ring-2 focus:ring-[#1A73E8] focus:border-[#1A73E8] outline-none transition-all"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-stone-400 hover:text-stone-700 cursor-pointer"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-gray-700 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -182,14 +183,14 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all border cursor-pointer flex items-center gap-1.5 ${
+                className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all border cursor-pointer flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-[#C25E38] text-white border-[#C25E38] shadow-xs font-semibold'
-                    : 'bg-white text-[#4A3326] border-[#E8E0D2] hover:bg-[#FAF5EB]'
+                    ? 'bg-[#1A73E8] text-white border-[#1A73E8] shadow-xs font-semibold'
+                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                 }`}
               >
                 <span>{cat.label}</span>
-                <span className={`font-urdu text-xs opacity-80 ${isSelected ? 'text-white' : 'text-[#8C3A1D]'}`}>
+                <span className={`font-urdu text-xs opacity-80 ${isSelected ? 'text-white' : 'text-gray-400'}`}>
                   {cat.urdu}
                 </span>
               </button>
@@ -200,12 +201,12 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
         {/* Secondary Filter Dropdowns & Toggles */}
         <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
           {/* Cluster filter */}
-          <div className="flex items-center gap-1.5 bg-white border border-[#E8E0D2] rounded-xl px-3.5 py-2 shadow-2xs">
-            <MapPin className="w-3.5 h-3.5 text-[#C25E38]" />
+          <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl px-3.5 py-2 shadow-2xs">
+            <MapPin className="w-3.5 h-3.5 text-[#1A73E8]" />
             <select
               value={selectedCluster}
               onChange={(e) => setSelectedCluster(e.target.value)}
-              className="bg-transparent text-[#231712] outline-none text-xs font-medium cursor-pointer"
+              className="bg-transparent text-gray-800 outline-none text-xs font-medium cursor-pointer"
             >
               <option value="all">All Clusters (6)</option>
               {CLUSTERS.map((c) => (
@@ -217,12 +218,12 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
           </div>
 
           {/* Indoor / Outdoor */}
-          <div className="flex items-center gap-1.5 bg-white border border-[#E8E0D2] rounded-xl px-3.5 py-2 shadow-2xs">
-            <span className="text-stone-500">Setting:</span>
+          <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl px-3.5 py-2 shadow-2xs">
+            <span className="text-gray-500">Setting:</span>
             <select
               value={indoorOutdoor}
               onChange={(e) => setIndoorOutdoor(e.target.value as any)}
-              className="bg-transparent text-[#231712] outline-none text-xs font-medium cursor-pointer"
+              className="bg-transparent text-gray-800 outline-none text-xs font-medium cursor-pointer"
             >
               <option value="all">All Settings</option>
               <option value="indoor">Indoor Only</option>
@@ -236,8 +237,8 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
             onClick={() => setAccessibleOnly(!accessibleOnly)}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border transition-all cursor-pointer ${
               accessibleOnly
-                ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
-                : 'bg-white text-[#4A3326] border-[#E8E0D2] hover:bg-[#FAF5EB]'
+                ? 'bg-[#0F9D58] text-white border-[#0F9D58] shadow-xs'
+                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
             }`}
           >
             <Accessibility className="w-3.5 h-3.5" />
@@ -249,8 +250,8 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
             onClick={() => setOffersOnly(!offersOnly)}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border transition-all cursor-pointer ${
               offersOnly
-                ? 'bg-[#B45309] text-white border-[#B45309] shadow-xs'
-                : 'bg-white text-[#4A3326] border-[#E8E0D2] hover:bg-[#FAF5EB]'
+                ? 'bg-[#EA4335] text-white border-[#EA4335] shadow-xs'
+                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
             }`}
           >
             <Tag className="w-3.5 h-3.5" />
@@ -273,7 +274,7 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
                 setIndoorOutdoor('all');
                 setSearchQuery('');
               }}
-              className="text-[#C25E38] hover:underline font-medium text-xs px-2 cursor-pointer"
+              className="text-[#1A73E8] hover:underline font-medium text-xs px-2 cursor-pointer"
             >
               Reset Filters
             </button>
@@ -285,12 +286,12 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-12">
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="rounded-2xl bg-white border border-[#E8E0D2] animate-pulse space-y-4 overflow-hidden">
-              <div className="h-44 bg-stone-200" />
+            <div key={n} className="rounded-2xl bg-white border border-gray-200 animate-pulse space-y-4 overflow-hidden">
+              <div className="h-44 bg-gray-200" />
               <div className="p-6 space-y-3">
-                <div className="h-5 bg-stone-200 rounded-md w-3/4" />
-                <div className="h-4 bg-stone-100 rounded-md w-1/2" />
-                <div className="h-14 bg-stone-100 rounded-md w-full" />
+                <div className="h-5 bg-gray-200 rounded-md w-3/4" />
+                <div className="h-4 bg-gray-100 rounded-md w-1/2" />
+                <div className="h-14 bg-gray-100 rounded-md w-full" />
               </div>
             </div>
           ))}
@@ -300,12 +301,12 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
           <p className="font-bold">{error}</p>
         </div>
       ) : experiences.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-white border border-dashed border-[#E8E0D2] space-y-3">
-          <div className="w-12 h-12 mx-auto rounded-full bg-[#FAF5EB] text-[#8C3A1D] flex items-center justify-center">
+        <div className="p-12 text-center rounded-2xl bg-white border border-dashed border-gray-200 space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
             <Search className="w-6 h-6" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-[#231712]">No Experiences Found</h3>
-          <p className="text-stone-500 text-xs max-w-sm mx-auto">
+          <h3 className="text-lg font-bold text-gray-900">No Experiences Found</h3>
+          <p className="text-gray-500 text-xs max-w-sm mx-auto">
             Try adjusting your search terms or relaxing the accessibility/cluster filters to discover more of Peshawar.
           </p>
         </div>
@@ -316,7 +317,7 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
             return (
               <div
                 key={exp.id}
-                className="group flex flex-col justify-between rounded-2xl bg-white border border-[#E8E0D2] hover:border-[#C25E38]/60 shadow-xs hover:shadow-lg transition-all overflow-hidden"
+                className="group flex flex-col justify-between rounded-2xl bg-white border border-gray-200 hover:border-[#1A73E8]/60 shadow-xs hover:shadow-xl transition-all overflow-hidden"
               >
                 {/* Visual Image Header */}
                 <div
@@ -344,14 +345,14 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
 
                   {/* Top Right Cluster Name */}
                   <div className="absolute top-3 right-3">
-                    <span className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[#231712] text-[11px] font-medium shadow-2xs">
+                    <span className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-gray-900 text-[11px] font-medium shadow-2xs">
                       {exp.location.area.split(' (')[0]}
                     </span>
                   </div>
 
                   {/* Bottom Title on Image */}
                   <div className="absolute bottom-3 inset-x-3 text-white flex items-baseline justify-between">
-                    <h3 className="font-serif font-bold text-lg text-white group-hover:text-amber-200 transition-colors leading-tight line-clamp-1">
+                    <h3 className="font-bold text-lg text-white group-hover:text-amber-200 transition-colors leading-tight line-clamp-1">
                       {exp.name}
                     </h3>
                     <span className="font-urdu text-sm text-amber-200/90 ml-2 shrink-0">
@@ -362,39 +363,39 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
 
                 {/* Card Body & Story */}
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <p className="text-[#4A3326] text-xs line-clamp-3 leading-relaxed">
+                  <p className="text-gray-600 text-xs line-clamp-3 leading-relaxed">
                     {exp.culturalStory}
                   </p>
 
                   {/* Offer Callout Banner if Available */}
                   {exp.offers && exp.offers.length > 0 && (
-                    <div className="p-2.5 rounded-xl bg-[#FEF3C7]/80 border border-[#F59E0B]/30 text-[#92400E] text-[11px] flex items-center gap-2">
-                      <Tag className="w-3.5 h-3.5 shrink-0 text-[#B45309]" />
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] flex items-center gap-2">
+                      <Tag className="w-3.5 h-3.5 shrink-0 text-amber-600" />
                       <span className="font-medium truncate">{exp.offers[0].title}: {exp.offers[0].description}</span>
                     </div>
                   )}
 
                   {/* Meta Details & Pricing */}
-                  <div className="pt-3 border-t border-[#E8E0D2] space-y-2.5">
+                  <div className="pt-3 border-t border-gray-100 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-1 font-semibold text-[#231712]">
-                        <Coins className="w-3.5 h-3.5 text-[#B45309]" />
+                      <div className="flex items-center gap-1 font-semibold text-gray-900">
+                        <Coins className="w-3.5 h-3.5 text-[#FBBC04]" />
                         <span>PKR {exp.pricing.averageCostPerPerson.toLocaleString()}</span>
-                        <span className="text-[10px] text-stone-500 font-normal">/person</span>
+                        <span className="text-[10px] text-gray-500 font-normal">/person</span>
                       </div>
 
-                      <div className="flex items-center gap-1 text-stone-500 text-[11px]">
-                        <Clock className="w-3 h-3 text-stone-400" />
+                      <div className="flex items-center gap-1 text-gray-500 text-[11px]">
+                        <Clock className="w-3 h-3 text-gray-400" />
                         <span>{exp.timing.openHour} – {exp.timing.closeHour}</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-stone-500">
+                    <div className="flex items-center justify-between text-[11px] text-gray-500">
                       <div className="flex items-center gap-1 truncate max-w-[190px]">
-                        <Bus className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <Bus className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
                         <span className="truncate">{exp.location.nearestBrtStation || exp.location.area}</span>
                       </div>
-                      <span className="text-[10px] font-medium text-stone-400">
+                      <span className="text-[10px] font-medium text-gray-400">
                         {exp.timing.typicalDurationMinutes} min stay
                       </span>
                     </div>
@@ -402,7 +403,7 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
                     {/* Inspect Button */}
                     <button
                       onClick={() => setActiveModalExp(exp)}
-                      className="w-full mt-1 py-2.5 rounded-xl bg-[#FAF5EB] hover:bg-[#C25E38] text-[#231712] hover:text-white border border-[#E8E0D2] hover:border-[#C25E38] font-medium text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="w-full mt-1 py-2.5 rounded-xl bg-gray-50 hover:bg-[#1A73E8] text-gray-800 hover:text-white border border-gray-200 hover:border-[#1A73E8] font-medium text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                     >
                       <span>View Heritage Details & Offers</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -418,7 +419,10 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
       {/* Experience Inspection Modal */}
       {activeModalExp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#FBF8F3] rounded-3xl border border-[#E8E0D2] shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl border border-gray-200 shadow-2xl overflow-hidden">
+            {/* Modal Rainbow Track */}
+            <DevFestRainbowTrack height="h-[3px]" />
+
             {/* Modal Photo Header */}
             <div className="relative h-60 sm:h-72 overflow-hidden bg-stone-900">
               <img
@@ -426,7 +430,7 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
                 alt={activeModalExp.name}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1A120D] via-black/30 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
 
               {/* Close button */}
               <button
@@ -439,13 +443,13 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
               {/* Modal Title & Urdu */}
               <div className="absolute bottom-5 inset-x-6 text-white space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#C25E38] text-white">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#1A73E8] text-white">
                     {activeModalExp.category}
                   </span>
-                  <span className="text-xs text-stone-300">• {activeModalExp.location.area}</span>
+                  <span className="text-xs text-gray-300">• {activeModalExp.location.area}</span>
                 </div>
                 <div className="flex items-baseline justify-between">
-                  <h2 className="font-serif text-2xl sm:text-3xl font-bold">{activeModalExp.name}</h2>
+                  <h2 className="text-2xl sm:text-3xl font-bold">{activeModalExp.name}</h2>
                   <span className="font-urdu text-xl text-amber-200">{activeModalExp.urduName}</span>
                 </div>
               </div>
@@ -455,21 +459,23 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
             <div className="p-6 sm:p-8 space-y-6">
               {/* Cultural Story */}
               <div className="space-y-2">
-                <h4 className="editorial-kicker">Cultural Heritage & History</h4>
-                <p className="text-[#382319] text-sm sm:text-base leading-relaxed">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#1A73E8]">
+                  Cultural Heritage & History
+                </span>
+                <p className="text-gray-700 text-sm sm:text-base leading-relaxed">
                   {activeModalExp.culturalStory}
                 </p>
               </div>
 
               {/* Insider Tip Highlight Box */}
               {activeModalExp.insiderTip && (
-                <div className="p-4 rounded-xl bg-[#FAF0E1] border border-[#E6D7C3] flex items-start gap-3">
-                  <Sparkles className="w-5 h-5 text-[#C25E38] shrink-0 mt-0.5" />
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                  <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <h5 className="text-xs font-bold uppercase tracking-wider text-[#8C3A1D]">
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-amber-900">
                       Local Insider Advice
                     </h5>
-                    <p className="text-xs sm:text-sm text-[#4A3326] mt-0.5 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-amber-800 mt-0.5 leading-relaxed">
                       {activeModalExp.insiderTip}
                     </p>
                   </div>
@@ -478,38 +484,38 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
 
               {/* Operational & Pricing Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl bg-white border border-[#E8E0D2] space-y-0.5">
-                  <span className="text-[10px] uppercase font-semibold text-stone-500">Average Cost</span>
-                  <p className="font-serif text-base font-bold text-[#231712]">
+                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-0.5">
+                  <span className="text-[10px] uppercase font-semibold text-gray-500">Average Cost</span>
+                  <p className="text-base font-bold text-gray-900">
                     PKR {activeModalExp.pricing.averageCostPerPerson}
                   </p>
-                  <span className="text-[10px] text-stone-400">per person</span>
+                  <span className="text-[10px] text-gray-400">per person</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white border border-[#E8E0D2] space-y-0.5">
-                  <span className="text-[10px] uppercase font-semibold text-stone-500">Operating Hours</span>
-                  <p className="font-mono text-xs font-bold text-[#231712] pt-1">
+                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-0.5">
+                  <span className="text-[10px] uppercase font-semibold text-gray-500">Operating Hours</span>
+                  <p className="font-mono text-xs font-bold text-gray-900 pt-1">
                     {activeModalExp.timing.openHour} - {activeModalExp.timing.closeHour}
                   </p>
-                  <span className="text-[10px] text-stone-400">
+                  <span className="text-[10px] text-gray-400">
                     {activeModalExp.timing.closedDays.length > 0 ? `Closed ${activeModalExp.timing.closedDays.join(', ')}` : 'Open daily'}
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white border border-[#E8E0D2] space-y-0.5">
-                  <span className="text-[10px] uppercase font-semibold text-stone-500">Transit Access</span>
-                  <p className="text-xs font-bold text-[#231712] truncate pt-1">
+                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-0.5">
+                  <span className="text-[10px] uppercase font-semibold text-gray-500">Transit Access</span>
+                  <p className="text-xs font-bold text-gray-900 truncate pt-1">
                     {activeModalExp.location.nearestBrtStation || 'Feeder bus'}
                   </p>
-                  <span className="text-[10px] text-emerald-700 font-medium">Zu BRT Corridor</span>
+                  <span className="text-[10px] text-[#0F9D58] font-medium">Zu BRT Corridor</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white border border-[#E8E0D2] space-y-0.5">
-                  <span className="text-[10px] uppercase font-semibold text-stone-500">Accessibility</span>
-                  <p className="text-xs font-bold text-[#231712] pt-1">
+                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-0.5">
+                  <span className="text-[10px] uppercase font-semibold text-gray-500">Accessibility</span>
+                  <p className="text-xs font-bold text-gray-900 pt-1">
                     {activeModalExp.accessibility.wheelchairAccessible ? 'Step-Free Ramps' : 'Steep Historic Steps'}
                   </p>
-                  <span className="text-[10px] text-stone-400 capitalize">
+                  <span className="text-[10px] text-gray-400 capitalize">
                     {activeModalExp.accessibility.physicalExertionLevel} exertion
                   </span>
                 </div>
@@ -518,21 +524,23 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
               {/* Promotional Offers */}
               {activeModalExp.offers && activeModalExp.offers.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="editorial-kicker">Verified Promotional Vouchers</h4>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#EA4335]">
+                    Verified Promotional Vouchers
+                  </span>
                   <div className="space-y-2">
                     {activeModalExp.offers.map((off) => (
                       <div
                         key={off.offerId}
-                        className="p-3.5 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/40 text-[#92400E] flex items-center justify-between gap-3 text-xs"
+                        className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex items-center gap-2.5">
-                          <Tag className="w-4 h-4 text-[#B45309] shrink-0" />
+                          <Tag className="w-4 h-4 text-amber-600 shrink-0" />
                           <div>
                             <span className="font-bold">{off.title}</span>
-                            <p className="text-[11px] text-[#78350F]">{off.description}</p>
+                            <p className="text-[11px] text-amber-800">{off.description}</p>
                           </div>
                         </div>
-                        <span className="px-2 py-1 rounded-lg bg-[#B45309] text-white font-bold text-[11px] shrink-0">
+                        <span className="px-2 py-1 rounded-lg bg-[#EA4335] text-white font-bold text-[11px] shrink-0">
                           {off.discountType === 'percentage' ? `${off.discountValue}% OFF` : `PKR ${off.discountValue} OFF`}
                         </span>
                       </div>
@@ -542,10 +550,10 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
               )}
 
               {/* Action Buttons */}
-              <div className="pt-4 border-t border-[#E8E0D2] flex flex-wrap items-center justify-end gap-3">
+              <div className="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-end gap-3">
                 <button
                   onClick={() => setActiveModalExp(null)}
-                  className="px-5 py-2.5 rounded-xl bg-white border border-[#E8E0D2] text-[#4A3326] text-xs font-medium hover:bg-[#FAF5EB] cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 text-xs font-medium hover:bg-gray-50 cursor-pointer"
                 >
                   Close
                 </button>
@@ -559,7 +567,7 @@ export const Explore: React.FC<ExploreProps> = ({ onSelectExperienceForPlan, onN
                     }
                     setActiveModalExp(null);
                   }}
-                  className="px-6 py-2.5 rounded-xl bg-[#C25E38] hover:bg-[#9F4522] text-white text-xs font-semibold shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4 text-amber-200" />
                   <span>Curate Itinerary Around This Spot</span>
