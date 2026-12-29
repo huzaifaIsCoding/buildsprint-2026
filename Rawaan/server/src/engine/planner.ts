@@ -317,7 +317,8 @@ export function assembleAndValidateItinerary(
     tradeOffs,
     curatorNote,
     disclaimer:
-      'Peshawar cultural context is authentic. Venue operating hours, ticket prices, and promotional offers are simulated model parameters for Rawaan itinerary planning.'
+      'Peshawar cultural context is authentic. Venue operating hours, ticket prices, and promotional offers are simulated model parameters for Rawaan itinerary planning.',
+    allowBrt
   };
 
   const validation = validateItinerary(itinerary, groupProfile);
@@ -487,7 +488,8 @@ export async function assembleAndValidateItineraryAsync(
     tradeOffs,
     curatorNote,
     disclaimer:
-      'Peshawar cultural context is authentic. Venue operating hours, ticket prices, and promotional offers are simulated model parameters for Rawaan itinerary planning.'
+      'Peshawar cultural context is authentic. Venue operating hours, ticket prices, and promotional offers are simulated model parameters for Rawaan itinerary planning.',
+    allowBrt
   };
 
   const validation = validateItinerary(itinerary, groupProfile);

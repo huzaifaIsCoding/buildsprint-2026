@@ -358,41 +358,45 @@ export function selectBestTransit(
   groupProfile: GroupProfile,
   preferBrt: boolean = true
 ): TransitOption {
-  if (options.length === 0) {
+  // When BRT is disabled, strictly exclude BRT from candidate options and fallbacks
+  const availableOptions = preferBrt
+    ? options
+    : options.filter((o) => o.mode !== 'brt');
+
+  if (availableOptions.length === 0) {
     return {
       mode: 'walking',
-      modeName: 'Local Foot Transit',
+      modeName: 'Walking',
       distanceKm: 0.2,
       durationMinutes: 5,
       estimatedCostPKR: 0,
-      notes: 'Immediate vicinity transition'
+      notes: 'Direct pedestrian transition'
     };
   }
 
   // If there is an easy short walk (< 0.4 km) and no severe mobility issue, prefer walk
-  const walk = options.find((o) => o.mode === 'walking');
+  const walk = availableOptions.find((o) => o.mode === 'walking');
   if (walk && walk.distanceKm <= 0.4) {
     return walk;
   }
 
   // If mobility constraint is strict, prefer ride-hailing for door-to-door ease unless BRT is requested and budget is tight
   if (groupProfile.mobilityConstraint) {
-    // If budget is tight (< 2000 remaining per stop), BRT offers elevators and costs much less
-    const brt = options.find((o) => o.mode === 'brt');
-    const ride = options.find((o) => o.mode === 'ride_hailing');
+    const brt = preferBrt ? availableOptions.find((o) => o.mode === 'brt') : undefined;
+    const ride = availableOptions.find((o) => o.mode === 'ride_hailing');
 
     if (preferBrt && brt) {
       return brt;
     }
-    return ride || brt || options[0];
+    return ride || walk || availableOptions[0];
   }
 
-  // Default: if BRT available and cheaper, use BRT; else ride
-  const brt = options.find((o) => o.mode === 'brt');
+  // Default: if BRT requested and available, use BRT; else ride; else walk
+  const brt = preferBrt ? availableOptions.find((o) => o.mode === 'brt') : undefined;
   if (preferBrt && brt) {
     return brt;
   }
 
-  const ride = options.find((o) => o.mode === 'ride_hailing');
-  return ride || options[0];
+  const ride = availableOptions.find((o) => o.mode === 'ride_hailing');
+  return ride || walk || availableOptions[0];
 }

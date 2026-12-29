@@ -181,6 +181,7 @@ export interface Itinerary {
   };
   curatorNote: string;
   disclaimer: string;
+  allowBrt?: boolean;
 }
 
 export interface PlanRequest {
@@ -304,6 +305,7 @@ export interface ReplanRequest {
   originalItinerary: Itinerary;
   groupProfile: GroupProfile;
   disruption: DisruptionEvent;
+  allowBrt?: boolean;
 }
 
 export interface ReplanResponse {

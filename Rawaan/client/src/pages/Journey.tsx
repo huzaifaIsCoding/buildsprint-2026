@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   AlertTriangle,
   CloudRain,
@@ -18,11 +18,16 @@ import {
   ChevronUp,
   Compass,
   RotateCcw,
-  Info
+  Info,
+  MoreVertical,
+  LogOut,
+  Bus,
+  Footprints
 } from 'lucide-react';
 import {
   Itinerary,
   GroupProfile,
+  PlanRequest,
   ReplanRequest,
   ReplanResponse,
   DisruptionType,
@@ -40,9 +45,11 @@ interface JourneyProps {
   journeySession?: JourneySession | null;
   currentItinerary?: Itinerary | null;
   groupProfile?: GroupProfile | null;
+  planRequest?: PlanRequest | null;
   onPlanNewJourney: () => void;
   onUpdateJourneySession?: (updatedSession: JourneySession) => void;
   onResetJourneySession?: () => void;
+  onEndJourney?: () => void;
   onItineraryUpdate?: (revisedItinerary: Itinerary) => void;
 }
 
@@ -59,16 +66,38 @@ const DEFAULT_PROFILE: GroupProfile = {
   plannedVisitDate: '2026-12-28'
 };
 
+function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} hr`;
+  return `${h} hr ${m} min`;
+}
+
+function getShortTransportLabel(mode?: string, modeName?: string): string {
+  if (mode === 'brt' || modeName?.toLowerCase().includes('brt')) return 'Zu BRT';
+  if (mode === 'walking' || modeName?.toLowerCase().includes('walk')) return 'Walking';
+  if (
+    mode === 'ride_hailing' ||
+    modeName?.toLowerCase().includes('rickshaw') ||
+    modeName?.toLowerCase().includes('ride')
+  ) {
+    return 'Rickshaw';
+  }
+  return modeName || 'Transit';
+}
+
 export const Journey: React.FC<JourneyProps> = ({
   journeySession,
   currentItinerary,
   groupProfile,
+  planRequest,
   onPlanNewJourney,
   onUpdateJourneySession,
   onResetJourneySession,
+  onEndJourney,
   onItineraryUpdate
 }) => {
-
   // Derive active session from props
   const session: JourneySession | null = useMemo(() => {
     if (journeySession) return journeySession;
@@ -87,16 +116,15 @@ export const Journey: React.FC<JourneyProps> = ({
   const itinerary = session?.itinerary;
   const currentStopIndex = session?.currentStopIndex ?? 0;
   const actualSpentSoFar = session?.actualSpentSoFar ?? 0;
-  const profile = groupProfile || DEFAULT_PROFILE;
+  const profile = groupProfile || planRequest?.groupProfile || DEFAULT_PROFILE;
 
   // Active current destination
   const isJourneyComplete = Boolean(itinerary && currentStopIndex >= itinerary.stops.length);
   const currentStop: ItineraryStop | undefined = itinerary?.stops[currentStopIndex];
 
-  // Spending input for the current stop (prefilled with activity + transport)
+  // Spending input for current stop
   const [spendInput, setSpendInput] = useState<string>('');
 
-  // Sync spend input whenever current stop changes
   useEffect(() => {
     if (currentStop) {
       const defaultLegCost = currentStop.netCostPKR + (currentStop.transitFromPrevious?.estimatedCostPKR || 0);
@@ -110,7 +138,7 @@ export const Journey: React.FC<JourneyProps> = ({
   // Destination Details Modal state
   const [modalExperience, setModalExperience] = useState<Experience | null>(null);
 
-  // Prefetch experiences catalog on mount for instantaneous modal displays
+  // Prefetch experiences catalog on mount
   useEffect(() => {
     getAllExperiences().catch(() => {});
   }, []);
@@ -162,8 +190,33 @@ export const Journey: React.FC<JourneyProps> = ({
   const [replanError, setReplanError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<ReplanResponse | null>(null);
 
-  // Reset confirmation state
-  const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
+  // Discreet Journey Management menu and action modals
+  const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [showRestartConfirm, setShowRestartConfirm] = useState<boolean>(false);
+  const [showEndConfirm, setShowEndConfirm] = useState<boolean>(false);
+  const [endedSummary, setEndedSummary] = useState<{
+    visitedCount: number;
+    totalSpent: number;
+    totalStops: number;
+    budgetLimit: number;
+    title: string;
+  } | null>(null);
+
+  // Close menu on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+    if (isMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMenuOpen]);
 
   // Sync affected stop number default when replan modal opens
   useEffect(() => {
@@ -174,13 +227,12 @@ export const Journey: React.FC<JourneyProps> = ({
     }
   }, [currentStopIndex, isReplanModalOpen]);
 
-  // Clear unaccepted proposal if session changes
+  // Clear proposal if session changes
   useEffect(() => {
     setProposal(null);
     setReplanError(null);
   }, [session?.sessionId]);
 
-  // Quick disruption scenario selection
   const selectDisruptionPreset = (type: DisruptionType) => {
     setDisruptionType(type);
     const affectedStop = itinerary?.stops.find((s) => s.stopNumber === selectedAffectedStopNumber) || currentStop;
@@ -225,7 +277,7 @@ export const Journey: React.FC<JourneyProps> = ({
     }
   };
 
-  // Trigger Adaptive Replanning via POST /api/replan
+  // Trigger Adaptive Replanning preserving BRT preference
   const handleTriggerReplan = async () => {
     if (!itinerary) return;
     setReplanning(true);
@@ -236,9 +288,12 @@ export const Journey: React.FC<JourneyProps> = ({
       currentStop ||
       itinerary.stops[0];
 
+    const effectiveAllowBrt = itinerary.allowBrt ?? planRequest?.allowBrt ?? true;
+
     const replanRequest: ReplanRequest = {
       originalItinerary: itinerary,
       groupProfile: profile,
+      allowBrt: effectiveAllowBrt,
       disruption: {
         type: disruptionType,
         description:
@@ -299,8 +354,12 @@ export const Journey: React.FC<JourneyProps> = ({
     }
   };
 
-  // Reset progress and spend tracking
-  const handleConfirmReset = () => {
+  // Restart Journey confirmation
+  const handleConfirmRestart = () => {
+    setShowRestartConfirm(false);
+    setIsMenuOpen(false);
+    setProposal(null);
+    setReplanError(null);
     if (onResetJourneySession) {
       onResetJourneySession();
     } else if (onUpdateJourneySession && session) {
@@ -310,9 +369,34 @@ export const Journey: React.FC<JourneyProps> = ({
         actualSpentSoFar: 0
       });
     }
-    setShowResetConfirm(false);
+  };
+
+  // End Journey confirmation
+  const handleConfirmEndJourney = () => {
+    setShowEndConfirm(false);
+    setIsMenuOpen(false);
     setProposal(null);
     setReplanError(null);
+
+    if (itinerary) {
+      setEndedSummary({
+        visitedCount: currentStopIndex,
+        totalSpent: actualSpentSoFar,
+        totalStops: itinerary.stops.length,
+        budgetLimit: profile.budgetLimitPKR || itinerary.budgetCeilingPKR || 8500,
+        title: itinerary.title
+      });
+    }
+
+    // Clear persistence so refreshing does not revive the active journey
+    try {
+      localStorage.removeItem('rawaan_journey_session');
+      localStorage.removeItem('rawaan_selected_itinerary');
+    } catch {}
+
+    if (onEndJourney) {
+      onEndJourney();
+    }
   };
 
   // Spending calculations
@@ -320,7 +404,7 @@ export const Journey: React.FC<JourneyProps> = ({
   const remainingBudget = Math.max(0, budgetLimit - actualSpentSoFar);
   const budgetPercentUsed = Math.min(100, Math.round((actualSpentSoFar / budgetLimit) * 100));
 
-  // Partition stops into completed and upcoming (excluding current stop so it is never displayed twice!)
+  // Partition stops into completed and upcoming (current stop not duplicated!)
   const completedStops = useMemo(() => {
     if (!itinerary) return [];
     return itinerary.stops.slice(0, currentStopIndex);
@@ -330,6 +414,63 @@ export const Journey: React.FC<JourneyProps> = ({
     if (!itinerary) return [];
     return itinerary.stops.slice(currentStopIndex + 1);
   }, [itinerary, currentStopIndex]);
+
+  // If user just ended journey, display clean trip summary
+  if (endedSummary) {
+    return (
+      <div className="py-12 sm:py-16 max-w-lg mx-auto font-sans px-4 animate-fadeIn">
+        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-stone-200/90 shadow-sm text-center space-y-6">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#0F9D58] flex items-center justify-center mx-auto shadow-2xs">
+            <CheckCircle2 className="w-8 h-8 stroke-[2.5]" />
+          </div>
+
+          <div className="space-y-1.5">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 font-sans tracking-tight">
+              Trip concluded
+            </h2>
+            <p className="text-stone-600 text-xs sm:text-sm font-sans">
+              You concluded your active journey for {sanitizePlanTitle(endedSummary.title)}.
+            </p>
+          </div>
+
+          {/* Metrics summary */}
+          <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-stone-50 border border-stone-200/70 text-left">
+            <div className="space-y-0.5">
+              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide">Destinations</span>
+              <p className="text-lg font-bold text-stone-900">
+                {endedSummary.visitedCount} of {endedSummary.totalStops} visited
+              </p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide">Total spent</span>
+              <p className="text-lg font-bold text-[#C25E38]">
+                PKR {endedSummary.totalSpent.toLocaleString()}
+              </p>
+            </div>
+            <div className="col-span-2 pt-2 border-t border-stone-200/60 flex items-center justify-between text-xs text-stone-600">
+              <span>Remaining budget</span>
+              <span className="font-bold text-[#0F9D58]">
+                PKR {Math.max(0, endedSummary.budgetLimit - endedSummary.totalSpent).toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <button
+              onClick={() => {
+                setEndedSummary(null);
+                onPlanNewJourney();
+              }}
+              className="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 font-sans"
+            >
+              <span>Plan another day</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // If no journey session or plan is active, display welcoming empty state
   if (!session || !itinerary) {
@@ -366,10 +507,10 @@ export const Journey: React.FC<JourneyProps> = ({
     : null;
 
   return (
-    <div className="space-y-6 sm:space-y-8 font-sans pb-16">
+    <div className="space-y-6 font-sans pb-16">
       {/* 1. STANDARDIZED PAGE HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-gray-200/80">
-        <div className="space-y-1.5 max-w-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-gray-200/80">
+        <div className="space-y-1 max-w-2xl">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-950 font-sans">
             My journey
           </h1>
@@ -381,6 +522,7 @@ export const Journey: React.FC<JourneyProps> = ({
         {/* Discreet actions */}
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
+            type="button"
             onClick={() => {
               setIsReplanModalOpen(true);
               setReplanError(null);
@@ -390,21 +532,53 @@ export const Journey: React.FC<JourneyProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>Change my plan</span>
           </button>
-          <button
-            onClick={() => setShowResetConfirm(true)}
-            className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
-            title="Reset progress to first stop"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
+
+          {/* Three-dot Journey options menu */}
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+              title="Journey options"
+              aria-label="Journey options"
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
+
+            {isMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-44 rounded-2xl bg-white border border-stone-200 shadow-lg py-1.5 z-30 font-sans text-xs animate-fadeIn">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setShowRestartConfirm(true);
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-stone-700 hover:bg-stone-50 hover:text-stone-900 flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-stone-500" />
+                  <span>Restart journey</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setShowEndConfirm(true);
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <LogOut className="w-3.5 h-3.5 text-rose-600" />
+                  <span>End journey</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* 2. REVISED PLAN REVIEW CARD (if proposal is waiting for review) */}
+      {/* 2. REVISED PLAN REVIEW CARD */}
       {proposal && proposal.revisedItinerary && (
-        <div className="p-5 sm:p-7 rounded-3xl bg-white border-2 border-[#1A73E8] shadow-md space-y-5 relative overflow-hidden font-sans animate-fadeIn">
-
-          <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-4">
+        <div className="p-5 sm:p-6 rounded-3xl bg-white border-2 border-[#1A73E8] shadow-md space-y-4 relative overflow-hidden font-sans animate-fadeIn">
+          <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-3">
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1A73E8]/10 text-[#1A73E8] text-[11px] font-bold uppercase tracking-wider font-sans">
                 <Sparkles className="w-3 h-3" />
@@ -416,6 +590,7 @@ export const Journey: React.FC<JourneyProps> = ({
               <p className="text-stone-600 text-xs sm:text-sm font-sans">{proposal.disruptionSummary.whyChanged}</p>
             </div>
             <button
+              type="button"
               onClick={() => setProposal(null)}
               className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
               aria-label="Keep original plan"
@@ -425,15 +600,14 @@ export const Journey: React.FC<JourneyProps> = ({
           </div>
 
           {/* Core Changes Comparison Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Removed Stop(s) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {proposal.disruptionSummary.removedStops && proposal.disruptionSummary.removedStops.length > 0 && (
-              <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80 space-y-2">
+              <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/80 space-y-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800">
                   Removed destination
                 </span>
                 {proposal.disruptionSummary.removedStops.map((rem, i) => (
-                  <div key={i} className="space-y-1">
+                  <div key={i} className="space-y-0.5">
                     <p className="font-extrabold text-stone-900 text-sm">{rem.experienceName}</p>
                     <p className="text-xs text-rose-700 font-medium">{rem.reason || 'Closed or affected by conditions'}</p>
                   </div>
@@ -441,9 +615,8 @@ export const Journey: React.FC<JourneyProps> = ({
               </div>
             )}
 
-            {/* Replacement Stop(s) with Authentic Photography */}
             {proposal.disruptionSummary.replacementStops && proposal.disruptionSummary.replacementStops.length > 0 && (
-              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-3">
+              <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
                   Added replacement
                 </span>
@@ -455,7 +628,7 @@ export const Journey: React.FC<JourneyProps> = ({
                   });
                   return (
                     <div key={i} className="flex items-center gap-3">
-                      <div className="w-16 h-14 rounded-xl overflow-hidden bg-stone-900 shrink-0 relative">
+                      <div className="w-14 h-12 rounded-xl overflow-hidden bg-stone-900 shrink-0 relative">
                         <img src={repMeta.url} alt={rep.experienceName} className="w-full h-full object-cover" />
                       </div>
                       <div className="space-y-0.5 flex-1 min-w-0">
@@ -473,9 +646,9 @@ export const Journey: React.FC<JourneyProps> = ({
 
           {/* Timing Adjustments */}
           {proposal.disruptionSummary.timingAdjustments && proposal.disruptionSummary.timingAdjustments.length > 0 && (
-            <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2 text-xs font-sans">
+            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1.5 text-xs font-sans">
               <span className="font-bold text-stone-900">Upcoming schedule timing:</span>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {proposal.disruptionSummary.timingAdjustments.map((t, idx) => (
                   <div key={idx} className="flex items-center justify-between text-stone-700">
                     <span className="font-semibold text-stone-900">{t.experienceName}</span>
@@ -488,9 +661,9 @@ export const Journey: React.FC<JourneyProps> = ({
             </div>
           )}
 
-          {/* Budget and Completed Stops Preservation Confirmation */}
+          {/* Budget Confirmation */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-sans">
-            <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1">
+            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-0.5">
               <span className="text-stone-400 font-bold uppercase text-[10px]">Budget impact</span>
               <p className="font-bold text-stone-900 text-sm">
                 Revised total: PKR {proposal.revisedItinerary.totalEstimatedCostPKR.toLocaleString()}
@@ -499,7 +672,7 @@ export const Journey: React.FC<JourneyProps> = ({
                 Spent so far: PKR {actualSpentSoFar.toLocaleString()} (preserved)
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1">
+            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-0.5">
               <span className="text-stone-400 font-bold uppercase text-[10px]">Preserved progress</span>
               <p className="font-bold text-stone-900 text-sm">
                 {completedStops.length} visited stop(s) kept intact
@@ -508,13 +681,12 @@ export const Journey: React.FC<JourneyProps> = ({
             </div>
           </div>
 
-          {/* Optional Technical AI Attribution Disclosure */}
           <details className="text-xs text-stone-500 font-sans pt-1">
             <summary className="cursor-pointer font-semibold text-stone-600 hover:text-stone-900 transition-colors inline-flex items-center gap-1">
               <Info className="w-3.5 h-3.5" />
               <span>Show validation & AI attribution</span>
             </summary>
-            <div className="mt-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
+            <div className="mt-2 p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
               <AiAttributionBadge
                 attribution={proposal.aiAttribution}
                 toolActivitySummary={proposal.toolActivitySummary}
@@ -529,17 +701,18 @@ export const Journey: React.FC<JourneyProps> = ({
             </div>
           </details>
 
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2 border-t border-stone-100">
+          <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-stone-100">
             <button
+              type="button"
               onClick={() => setProposal(null)}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50 transition-colors cursor-pointer font-sans"
+              className="w-full sm:w-auto px-4 py-2 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50 transition-colors cursor-pointer font-sans"
             >
               Keep original plan
             </button>
             <button
+              type="button"
               onClick={handleAcceptProposal}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#0F9D58] hover:bg-[#0D8A4D] text-white font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 font-sans"
+              className="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#0F9D58] hover:bg-[#0D8A4D] text-white font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 font-sans"
             >
               <Check className="w-4 h-4 stroke-[3]" />
               <span>Use updated plan</span>
@@ -548,11 +721,11 @@ export const Journey: React.FC<JourneyProps> = ({
         </div>
       )}
 
-      {/* 3. MAIN LAYOUT: Hero Current Destination + Timeline + Compact Budget */}
+      {/* 3. MAIN LAYOUT: Current Destination + Connected Timeline + Mobile-Accessible Budget */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        {/* Left Column: Current Destination Hero + Collapsible Schedule */}
-        <div className="lg:col-span-8 space-y-6 sm:space-y-8">
-          {/* A. CURRENT DESTINATION HERO CARD (or Completed Celebration) */}
+        {/* Left Column: Stops & Timeline */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* A. CURRENT DESTINATION CARD (or Journey Complete) */}
           {isJourneyComplete ? (
             <div className="p-6 sm:p-8 rounded-3xl bg-emerald-50/70 border border-emerald-200 shadow-sm text-center space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-[#0F9D58] flex items-center justify-center mx-auto shadow-2xs">
@@ -568,6 +741,7 @@ export const Journey: React.FC<JourneyProps> = ({
               </div>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                 <button
+                  type="button"
                   onClick={onPlanNewJourney}
                   className="px-6 py-2.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 font-sans"
                 >
@@ -575,7 +749,8 @@ export const Journey: React.FC<JourneyProps> = ({
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => setShowResetConfirm(true)}
+                  type="button"
+                  onClick={() => setShowRestartConfirm(true)}
                   className="px-5 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-semibold text-xs sm:text-sm transition-colors cursor-pointer font-sans"
                 >
                   <span>Restart this journey</span>
@@ -583,110 +758,120 @@ export const Journey: React.FC<JourneyProps> = ({
               </div>
             </div>
           ) : currentStop && currentImageMeta ? (
-            <div className="rounded-3xl border-2 border-[#1A73E8]/70 bg-white shadow-sm overflow-hidden relative font-sans">
-              <div className="p-5 sm:p-7 space-y-5">
-                {/* Header Tag */}
-                <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#1A73E8] animate-pulse" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#1A73E8] font-sans">
-                      Current destination • Stop {currentStopIndex + 1} of {itinerary.stops.length}
-                    </span>
-                  </div>
-                  <span className="text-xs text-stone-500 font-medium font-sans">
-                    {currentStop.area}
+            /* COMPACT CURRENT DESTINATION CARD */
+            <div className="rounded-2xl border-2 border-[#1A73E8]/60 bg-white shadow-xs p-4 sm:p-5 space-y-3.5 font-sans">
+              {/* Header Tag */}
+              <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1A73E8] animate-pulse" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1A73E8] font-sans">
+                    Current destination • Stop {currentStopIndex + 1} of {itinerary.stops.length}
                   </span>
                 </div>
+                <span className="text-xs text-stone-500 font-medium font-sans">
+                  {currentStop.area}
+                </span>
+              </div>
 
-                {/* Hero Content */}
-                <div className="flex flex-col sm:flex-row gap-5 items-start">
-                  <div className="relative w-full sm:w-48 h-48 sm:h-36 rounded-2xl overflow-hidden shrink-0 bg-stone-900 shadow-2xs">
-                    <img
-                      src={currentImageMeta.url}
-                      alt={currentImageMeta.landmark}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute bottom-1 right-1 max-w-[90%] truncate px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[9px] text-white/80 font-sans">
-                      {currentImageMeta.author}
+              {/* Compact Destination Content */}
+              <div className="flex flex-row gap-3.5 sm:gap-4 items-start">
+                {/* Photo thumbnail */}
+                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden shrink-0 bg-stone-900 shadow-2xs">
+                  <img
+                    src={currentImageMeta.url}
+                    alt={currentImageMeta.landmark}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute bottom-1 right-1 max-w-[90%] truncate px-1 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[8px] text-white/80 font-sans">
+                    {currentImageMeta.author}
+                  </div>
+                </div>
+
+                {/* Details */}
+                <div className="flex-1 space-y-2 min-w-0">
+                  <h2 className="text-base sm:text-lg font-bold text-stone-900 tracking-tight leading-snug truncate font-sans">
+                    {currentStop.experienceName}
+                  </h2>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-sans">
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-800 font-medium">
+                      <Clock className="w-3 h-3 text-stone-500" />
+                      <span>{currentStop.arrivalTime} – {currentStop.departureTime}</span>
                     </div>
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-800 font-medium">
+                      <Coins className="w-3 h-3 text-[#0F9D58]" />
+                      <span>Activity: PKR {currentStop.netCostPKR.toLocaleString()}</span>
+                    </div>
+                    {currentStop.transitFromPrevious && (
+                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-900 font-medium border border-blue-200/60">
+                        {currentStop.transitFromPrevious.mode === 'brt' ? (
+                          <Bus className="w-3 h-3 text-[#0F9D58]" />
+                        ) : currentStop.transitFromPrevious.mode === 'walking' ? (
+                          <Footprints className="w-3 h-3 text-stone-500" />
+                        ) : (
+                          <Car className="w-3 h-3 text-[#1A73E8]" />
+                        )}
+                        <span>
+                          {getShortTransportLabel(currentStop.transitFromPrevious.mode, currentStop.transitFromPrevious.modeName)}
+                          {currentStop.transitFromPrevious.estimatedCostPKR > 0
+                            ? ` (PKR ${currentStop.transitFromPrevious.estimatedCostPKR.toLocaleString()})`
+                            : ' (Free)'}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex-1 space-y-2.5 w-full">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight font-sans">
-                      {currentStop.experienceName}
-                    </h2>
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-sans">
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-800 font-semibold">
-                        <Clock className="w-3.5 h-3.5 text-stone-500" />
-                        <span>{currentStop.arrivalTime} – {currentStop.departureTime}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-800 font-semibold">
-                        <Coins className="w-3.5 h-3.5 text-[#0F9D58]" />
-                        <span>Activity: PKR {currentStop.netCostPKR.toLocaleString()}</span>
-                      </div>
-                      {currentStop.transitFromPrevious && currentStop.transitFromPrevious.estimatedCostPKR > 0 && (
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-900 font-semibold border border-blue-200/60">
-                          <Car className="w-3.5 h-3.5 text-[#1A73E8]" />
-                          <span>Transit: PKR {currentStop.transitFromPrevious.estimatedCostPKR.toLocaleString()}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <p className="text-stone-600 text-xs sm:text-sm leading-relaxed font-sans">
-                      {currentStop.activityDescription || currentStop.insiderTip}
-                    </p>
-
+                  <div>
                     <button
                       type="button"
                       onClick={() => handleOpenDestinationModal(currentStop.experienceId, currentStop)}
-                      className="text-xs font-semibold text-[#1A73E8] hover:underline inline-flex items-center gap-1 pt-1 cursor-pointer font-sans"
+                      className="text-xs font-semibold text-[#1A73E8] hover:underline inline-flex items-center gap-1 cursor-pointer font-sans"
                     >
                       <span>View details & map</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
+              </div>
 
-                {/* Mark Visited & Record Spending Bar */}
-                <div className="pt-4 border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3.5 bg-stone-50/80 p-4 rounded-2xl">
-                  <div className="space-y-1">
-                    <label htmlFor="spend-input" className="block text-xs font-bold text-stone-700 font-sans">
-                      Record spending for this stop (PKR):
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="spend-input"
-                        type="number"
-                        min="0"
-                        step="50"
-                        value={spendInput}
-                        onChange={(e) => setSpendInput(e.target.value)}
-                        className="w-32 px-3 py-1.5 rounded-xl border border-stone-300 bg-white text-stone-900 font-bold text-sm outline-none focus:border-[#1A73E8] focus:ring-2 focus:ring-[#1A73E8]/20 font-sans"
-                        placeholder="0"
-                      />
-                      <span className="text-[11px] text-stone-500 font-sans">
-                        Activity (PKR {currentStop.netCostPKR.toLocaleString()}) + transit ({currentStop.transitFromPrevious?.estimatedCostPKR ? `PKR ${currentStop.transitFromPrevious.estimatedCostPKR.toLocaleString()}` : 'Free'})
-                      </span>
-                    </div>
+              {/* Spending Input & Visited Action Bar */}
+              <div className="pt-3 border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-stone-50/80 p-3 rounded-xl">
+                <div className="space-y-1">
+                  <label htmlFor="spend-input" className="block text-xs font-bold text-stone-700 font-sans">
+                    Record spending for this stop (PKR):
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="spend-input"
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={spendInput}
+                      onChange={(e) => setSpendInput(e.target.value)}
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-900 font-bold text-xs sm:text-sm outline-none focus:border-[#1A73E8] focus:ring-2 focus:ring-[#1A73E8]/20 font-sans"
+                      placeholder="0"
+                    />
+                    <span className="text-[11px] text-stone-500 font-sans">
+                      Est. PKR {(currentStop.netCostPKR + (currentStop.transitFromPrevious?.estimatedCostPKR || 0)).toLocaleString()}
+                    </span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={handleCompleteCurrentStop}
-                    className="px-5 py-3 rounded-xl bg-[#0F9D58] hover:bg-[#0D8A4D] text-white font-bold text-xs sm:text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer inline-flex items-center justify-center gap-2 font-sans shrink-0 active:scale-[0.99]"
-                  >
-                    <Check className="w-4 h-4 stroke-[3]" />
-                    <span>Mark visited & continue</span>
-                  </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleCompleteCurrentStop}
+                  className="px-4 py-2.5 rounded-xl bg-[#0F9D58] hover:bg-[#0D8A4D] text-white font-bold text-xs sm:text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer inline-flex items-center justify-center gap-1.5 font-sans shrink-0 active:scale-[0.99]"
+                >
+                  <Check className="w-4 h-4 stroke-[3]" />
+                  <span>Mark visited & continue</span>
+                </button>
               </div>
             </div>
           ) : null}
 
           {/* B. COMPLETED DESTINATIONS (Collapsible) */}
           {completedStops.length > 0 && (
-            <div className="rounded-2xl border border-stone-200/90 bg-white p-4 space-y-3 font-sans shadow-2xs">
+            <div className="rounded-xl border border-stone-200/90 bg-white p-3.5 space-y-2.5 font-sans shadow-2xs">
               <button
                 type="button"
                 onClick={() => setShowCompletedStops(!showCompletedStops)}
@@ -706,11 +891,12 @@ export const Journey: React.FC<JourneyProps> = ({
               </button>
 
               {showCompletedStops && (
-                <div className="pt-2 border-t border-stone-100 space-y-2.5">
+                <div className="pt-2 border-t border-stone-100 space-y-2">
                   {completedStops.map((stop) => (
                     <div
                       key={stop.stopNumber}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200/70 text-xs"
+                      onClick={() => handleOpenDestinationModal(stop.experienceId, stop)}
+                      className="flex items-center justify-between p-2 rounded-lg bg-stone-50 border border-stone-200/70 text-xs cursor-pointer hover:bg-stone-100 transition-colors"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="w-5 h-5 rounded-full bg-emerald-100 text-[#0F9D58] flex items-center justify-center text-[10px] font-bold shrink-0">
@@ -728,56 +914,116 @@ export const Journey: React.FC<JourneyProps> = ({
             </div>
           )}
 
-          {/* C. UPCOMING DESTINATIONS (Compact list - current stop not duplicated!) */}
+          {/* C. UPCOMING DESTINATIONS — CONNECTED TIMELINE */}
           {upcomingStops.length > 0 && (
-            <div className="space-y-3 font-sans">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">
+            <div className="space-y-2 font-sans pt-1">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
                 Upcoming stops ({upcomingStops.length})
               </h3>
 
-              <div className="space-y-2.5">
-                {upcomingStops.map((stop) => (
-                  <div
-                    key={stop.stopNumber}
-                    className="p-3.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-stone-300 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-7 h-7 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center text-xs font-bold shrink-0">
-                        {stop.stopNumber}
-                      </div>
-                      <div className="space-y-0.5 min-w-0">
-                        <p className="font-extrabold text-stone-900 text-sm truncate">{stop.experienceName}</p>
-                        <p className="text-xs text-stone-500 truncate">
-                          {stop.area} • {stop.arrivalTime} – {stop.departureTime}
-                        </p>
-                      </div>
-                    </div>
+              <div className="space-y-0">
+                {upcomingStops.map((stop, idx) => {
+                  const stopImageMeta = getExperienceImageMeta({
+                    id: stop.experienceId,
+                    name: stop.experienceName,
+                    category: stop.category
+                  });
+                  const transit = stop.transitFromPrevious;
+                  const isLast = idx === upcomingStops.length - 1;
 
-                    <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
-                      <span className="text-xs font-semibold text-stone-600">
-                        PKR {stop.netCostPKR.toLocaleString()}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenDestinationModal(stop.experienceId, stop)}
-                        className="px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-600 hover:bg-stone-50 cursor-pointer"
-                      >
-                        Details
-                      </button>
+                  return (
+                    <div key={stop.stopNumber} className="relative">
+                      {/* Subtle vertical transit connector */}
+                      {transit && (
+                        <div className="relative pl-7 py-2">
+                          <div className="absolute left-[13px] top-0 bottom-0 w-0.5 bg-stone-200" />
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-50 border border-stone-200/80 text-stone-600 text-[11px] font-medium">
+                            {transit.mode === 'brt' ? (
+                              <Bus className="w-3 h-3 text-[#0F9D58]" />
+                            ) : transit.mode === 'walking' ? (
+                              <Footprints className="w-3 h-3 text-stone-500" />
+                            ) : (
+                              <Car className="w-3 h-3 text-[#1A73E8]" />
+                            )}
+                            <span className="font-semibold text-stone-800">
+                              {getShortTransportLabel(transit.mode, transit.modeName)}
+                            </span>
+                            <span className="text-stone-300">•</span>
+                            <span>{formatDuration(transit.durationMinutes)}</span>
+                            <span className="text-stone-300">•</span>
+                            {transit.estimatedCostPKR > 0 ? (
+                              <span className="font-semibold text-stone-800">
+                                PKR {transit.estimatedCostPKR.toLocaleString()}
+                              </span>
+                            ) : (
+                              <span className="text-emerald-700 font-semibold">Free</span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Connected Stop Row */}
+                      <div className="relative pl-7 pb-2.5">
+                        {!isLast && (
+                          <div className="absolute left-[13px] top-4 bottom-0 w-0.5 bg-stone-200" />
+                        )}
+                        <div className="absolute left-0 top-3 w-6 h-6 rounded-full bg-white border-2 border-stone-300 text-stone-600 flex items-center justify-center text-[10px] font-bold shadow-2xs">
+                          {stop.stopNumber}
+                        </div>
+
+                        {/* Tappable destination row */}
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleOpenDestinationModal(stop.experienceId, stop)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleOpenDestinationModal(stop.experienceId, stop);
+                            }
+                          }}
+                          className="p-2.5 sm:p-3 rounded-xl bg-white border border-stone-200/80 hover:border-stone-300 hover:bg-stone-50/80 transition-all cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-stone-100">
+                              <img
+                                src={stopImageMeta.url}
+                                alt={stopImageMeta.landmark}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                loading="lazy"
+                              />
+                            </div>
+                            <div className="space-y-0.5 min-w-0">
+                              <p className="font-bold text-stone-900 text-sm truncate group-hover:text-[#1A73E8] transition-colors">
+                                {stop.experienceName}
+                              </p>
+                              <p className="text-xs text-stone-500 truncate">
+                                {stop.area} • {stop.arrivalTime} – {stop.departureTime}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs font-semibold text-stone-700">
+                              PKR {stop.netCostPKR.toLocaleString()}
+                            </span>
+                            <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-[#1A73E8] group-hover:translate-x-0.5 transition-all" />
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
 
-        {/* Right Column: Simplified Budget Tracker + Quick Help Card */}
-        <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-20 font-sans">
-          {/* Simplified Budget Tracker */}
-          <div className="p-5 rounded-3xl bg-white border border-stone-200/90 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <div className="flex items-center gap-2">
+        {/* Right Column: Compact Budget Tracker (easily accessible on mobile via order-first) */}
+        <div className="lg:col-span-4 order-first lg:order-last space-y-4 lg:sticky lg:top-20 font-sans">
+          <div className="p-4 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
+              <div className="flex items-center gap-1.5">
                 <Coins className="w-4 h-4 text-[#0F9D58]" />
                 <h3 className="text-xs font-bold text-stone-900 uppercase tracking-wider">
                   Budget
@@ -791,21 +1037,21 @@ export const Journey: React.FC<JourneyProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-0.5">
                 <span className="text-[10px] font-bold text-stone-400 uppercase">Spent</span>
-                <p className="text-xl font-extrabold text-[#C25E38]">
+                <p className="text-lg sm:text-xl font-extrabold text-[#C25E38]">
                   PKR {actualSpentSoFar.toLocaleString()}
                 </p>
               </div>
               <div className="space-y-0.5">
                 <span className="text-[10px] font-bold text-stone-400 uppercase">Remaining</span>
-                <p className={`text-xl font-extrabold ${remainingBudget > 0 ? 'text-[#0F9D58]' : 'text-stone-400'}`}>
+                <p className={`text-lg sm:text-xl font-extrabold ${remainingBudget > 0 ? 'text-[#0F9D58]' : 'text-stone-400'}`}>
                   PKR {remainingBudget.toLocaleString()}
                 </p>
               </div>
             </div>
 
             {/* Progress bar */}
-            <div className="space-y-1.5">
-              <div className="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
+            <div className="space-y-1">
+              <div className="w-full h-1.5 rounded-full bg-stone-100 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
                     budgetPercentUsed > 100
@@ -817,7 +1063,7 @@ export const Journey: React.FC<JourneyProps> = ({
                   style={{ width: `${Math.min(100, budgetPercentUsed)}%` }}
                 />
               </div>
-              <p className="text-[11px] text-stone-500">
+              <p className="text-[10px] text-stone-500 text-right">
                 {budgetPercentUsed}% used
               </p>
             </div>
@@ -828,7 +1074,7 @@ export const Journey: React.FC<JourneyProps> = ({
       {/* 4. DISRUPTION REPORTING MODAL */}
       {isReplanModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans animate-fadeIn">
-          <div className="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-xl overflow-hidden space-y-5 p-6 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+          <div className="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-xl overflow-hidden space-y-4 p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-3 pt-1">
               <div className="space-y-0.5">
                 <h3 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">
@@ -839,6 +1085,7 @@ export const Journey: React.FC<JourneyProps> = ({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsReplanModalOpen(false)}
                 className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
               >
@@ -846,7 +1093,7 @@ export const Journey: React.FC<JourneyProps> = ({
               </button>
             </div>
 
-            {/* Disruption Presets */}
+            {/* Presets */}
             <div className="space-y-2">
               <label className="block text-xs font-bold text-stone-700 uppercase tracking-wide">
                 What happened?
@@ -891,14 +1138,14 @@ export const Journey: React.FC<JourneyProps> = ({
                       key={sc.type}
                       type="button"
                       onClick={() => selectDisruptionPreset(sc.type)}
-                      className={`p-3 rounded-xl text-left border transition-all cursor-pointer font-sans ${
+                      className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer font-sans ${
                         isSelected
                           ? 'bg-blue-50/70 border-2 border-[#1A73E8] ring-2 ring-[#1A73E8]/20 shadow-xs'
                           : 'bg-white border-stone-200 hover:border-stone-300 hover:bg-stone-50/60'
                       }`}
                     >
-                      <div className="flex items-center gap-2 mb-1">
-                        <Icon className={`w-4 h-4 ${isSelected ? 'text-[#1A73E8]' : 'text-stone-500'}`} />
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-[#1A73E8]' : 'text-stone-500'}`} />
                         <span className="font-bold text-xs text-stone-900">{sc.label}</span>
                       </div>
                       <p className="text-[11px] text-stone-500 leading-tight">{sc.desc}</p>
@@ -909,7 +1156,7 @@ export const Journey: React.FC<JourneyProps> = ({
             </div>
 
             {/* Affected Destination Selector */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label htmlFor="affected-stop-select" className="block text-xs font-bold text-stone-700">
                 Which destination is affected?
               </label>
@@ -925,13 +1172,10 @@ export const Journey: React.FC<JourneyProps> = ({
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-stone-400">
-                You can select any destination, not just your current stop.
-              </p>
             </div>
 
             {/* Optional Note */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label htmlFor="disruption-notes" className="block text-xs font-bold text-stone-700">
                 Optional note:
               </label>
@@ -948,7 +1192,7 @@ export const Journey: React.FC<JourneyProps> = ({
             {/* Error Message */}
             {replanError && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs space-y-1">
-                <div className="flex items-center gap-2 font-bold">
+                <div className="flex items-center gap-1.5 font-bold">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
                   <span>Unable to replan</span>
                 </div>
@@ -988,38 +1232,73 @@ export const Journey: React.FC<JourneyProps> = ({
         </div>
       )}
 
-      {/* 5. RESET CONFIRMATION MODAL */}
-      {showResetConfirm && (
+      {/* 5. RESTART CONFIRMATION MODAL */}
+      {showRestartConfirm && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans animate-fadeIn">
           <div className="w-full max-w-sm rounded-3xl bg-white border border-stone-200 shadow-xl p-6 space-y-4 text-center">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
               <RotateCcw className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-stone-900 font-sans">Reset your journey?</h3>
+              <h3 className="text-lg font-bold text-stone-900 font-sans">Restart journey?</h3>
               <p className="text-xs text-stone-600 font-sans leading-relaxed">
-                This will reset your visited stops and recorded spending back to the beginning.
+                This will reset your visited destinations and recorded spending back to the start while keeping your plan intact.
               </p>
             </div>
             <div className="flex items-center justify-center gap-2.5 pt-2">
               <button
-                onClick={() => setShowResetConfirm(false)}
+                type="button"
+                onClick={() => setShowRestartConfirm(false)}
                 className="px-4 py-2 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50 cursor-pointer font-sans"
               >
                 Cancel
               </button>
               <button
-                onClick={handleConfirmReset}
-                className="px-4 py-2 rounded-xl bg-[#EA4335] hover:bg-[#D93025] text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs font-sans"
+                type="button"
+                onClick={handleConfirmRestart}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs font-sans"
               >
-                Yes, reset
+                Yes, restart
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 6. REUSED DESTINATION DETAILS MODAL */}
+      {/* 6. END JOURNEY CONFIRMATION MODAL */}
+      {showEndConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans animate-fadeIn">
+          <div className="w-full max-w-sm rounded-3xl bg-white border border-stone-200 shadow-xl p-6 space-y-4 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+              <LogOut className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-stone-900 font-sans">End active journey?</h3>
+              <p className="text-xs text-stone-600 font-sans leading-relaxed">
+                This will conclude your active trip and show your final day summary. You can then plan another day across Peshawar.
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowEndConfirm(false)}
+                className="px-4 py-2 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50 cursor-pointer font-sans"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmEndJourney}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs font-sans"
+              >
+                Yes, end journey
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. REUSED DESTINATION DETAILS MODAL */}
       <DestinationModal
         experience={modalExperience}
         isOpen={Boolean(modalExperience)}

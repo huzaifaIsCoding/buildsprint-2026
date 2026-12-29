@@ -24,6 +24,7 @@
 | **Stage 4.11** | **Targeted Results & Routing Corrections** | **Completed** | Navbar "Plan a day" active highlighting on Results, elevated weather pill styling with 10-min TTL refresh, interactive selectable unselected plan cards, removed duplicate edit link, concise transit labels (Zu BRT, Walking, Rickshaw), accurate duration formatting (hr & min), honest accessibility distinction (checked vs satisfied), BRT identical station root-cause fix, dynamic destination-aware plan titles, demo offer labels, Playwright verified |
 | **Stage 4.12** | **My Journey Travel Companion Redesign** | **Completed** | Simple intuitive travel companion: prominent current stop hero card with actual spend logging, compact clickable timeline reusing DestinationTimelineCard & DestinationModal, simplified budget tracker & progress bar, warm "Something changed?" AI replanning card + modal with everyday English scenarios, clear revised plan review with cost/time impact, welcoming empty and completed states, global navbar CTA cleanup, Playwright verified |
 | **Stage 4.13** | **Final Journey & Adaptive Replanning Refinement** | **Completed** | Radical simplification of Journey page: "My journey" main heading, elimination of duplicate destinations, collapsible completed stops and compact upcoming stops, prefilled activity+transit spending logger, simplified budget card, mobile-accessible "Change my plan", disruption reporting modal with destination selector, root-cause fixes for adaptive replanning (correct stop partitioning, running time tracking, closed venue exclusion, Gemini landmark resolution), redesigned updated plan review with authentic photos and before/after diffs, Playwright verified |
+| **Stage 4.14** | **Final Journey Polish & Transport Consistency** | **Completed** | Compact hero card without historical essays, connected destination timeline with authentic thumbnails & transport pills, three-dot journey management menu (restart & end journey with confirmation & localStorage cleanup), strict transport preference handling (BRT exclusion preserved through plan/journey/replan), desktop & mobile Playwright verified |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -842,6 +843,38 @@
    - [x] Verified disruption reporting modal (`docs/screenshots/disruption-reporting-modal.png`).
    - [x] Verified updated plan review with authentic replacement photography (`docs/screenshots/updated-plan-review.png`).
    - [x] Verified Journey after accepting the updated plan (`docs/screenshots/journey-after-replan.png`).
+
+---
+
+## Detailed Stage 4.14 Checklist — Final Journey Polish & Transport Consistency
+1. **Compact Journey Layout**:
+   - [x] Reduced height, padding, and unnecessary whitespace of the current destination card.
+   - [x] Removed lengthy historical descriptions from the active card (retaining rich history in the shared `DestinationModal`).
+   - [x] Retained authentic photograph, destination name, timing, estimated cost, directions/modal trigger, spending input, and "Mark visited & continue" action.
+   - [x] Kept budget tracker compact and easily accessible on mobile (`order-first lg:order-last`).
+   - [x] Cleaned up duplicate disruption reporting buttons, leaving only "Change my plan".
+2. **Connected Destination Timeline**:
+   - [x] Refactored upcoming stops into a compact, visually connected travel timeline.
+   - [x] Added small, consistently sized (`w-12 h-12`) authentic destination thumbnails.
+   - [x] Connected stops using a subtle vertical timeline connector with numbered stop indicators.
+   - [x] Restored compact transport information between destinations (transport mode, travel duration, estimated fare).
+   - [x] Made entire destination rows tappable to open the shared destination details modal without separate buttons.
+   - [x] Maintained collapsible completed destinations with summary count.
+3. **Journey Management Menu**:
+   - [x] Replaced standalone reset icon with a discreet three-dot menu button.
+   - [x] Implemented "Restart journey" option (resets progress and spend while keeping the plan) with confirmation dialog.
+   - [x] Implemented "End journey" option (ends the active trip, displays clean summary, and allows planning another day) with confirmation dialog.
+   - [x] Implemented proper `localStorage` cleanup (`rawaan_journey_session` and `rawaan_selected_itinerary`) so ended or cleared journeys do not reappear on refresh.
+4. **Strict Transport Preference Handling**:
+   - [x] Preserved original `allowBrt` preference throughout planning (`PlanRequest`), itinerary assembly (`Itinerary`), journey tracking (`JourneySession`), local storage persistence, and adaptive replanning (`ReplanRequest`).
+   - [x] When BRT is disabled, strictly filtered out all BRT options in `selectBestTransit()` to guarantee no BRT route or fallback is ever returned.
+   - [x] In the adaptive replanning engine, extracted `allowBrt` from request and original itinerary; eliminated all hardcoded `preferBrt = true` calls.
+   - [x] Updated `traffic_congestion` disruption scenario to respect `allowBrt` without forcing BRT onto travelers who opted out.
+   - [x] Displayed actual calculated transit mode, duration, and fare from backend telemetry rather than hardcoded labels.
+5. **Compilation & Visual Inspection**:
+   - [x] TypeScript compilation: 0 errors across server and client.
+   - [x] Vite production client build: succeeded cleanly with 0 errors.
+   - [x] Captured updated desktop and mobile screenshots saved to `docs/screenshots/journey-desktop.png` and `docs/screenshots/journey-mobile.png`.
 
 
 

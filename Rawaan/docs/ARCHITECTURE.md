@@ -126,6 +126,7 @@ export interface JourneySession {
 export interface ReplanRequest {
   originalItinerary: Itinerary;
   groupProfile: GroupProfile;
+  allowBrt?: boolean;
   disruption: {
     type: 'rain' | 'venue_closure' | 'expired_offer' | 'traffic_congestion' | 'combined_rain_and_closure';
     description: string;
@@ -175,6 +176,10 @@ $$\text{Arrival Time}_{\text{Stop } i} = \text{Departure Time}_{\text{Stop } i-1
 - **Google Routes API Integration (`ComputeRoutes`):** In both `buildItineraryStopAsync` (`planner.ts`) and `calculateArrivalWithTransitAsync` (`replanning.ts`), real-world driving durations and distances are queried from Google Routes Directions v2 API (`routes.googleapis.com/directions/v2:computeRoutes`) and cached in-memory for 1 hour.
 - **TransPeshawar Zu BRT Model (July 2025 Revision):** 10 verified corridor stations with step-free accessibility. Fares strictly calculate as:
   $$\text{BRT Fare (PKR)} = \min(60, 30 + 5 \times \text{Zone Count})$$
+- **Strict Transport Preference & BRT Exclusion:**
+  - `allowBrt` boolean is preserved throughout the entire lifecycle: `PlanRequest` $\rightarrow$ `Itinerary` $\rightarrow$ `JourneySession` $\rightarrow$ `ReplanRequest`.
+  - When `allowBrt` is false, `selectBestTransit()` strictly filters out all BRT options (`options.filter(o => o.mode !== 'brt')`), ensuring no BRT is ever selected as an option or fallback.
+  - The adaptive replanning engine respects `allowBrt` across all disruption scenarios, including traffic congestion where it recommends alternative transit (e.g. motorized rickshaws via alternate corridors) rather than forcing BRT onto travelers who opted out.
 - **Truthful Telemetry Tagging:** Each transit segment explicitly tags its data provenance: `'zu-brt-verified'`, `'google-routes-live'`, or `'modeled-estimate'`.
 
 ## 5. Google Cloud Server-Side Agent Platform & Gemini Architecture

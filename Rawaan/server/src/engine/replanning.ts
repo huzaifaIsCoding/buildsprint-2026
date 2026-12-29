@@ -39,6 +39,7 @@ import { executeToolCall } from '../agent/tools';
  */
 export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<ReplanResponse> {
   const { originalItinerary, groupProfile, disruption } = request;
+  const allowBrt = request.allowBrt ?? originalItinerary.allowBrt ?? true;
   const toolActivitySummary: string[] = [];
   const changesSummary: string[] = [];
   const { client, status: authStatus } = initializeGenAIClient();
@@ -203,7 +204,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               deterministicSuggestionsUsedCount++;
             }
             const replacementExp = replacementResult.experience;
-            const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, replacementExp, runningTime, groupProfile);
+            const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, replacementExp, runningTime, groupProfile, allowBrt);
             const newStop = await buildItineraryStopAsync(
               completedStops.length + revisedUpcomingStops.length + 1,
               replacementExp,
@@ -211,7 +212,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               replacementExp.timing.typicalDurationMinutes,
               groupProfile,
               prevExp,
-              true
+              allowBrt
             );
             newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
 
@@ -226,7 +227,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
           }
         } else {
           // Preserve valid indoor stop with recalculated transit
-          const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp!, runningTime, groupProfile);
+          const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp!, runningTime, groupProfile, allowBrt);
           const validStop = await buildItineraryStopAsync(
             completedStops.length + revisedUpcomingStops.length + 1,
             exp!,
@@ -234,7 +235,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             stop.durationMinutes,
             groupProfile,
             prevExp,
-            true
+            allowBrt
           );
           validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
           revisedUpcomingStops.push(validStop);
@@ -277,7 +278,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               deterministicSuggestionsUsedCount++;
             }
             const replacementExp = replacementResult.experience;
-            const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, replacementExp, runningTime, groupProfile);
+            const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, replacementExp, runningTime, groupProfile, allowBrt);
             const newStop = await buildItineraryStopAsync(
               completedStops.length + revisedUpcomingStops.length + 1,
               replacementExp,
@@ -285,7 +286,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               replacementExp.timing.typicalDurationMinutes,
               groupProfile,
               prevExp,
-              true
+              allowBrt
             );
             newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
 
@@ -301,7 +302,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
         } else {
           // Preserve still-valid stop
           const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === stop.experienceId)!;
-          const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp, runningTime, groupProfile);
+          const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp, runningTime, groupProfile, allowBrt);
           const validStop = await buildItineraryStopAsync(
             completedStops.length + revisedUpcomingStops.length + 1,
             exp,
@@ -309,7 +310,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             stop.durationMinutes,
             groupProfile,
             prevExp,
-            true
+            allowBrt
           );
           validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
           revisedUpcomingStops.push(validStop);
@@ -353,7 +354,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               deterministicSuggestionsUsedCount++;
             }
             const replacementExp = replacementResult.experience;
-            const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, replacementExp, runningTime, groupProfile);
+            const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, replacementExp, runningTime, groupProfile, allowBrt);
             const newStop = await buildItineraryStopAsync(
               completedStops.length + revisedUpcomingStops.length + 1,
               replacementExp,
@@ -361,7 +362,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               replacementExp.timing.typicalDurationMinutes,
               groupProfile,
               prevExp,
-              true
+              allowBrt
             );
             newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
 
@@ -376,7 +377,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
           }
         } else {
           // Preserve valid indoor non-closed stop
-          const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp!, runningTime, groupProfile);
+          const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp!, runningTime, groupProfile, allowBrt);
           const validStop = await buildItineraryStopAsync(
             completedStops.length + revisedUpcomingStops.length + 1,
             exp!,
@@ -384,7 +385,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             stop.durationMinutes,
             groupProfile,
             prevExp,
-            true
+            allowBrt
           );
           validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
           revisedUpcomingStops.push(validStop);
@@ -424,11 +425,13 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
     }
 
     case 'traffic_congestion': {
-      whyChanged = `Heavy road gridlock reported across Old City corridors. Shifting transit segments to Zu Peshawar BRT segregated busway.`;
+      whyChanged = allowBrt
+        ? `Heavy road gridlock reported across Old City corridors. Shifting transit segments to Zu Peshawar BRT segregated busway.`
+        : `Heavy road gridlock reported across Old City corridors. Recalculated transit timings and routes avoiding congested zones.`;
 
       for (const stop of upcomingStops) {
         const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === stop.experienceId)!;
-        const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp, runningTime, groupProfile, true);
+        const calculatedArrival = await calculateArrivalWithTransitAsync(prevExp, exp, runningTime, groupProfile, allowBrt);
         const updatedStop = await buildItineraryStopAsync(
           completedStops.length + revisedUpcomingStops.length + 1,
           exp,
@@ -436,12 +439,16 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
           stop.durationMinutes,
           groupProfile,
           prevExp,
-          true // Force BRT preference
+          allowBrt
         );
 
         if (updatedStop.transitFromPrevious?.mode === 'brt') {
           changesSummary.push(
             `Switched transit to "${stop.experienceName}" to Zu Peshawar BRT to bypass road congestion (~${updatedStop.transitFromPrevious.durationMinutes} min reliable transit time).`
+          );
+        } else if (updatedStop.transitFromPrevious) {
+          changesSummary.push(
+            `Adjusted transit to "${stop.experienceName}" via ${updatedStop.transitFromPrevious.modeName} (~${updatedStop.transitFromPrevious.durationMinutes} min).`
           );
         }
 
@@ -641,6 +648,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
   const revisedItinerary: Itinerary = {
     ...originalItinerary,
     id: `${originalItinerary.id}_revised_${Date.now()}`,
+    allowBrt,
     title: originalItinerary.title, // Clean title without technical "(Adaptive Revision)"
     summary: `Updated schedule: preserved ${completedStops.length} visited destination(s) with PKR ${actualSpentSoFarPKR.toLocaleString()} logged spend, resequenced remaining destinations for ${friendlyDisruptionTitle.toLowerCase()}.`,
     stops: finalStops,

@@ -7,6 +7,46 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ---
 
+## Stage 4.14 Final Journey Polish & Transport Consistency Review
+
+### 1. Compact Journey Layout & Visual Hierarchy
+- **Advisor Feedback:** The current destination card occupied excessive vertical height with redundant historical essays already present in the destination details modal. Duplicate disruption reporting controls caused UI confusion.
+- **Resolution:**
+  - Reduced padding, margin, and whitespace throughout the active destination hero card.
+  - Omitted historical background text from the card surface while keeping the details modal trigger ("View details & map >") prominent and fully accessible.
+  - Retained authentic photography with attribution, stop timing, activity and transit costs, directions trigger, compact spending input with prefilled estimate, and primary "Mark visited & continue" button.
+  - Positioned the budget tracker to be immediately accessible on mobile (`order-first lg:order-last`) with compact typography and progress bar.
+  - Retained a single, clear disruption reporting entry point: "Change my plan".
+
+### 2. Connected Destination Travel Timeline
+- **Advisor Feedback:** Upcoming stops appeared as isolated list items rather than a cohesive travel route. Transit connectivity details between stops had been lost.
+- **Resolution:**
+  - Introduced a subtle vertical timeline connecting stops with numbered circle indicators.
+  - Incorporated consistently sized (`w-12 h-12`) authentic destination thumbnails for immediate visual recognition.
+  - Restored compact transit connection pills between stops, displaying transport mode (Zu BRT, Motorized Rickshaw, Pedestrian Walk), travel duration, and estimated fare.
+  - Made the entire destination row tappable to open the shared `DestinationModal` with rich facility information and history, eliminating clutter from standalone buttons.
+  - Kept completed destinations collapsible with a clean summary count.
+
+### 3. Journey Management Lifecycle
+- **Advisor Feedback:** The standalone reset icon was ambiguous and lacked confirmation or proper cleanup on trip conclusion.
+- **Resolution:**
+  - Replaced the reset icon with a discreet three-dot menu button.
+  - Implemented two clear actions:
+    - **Restart journey:** Resets visited stop indices and actual spending to zero while keeping the curated plan intact (with confirmation modal).
+    - **End journey:** Concludes the active session, displays a clean trip summary (stops completed, total spent), and offers a primary CTA to plan another day (with confirmation modal).
+  - Cleaned up local storage keys (`rawaan_journey_session` and `rawaan_selected_itinerary`) upon trip conclusion, ensuring concluded or reset journeys do not reappear on page refresh.
+
+### 4. Strict Transport Preference Enforcement (BRT Opt-Out)
+- **Advisor Feedback:** The replanning engine defaulted to BRT and explicitly forced Zu BRT during traffic congestion, even when users had unchecked/disabled BRT in their travel preferences.
+- **Resolution:**
+  - Preserved the traveler's `allowBrt` preference across the entire application lifecycle: `PlanRequest` $\rightarrow$ `Itinerary` $\rightarrow$ `JourneySession` $\rightarrow$ client state $\rightarrow$ local storage $\rightarrow$ `ReplanRequest`.
+  - In `server/src/data/transit.ts` (`selectBestTransit`), strictly filtered candidate transit options when `preferBrt` is false: `options.filter(o => o.mode !== 'brt')`. This guarantees BRT is never chosen as the primary route or fallback option when disabled.
+  - In `server/src/engine/replanning.ts`, extracted `allowBrt` directly from the request or original itinerary, replacing all hardcoded `true` arguments.
+  - Updated the `traffic_congestion` disruption scenario to evaluate `allowBrt`. When BRT is disabled, the replanner routes via motorized rickshaws or alternative corridors rather than imposing BRT.
+  - Displayed dynamic calculated transit modes, durations, and fares from backend telemetry rather than hardcoded labels.
+
+---
+
 ## Stage 4.9 Targeted Results Page Refinement Review
 
 ### 1. Welcoming Travel Planning Experience

@@ -217,6 +217,7 @@ export default function App() {
             onSelectItineraryForJourney={(itinerary) => {
               const cleanItinerary = {
                 ...itinerary,
+                allowBrt: itinerary.allowBrt ?? planRequest?.allowBrt ?? true,
                 title: sanitizePlanTitle(itinerary.title)
               };
               const newSession: JourneySession = {
@@ -239,6 +240,7 @@ export default function App() {
             journeySession={journeySession}
             currentItinerary={selectedItinerary || planResponse?.options?.[0]}
             groupProfile={planRequest?.groupProfile}
+            planRequest={planRequest}
             onPlanNewJourney={() => handleSelectTab('plan')}
             onUpdateJourneySession={(updated) => {
               if (updated.itinerary?.title) {
@@ -257,6 +259,13 @@ export default function App() {
                   actualSpentSoFar: 0
                 });
               }
+            }}
+            onEndJourney={() => {
+              setJourneySession(null);
+              setSelectedItinerary(null);
+              localStorage.removeItem('rawaan_journey_session');
+              localStorage.removeItem('rawaan_selected_itinerary');
+              handleSelectTab('plan');
             }}
             onItineraryUpdate={(revised) => {
               if (revised?.title) {
