@@ -265,7 +265,10 @@ export const Results: React.FC<ResultsProps> = ({
                 ) : (
                   <>
                     <span className="font-medium text-stone-500 group-hover:text-[#1A73E8] transition-colors">Click to switch to this plan</span>
-                    <span className="font-bold text-stone-400 group-hover:text-[#1A73E8] transition-colors">Switch view →</span>
+                    <span className="font-bold text-stone-400 group-hover:text-[#1A73E8] transition-colors inline-flex items-center gap-1">
+                      <span>Switch view</span>
+                      <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
                   </>
                 )}
               </div>

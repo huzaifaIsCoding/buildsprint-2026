@@ -327,7 +327,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
             className="font-sans text-sm sm:text-base font-bold text-[#1A73E8] hover:text-[#1557B0] hover:underline cursor-pointer flex items-center gap-1.5 whitespace-nowrap group shrink-0"
           >
             <span>Explore all 32 spots</span>
-            <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
           </button>
         </div>
 
@@ -385,7 +385,10 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
               <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
                 <span>Underground cool chambers</span>
-                <span className="font-bold text-[#1A73E8] group-hover:underline">View details →</span>
+                <span className="font-bold text-[#1A73E8] group-hover:underline inline-flex items-center gap-1">
+                  <span>View details</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
               </div>
             </div>
           </div>
@@ -442,7 +445,10 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
               <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
                 <span>Scenic sunset spot</span>
-                <span className="font-bold text-[#1A73E8] group-hover:underline">View details →</span>
+                <span className="font-bold text-[#1A73E8] group-hover:underline inline-flex items-center gap-1">
+                  <span>View details</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
               </div>
             </div>
           </div>
@@ -499,7 +505,10 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
 
               <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
                 <span>Traditional green tea stalls</span>
-                <span className="font-bold text-[#1A73E8] group-hover:underline">View details →</span>
+                <span className="font-bold text-[#1A73E8] group-hover:underline inline-flex items-center gap-1">
+                  <span>View details</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
               </div>
             </div>
           </div>

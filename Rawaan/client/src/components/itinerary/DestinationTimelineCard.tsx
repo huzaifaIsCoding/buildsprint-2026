@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, MapPin, Bus, Footprints, ChevronRight, Check } from 'lucide-react';
+import { Clock, MapPin, Bus, Footprints, ChevronRight, Check, ArrowRight } from 'lucide-react';
 import { ItineraryStop } from '../../types';
 import { getExperienceImageMeta } from '../../utils/experienceImages';
 
@@ -84,8 +84,10 @@ export const DestinationTimelineCard: React.FC<DestinationTimelineCardProps> = (
               <span className="text-emerald-700 font-semibold font-sans">Free</span>
             )}
             {stop.transitFromPrevious.brtBoardingStation && (
-              <span className="text-[11px] text-stone-500 font-sans">
-                ({stop.transitFromPrevious.brtBoardingStation} → {stop.transitFromPrevious.brtAlightingStation})
+              <span className="text-[11px] text-stone-500 font-sans inline-flex items-center gap-1">
+                <span>({stop.transitFromPrevious.brtBoardingStation}</span>
+                <ArrowRight className="w-2.5 h-2.5 inline text-stone-400" />
+                <span>{stop.transitFromPrevious.brtAlightingStation})</span>
               </span>
             )}
           </div>
