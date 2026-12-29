@@ -12,7 +12,12 @@ import {
   ArrowRight,
   ShieldCheck,
   Compass,
-  Pin
+  Pin,
+  Landmark,
+  UtensilsCrossed,
+  ShoppingBag,
+  Trees,
+  Coffee
 } from 'lucide-react';
 import { GroupProfile, PlanRequest, PlanResponse, ExperienceCategory, Experience } from '../types';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
@@ -25,13 +30,13 @@ interface PlanProps {
   onClearPinnedExperience?: () => void;
 }
 
-const INTERESTS: { id: ExperienceCategory; label: string; urdu: string; icon: string; desc: string }[] = [
-  { id: 'heritage', label: 'Cultural Heritage', urdu: 'تاریخ و نوادرات', icon: '🏛️', desc: 'Sethi havelis, museums & ancient gates' },
-  { id: 'food', label: 'Food & Dastarkhwan', urdu: 'کھانے اور کباب', icon: '🍖', desc: 'Shinwari karahi, chapli kababs & tandoor' },
-  { id: 'craft', label: 'Artisan Bazaars', urdu: 'دستکاری و چپل', icon: '🏺', desc: 'Peshawari chappal, copperware & textiles' },
-  { id: 'nature', label: 'Nature & Parks', urdu: 'فطرت اور باغات', icon: '🌲', desc: 'Khyber panoramas, Tatara Lake & gardens' },
-  { id: 'social', label: 'Chai & Storytelling', urdu: 'چائے اور بیٹھک', icon: '☕', desc: 'Qissa Khwani qahwa teahouses & baithak' },
-  { id: 'recreation', label: 'Family Recreation', urdu: 'تفریح اور کھیل', icon: '🎡', desc: 'Play spaces, park promenades & open greens' }
+const INTERESTS: { id: ExperienceCategory; label: string; urdu: string; icon: React.ComponentType<{ className?: string }>; desc: string }[] = [
+  { id: 'heritage', label: 'Cultural Heritage', urdu: 'تاریخ و نوادرات', icon: Landmark, desc: 'Sethi havelis, museums & ancient gates' },
+  { id: 'food', label: 'Food & Dastarkhwan', urdu: 'کھانے اور کباب', icon: UtensilsCrossed, desc: 'Shinwari karahi, chapli kababs & tandoor' },
+  { id: 'craft', label: 'Artisan Bazaars', urdu: 'دستکاری و چپل', icon: ShoppingBag, desc: 'Peshawari chappal, copperware & textiles' },
+  { id: 'nature', label: 'Nature & Parks', urdu: 'فطرت اور باغات', icon: Trees, desc: 'Khyber panoramas, Tatara Lake & gardens' },
+  { id: 'social', label: 'Chai & Storytelling', urdu: 'چائے اور بیٹھک', icon: Coffee, desc: 'Qissa Khwani qahwa teahouses & baithak' },
+  { id: 'recreation', label: 'Family Recreation', urdu: 'تفریح اور کھیل', icon: Sparkles, desc: 'Play spaces, park promenades & open greens' }
 ];
 
 const PRESETS = [
@@ -275,7 +280,7 @@ export const Plan: React.FC<PlanProps> = ({
       <div className="space-y-3 text-center max-w-2xl mx-auto pt-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F0FE] text-[#1A73E8] text-xs font-semibold">
           <Sparkles className="w-3.5 h-3.5 text-[#1A73E8]" />
-          <span>Deterministic Verification & Curation</span>
+          <span>Verified Local Timings & Routes</span>
         </div>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-950 tracking-tight font-sans">
           Plan Your Day in Peshawar
@@ -525,6 +530,7 @@ export const Plan: React.FC<PlanProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {INTERESTS.map((interest) => {
                 const active = selectedInterests.includes(interest.id);
+                const IconComponent = interest.icon;
                 return (
                   <button
                     key={interest.id}
@@ -536,7 +542,11 @@ export const Plan: React.FC<PlanProps> = ({
                         : 'bg-gray-50/70 border-gray-200/80 text-gray-800 hover:bg-gray-100'
                     }`}
                   >
-                    <span className="text-2xl mt-0.5">{interest.icon}</span>
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                      active ? 'bg-[#1A73E8] text-white shadow-xs' : 'bg-white text-gray-700 shadow-2xs border border-gray-200/60'
+                    }`}>
+                      <IconComponent className="w-4.5 h-4.5" />
+                    </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
                         <p className="font-bold text-sm text-gray-950">{interest.label}</p>
@@ -615,7 +625,7 @@ export const Plan: React.FC<PlanProps> = ({
 
               <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#0F9D58] shrink-0" />
-                <span>Rawaan deterministically checks that total admission tickets, meals, and Zu BRT fares remain within this budget.</span>
+                <span>Rawaan verifies that admission tickets, meals, and Zu BRT transit remain within this budget.</span>
               </div>
             </div>
           </div>
@@ -772,12 +782,12 @@ export const Plan: React.FC<PlanProps> = ({
               {loading ? (
                 <>
                   <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Checking Hours, Prayer Pauses & Generating Dual Itineraries...</span>
+                  <span>Verifying Schedules & Creating Dual Itineraries...</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-5 h-5 text-[#FBBC04]" />
-                  <span>Generate Curated Dual Itineraries</span>
+                  <span>Create My Day Plan (2 Curated Options)</span>
                   <ArrowRight className="w-5 h-5" />
                 </>
               )}

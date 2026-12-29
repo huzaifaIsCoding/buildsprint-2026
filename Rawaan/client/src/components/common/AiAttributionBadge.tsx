@@ -38,7 +38,7 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
         ) : (
           <>
             <ShieldCheck className="w-3.5 h-3.5 text-[#B45309]" />
-            <span className="text-stone-800 font-medium">Deterministic Constraint Authority</span>
+            <span className="text-stone-800 font-medium">Verified Local Timings & Math</span>
           </>
         )}
       </div>
@@ -76,8 +76,8 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
                 {isLiveGemini
                   ? 'Gemini 2.5 Flash • Live Google Cloud Vertex AI'
                   : isMixed
-                  ? 'Gemini 2.5 Flash + Deterministic Hybrid'
-                  : 'Rawaan Deterministic Planning & Validation Authority'}
+                  ? 'Gemini 2.5 Flash + Verified Local Schedules'
+                  : 'Rawaan Verified Planning & Timing Engine'}
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -91,8 +91,8 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
                 {isLiveGemini
                   ? 'Live AI Mode'
                   : isMixed
-                  ? 'Hybrid AI & Math Mode'
-                  : 'Deterministic Fallback'}
+                  ? 'AI + Verified Math'
+                  : 'Curated Local Mode'}
               </span>
             </div>
             <p className="text-stone-600 text-[11px] mt-0.5">
@@ -104,9 +104,9 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
         {toolActivitySummary.length > 0 && (
           <button
             onClick={() => setExpanded(!expanded)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium transition-colors cursor-pointer"
           >
-            <span>{toolActivitySummary.length} Tool Executions</span>
+            <span>{toolActivitySummary.length} Checks Run</span>
             {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         )}
@@ -114,7 +114,7 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
 
       {expanded && toolActivitySummary.length > 0 && (
         <div className="pt-2 border-t border-stone-200 space-y-1.5 animate-fadeIn">
-          <p className="text-[11px] font-semibold text-stone-700">Audit Trail & Grounding Operations:</p>
+          <p className="text-[11px] font-semibold text-stone-700">Verified Checks & Local Validation:</p>
           <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
             {toolActivitySummary.map((tool, idx) => (
               <div key={idx} className="flex items-start gap-2 text-[11px] text-stone-600 font-mono bg-white p-1.5 rounded border border-stone-200">

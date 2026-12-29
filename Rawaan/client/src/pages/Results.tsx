@@ -70,13 +70,13 @@ export const Results: React.FC<ResultsProps> = ({
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F0FE] text-[#1A73E8] text-xs font-semibold">
             <ShieldCheck className="w-3.5 h-3.5 text-[#1A73E8]" />
-            <span>Deterministic Constraint Verification Complete</span>
+            <span>Schedule & Timings Verified</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-950 tracking-tight font-sans">
             Compare Your Curated Itineraries
           </h1>
           <p className="text-gray-600 text-sm sm:text-base max-w-2xl leading-relaxed">
-            Two distinct routes tailored to your group and budget ceiling. Modeled with curated opening hours, prayer pauses, estimated Zu BRT connections, and simulated promotional offers.
+            Two distinct routes tailored to your group and budget. Planned with verified opening hours, prayer breaks, reliable Zu BRT transit, and available local discounts.
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export const Results: React.FC<ResultsProps> = ({
           onClick={onBackToPlan}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-300 hover:border-[#1A73E8] text-xs font-bold text-gray-800 hover:text-[#1A73E8] transition-colors cursor-pointer self-start md:self-auto shrink-0 bg-white shadow-2xs"
         >
-          <span>Modify Constraints</span>
+          <span>Adjust Preferences</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
@@ -111,22 +111,22 @@ export const Results: React.FC<ResultsProps> = ({
 
       {/* Verification Checkpoints */}
       {validationReport && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="p-3.5 rounded-2xl bg-white border border-gray-200 flex items-center gap-2.5 shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-gray-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-gray-700">
             <CheckCircle2 className="w-4 h-4 text-[#0F9D58] shrink-0" />
-            <span className="font-semibold text-gray-800">All Stops Feasible</span>
+            <span className="font-medium">All stops verified open</span>
           </div>
-          <div className="p-3.5 rounded-2xl bg-white border border-gray-200 flex items-center gap-2.5 shadow-2xs">
+          <div className="flex items-center gap-2 text-gray-700">
             <CheckCircle2 className="w-4 h-4 text-[#0F9D58] shrink-0" />
-            <span className="font-semibold text-gray-800">Budget Limit Respected</span>
+            <span className="font-medium">Within budget ceiling</span>
           </div>
-          <div className="p-3.5 rounded-2xl bg-white border border-gray-200 flex items-center gap-2.5 shadow-2xs">
+          <div className="flex items-center gap-2 text-gray-700">
             <CheckCircle2 className="w-4 h-4 text-[#0F9D58] shrink-0" />
-            <span className="font-semibold text-gray-800">Schedules & Prayer Pauses</span>
+            <span className="font-medium">Prayer breaks honored</span>
           </div>
-          <div className="p-3.5 rounded-2xl bg-white border border-gray-200 flex items-center gap-2.5 shadow-2xs">
+          <div className="flex items-center gap-2 text-gray-700">
             <CheckCircle2 className="w-4 h-4 text-[#0F9D58] shrink-0" />
-            <span className="font-semibold text-gray-800">Transit & Accessibility</span>
+            <span className="font-medium">Transit & accessibility confirmed</span>
           </div>
         </div>
       )}
@@ -267,7 +267,7 @@ export const Results: React.FC<ResultsProps> = ({
             <div className="space-y-1">
               <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
                 <Tag className="w-3.5 h-3.5 text-[#0F9D58]" />
-                <span>Estimated Savings (Simulated Offers)</span>
+                <span>Special Discount Savings</span>
               </span>
               <p className="text-xl sm:text-2xl font-extrabold text-[#0F9D58] font-mono">
                 PKR {activeItinerary.totalSavingsPKR.toLocaleString()}

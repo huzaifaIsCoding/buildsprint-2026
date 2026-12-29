@@ -381,7 +381,7 @@ export const Journey: React.FC<JourneyProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#0F9D58] animate-pulse" />
               <span className="text-xs font-bold uppercase tracking-wider text-[#1A73E8]">
-                Active Journey Tracker
+                Live Day Guide
               </span>
               <WeatherBadge mode="pill" />
             </div>
@@ -389,7 +389,7 @@ export const Journey: React.FC<JourneyProps> = ({
               {itinerary.title}
             </h1>
             <p className="text-gray-600 text-sm sm:text-base max-w-2xl leading-relaxed">
-              Track your live progress across Peshawar. When weather changes or venues close, trigger adaptive replanning without exceeding your budget ceiling.
+              Follow your live progress across Peshawar. If the weather turns, a venue closes, or plans change, easily adapt your route while staying within your budget.
             </p>
           </div>
 
@@ -422,13 +422,13 @@ export const Journey: React.FC<JourneyProps> = ({
             <p className="text-xl sm:text-2xl font-extrabold text-gray-950 font-mono">
               PKR {profile.budgetLimitPKR.toLocaleString()}
             </p>
-            <p className="text-[11px] text-gray-500 font-medium">Immutable spending ceiling</p>
+            <p className="text-[11px] text-gray-500 font-medium">Your maximum budget</p>
           </div>
 
           <div className="space-y-1">
             <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
               <Coins className="w-3.5 h-3.5 text-[#EA4335]" />
-              <span>Actual Spent So Far</span>
+              <span>Amount Spent So Far</span>
             </span>
             <p className="text-xl sm:text-2xl font-extrabold text-[#EA4335] font-mono">
               PKR {actualSpentSoFar.toLocaleString()}
@@ -441,7 +441,7 @@ export const Journey: React.FC<JourneyProps> = ({
           <div className="space-y-1">
             <span className="text-gray-400 uppercase font-bold text-[10px] tracking-wider flex items-center gap-1">
               <Tag className="w-3.5 h-3.5 text-[#0F9D58]" />
-              <span>Remaining Cushion</span>
+              <span>Remaining Budget</span>
             </span>
             <p className={`text-xl sm:text-2xl font-extrabold font-mono ${remainingBudget >= 0 ? 'text-[#0F9D58]' : 'text-[#EA4335]'}`}>
               PKR {remainingBudget.toLocaleString()}
@@ -628,26 +628,26 @@ export const Journey: React.FC<JourneyProps> = ({
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-[#FBBC04]" />
             <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-sans">
-              Adaptive Disruption & Replanning Simulation
+              Adapt Your Day (Plan Changes)
             </h2>
           </div>
           <p className="text-gray-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-            Simulate real travel disruptions. Rawaan preserves your completed stops, locks in your actual spending, and computes compliant alternatives via deterministic replanning.
+            Unexpected weather, closed doors, or delays? Keep your completed stops and budget intact while Rawaan finds smart alternatives.
           </p>
         </div>
 
         {/* Preset Disruption Scenario Chips */}
         <div className="space-y-3 relative z-10">
           <span className="text-xs uppercase font-bold tracking-wider text-[#FBBC04]">
-            Select Disruption Scenario
+            What changed?
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {[
-              { type: 'rain' as const, label: 'Heavy Monsoon Rain', icon: CloudRain, desc: 'Substitutes flooded outdoor bazaars' },
+              { type: 'rain' as const, label: 'Heavy Monsoon Rain', icon: CloudRain, desc: 'Finds sheltered indoor alternatives' },
               { type: 'venue_closure' as const, label: 'Emergency Venue Closure', icon: ShieldAlert, desc: 'Replaces closed landmark' },
-              { type: 'traffic_congestion' as const, label: 'Severe Traffic Jam', icon: Car, desc: 'GT / Jamrud Road delay adjustment' },
-              { type: 'expired_offer' as const, label: 'Voucher Expired / Rejected', icon: Tag, desc: 'Recalculates budget math' },
-              { type: 'combined_rain_and_closure' as const, label: 'Combined Rain + Closure', icon: AlertTriangle, desc: 'Composite disruption test' },
+              { type: 'traffic_congestion' as const, label: 'Severe Traffic Jam', icon: Car, desc: 'Adjusts route to avoid congested roads' },
+              { type: 'expired_offer' as const, label: 'Voucher Expired / Rejected', icon: Tag, desc: 'Recalculates budget balance' },
+              { type: 'combined_rain_and_closure' as const, label: 'Combined Rain + Closure', icon: AlertTriangle, desc: 'Replaces affected outdoor & closed stops' },
             ].map((sc) => {
               const Icon = sc.icon;
               const isSelected = disruptionType === sc.type;
@@ -676,7 +676,7 @@ export const Journey: React.FC<JourneyProps> = ({
         {/* Dynamic Disruption Inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs relative z-10">
           <div className="space-y-1.5">
-            <span className="text-gray-300 font-semibold">Simulated Spend So Far (PKR)</span>
+            <span className="text-gray-300 font-semibold">Amount Spent So Far (PKR)</span>
             <input
               type="number"
               value={actualSpentSoFar}
@@ -684,12 +684,12 @@ export const Journey: React.FC<JourneyProps> = ({
               className="w-full bg-[#1E293B] border border-gray-700 rounded-xl px-3 py-2.5 text-white font-mono outline-none focus:border-[#1A73E8]"
             />
             <span className="text-[11px] text-gray-400">
-              Money already paid is immutable in revised total calculation
+              Completed expenses remain locked in your total calculation
             </span>
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-gray-300 font-semibold">Disruption Detail</span>
+            <span className="text-gray-300 font-semibold">Situation Details</span>
             <input
               type="text"
               value={disruptionNote}
@@ -697,7 +697,7 @@ export const Journey: React.FC<JourneyProps> = ({
               className="w-full bg-[#1E293B] border border-gray-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-[#1A73E8]"
             />
             <span className="text-[11px] text-gray-400">
-              Context passed to Gemini / deterministic replanner
+              Context for finding suitable alternatives
             </span>
           </div>
         </div>
@@ -713,12 +713,12 @@ export const Journey: React.FC<JourneyProps> = ({
             {replanning ? (
               <>
                 <span className="w-4 h-4 border-2 border-gray-950/30 border-t-gray-950 rounded-full animate-spin" />
-                <span>Orchestrating Adaptive Replanning Proposal...</span>
+                <span>Finding the Best Route Alternatives...</span>
               </>
             ) : (
               <>
                 <RefreshCw className="w-4 h-4 text-gray-950" />
-                <span>Trigger Adaptive Replanning ({disruptionType.replace(/_/g, ' ')})</span>
+                <span>Find Updated Route ({disruptionType.replace(/_/g, ' ')})</span>
               </>
             )}
           </button>
@@ -729,7 +729,7 @@ export const Journey: React.FC<JourneyProps> = ({
           <div className="p-4 rounded-2xl bg-red-950/80 border border-red-800 text-red-200 text-xs space-y-1 relative z-10">
             <div className="flex items-center gap-2 font-bold text-red-300">
               <AlertTriangle className="w-4 h-4 text-red-400" />
-              <span>Replanning Engine Rejection</span>
+              <span>Could Not Find a Valid Alternative</span>
             </div>
             <p>{replanError}</p>
           </div>
@@ -746,10 +746,10 @@ export const Journey: React.FC<JourneyProps> = ({
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A73E8]/10 text-[#1A73E8] text-xs font-bold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Revised Itinerary Proposal Available</span>
+                <span>Updated Itinerary Ready for Review</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight font-sans">
-                Traveler Approval Required
+                Review Your Updated Route
               </h2>
               <p className="text-gray-600 text-sm">{proposal.userPrompt}</p>
             </div>

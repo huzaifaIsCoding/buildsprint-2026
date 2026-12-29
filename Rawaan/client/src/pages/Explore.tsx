@@ -262,7 +262,7 @@ export const Explore: React.FC<ExploreProps> = ({
             }`}
           >
             <Tag className="w-3.5 h-3.5" />
-            <span>Special Vouchers (17)</span>
+            <span>Special Offers (17)</span>
           </button>
 
           {/* Reset button if filters active */}
@@ -415,7 +415,7 @@ export const Explore: React.FC<ExploreProps> = ({
                       onClick={() => setActiveModalExp(exp)}
                       className="w-full mt-1 py-2.5 rounded-xl bg-gray-50 hover:bg-[#1A73E8] text-gray-800 hover:text-white border border-gray-200 hover:border-[#1A73E8] font-semibold text-xs transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                     >
-                      <span>View Details & Location Photo</span>
+                      <span>View Details & Story</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
