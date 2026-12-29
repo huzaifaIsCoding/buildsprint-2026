@@ -175,8 +175,8 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   Chapli kebabs & Shinwari karahi
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-[#FCE8E6]/60 text-[#EA4335] group-hover:bg-[#EA4335] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
-                →
+              <span className="w-8 h-8 rounded-full bg-[#FCE8E6]/80 text-[#EA4335] group-hover:bg-[#EA4335] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0 shadow-2xs">
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </span>
             </div>
           </button>
@@ -216,8 +216,8 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   1884 Pinjrakari havelis
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-[#FEF7E0]/80 text-[#B45309] group-hover:bg-[#FBBC04] group-hover:text-gray-950 flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
-                →
+              <span className="w-8 h-8 rounded-full bg-[#FEF7E0] text-[#B45309] group-hover:bg-[#FBBC04] group-hover:text-gray-950 flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0 shadow-2xs">
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </span>
             </div>
           </button>
@@ -257,8 +257,8 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   Gardens & hill panoramas
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-[#E6F4EA]/80 text-[#0F9D58] group-hover:bg-[#0F9D58] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
-                →
+              <span className="w-8 h-8 rounded-full bg-[#E6F4EA] text-[#0F9D58] group-hover:bg-[#0F9D58] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0 shadow-2xs">
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </span>
             </div>
           </button>
@@ -298,8 +298,8 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
                   Teahouses & shaded parks
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-[#E8F0FE]/80 text-[#1A73E8] group-hover:bg-[#1A73E8] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0">
-                →
+              <span className="w-8 h-8 rounded-full bg-[#E8F0FE] text-[#1A73E8] group-hover:bg-[#1A73E8] group-hover:text-white flex items-center justify-center transition-all duration-200 group-hover:translate-x-0.5 shrink-0 shadow-2xs">
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </span>
             </div>
           </button>
