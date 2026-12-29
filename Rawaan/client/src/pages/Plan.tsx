@@ -665,16 +665,22 @@ export const Plan: React.FC<PlanProps> = ({
                       </div>
                     </div>
 
-                    <input
-                      type="range"
-                      min="2000"
-                      max="35000"
-                      step="500"
-                      value={Math.min(35000, Math.max(2000, budgetLimitPKR))}
-                      onChange={(e) => setBudgetLimitPKR(Number(e.target.value))}
-                      className="w-full accent-[#1A73E8] cursor-pointer h-2 bg-stone-200 rounded-lg"
-                      aria-label="Budget limit slider in PKR"
-                    />
+                    {/* Modern Clean Range Slider with custom gradient track & thumb */}
+                    <div className="py-1.5">
+                      <input
+                        type="range"
+                        min="2000"
+                        max="35000"
+                        step="500"
+                        value={Math.min(35000, Math.max(2000, budgetLimitPKR))}
+                        onChange={(e) => setBudgetLimitPKR(Number(e.target.value))}
+                        style={{
+                          background: `linear-gradient(to right, #1A73E8 0%, #1A73E8 ${Math.round(((Math.min(35000, Math.max(2000, budgetLimitPKR)) - 2000) / (35000 - 2000)) * 100)}%, #E7E5E4 ${Math.round(((Math.min(35000, Math.max(2000, budgetLimitPKR)) - 2000) / (35000 - 2000)) * 100)}%, #E7E5E4 100%)`
+                        }}
+                        className="modern-range-slider"
+                        aria-label="Budget limit slider in PKR"
+                      />
+                    </div>
 
                     <div className="flex justify-between text-[11px] text-stone-500 font-mono">
                       <span>PKR 2,000</span>

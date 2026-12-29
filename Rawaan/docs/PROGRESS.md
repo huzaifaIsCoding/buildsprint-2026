@@ -642,6 +642,9 @@
 2. **Budget Input & Slider Synchronization**:
    - Formatted manual input with standard comma separators (e.g., `7,500`) using `toLocaleString()`.
    - Removed native number stepper arrows via `type="text" inputMode="numeric"`.
+   - Replaced browser-default clunky grey thumb and raw track with a custom **Modern Range Slider** (`.modern-range-slider`):
+     - Smooth pill-shaped 8px track with real-time dynamic gradient fill (`#1A73E8` DevFest blue on filled range, warm `#E7E5E4` stone on remainder).
+     - Elevated 22px circular white thumb with crisp DevFest blue border, depth shadow, and interactive ripple hover/focus/active scaling effects.
    - Bidirectional synchronization between manual typing, the range slider, and quick amount chips (`PKR 5,000`, `7,500`, `10,000`, `15,000`, `22,000`).
    - Cleaned per-person budget display to eliminate repetitive calculations from header cards.
 3. **Copywriting Humanization & Contrast Calibration**:
