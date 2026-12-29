@@ -26,8 +26,7 @@ import { getExperienceImageMeta, DEFAULT_FALLBACK_IMAGE } from '../utils/experie
 import { WeatherBadge } from '../components/common/WeatherBadge';
 import {
   getCleanDestinationName,
-  getFriendlyStory,
-  getFriendlyTip
+  getFriendlyStory
 } from '../utils/friendlyCopy';
 
 interface ExploreProps {
@@ -664,7 +663,6 @@ export const Explore: React.FC<ExploreProps> = ({
         const modalImg = getExperienceImageMeta(activeModalExp);
         const modalName = activeModalExp.name;
         const modalStory = getFriendlyStory(activeModalExp);
-        const modalTip = getFriendlyTip(activeModalExp);
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
@@ -735,21 +733,6 @@ export const Explore: React.FC<ExploreProps> = ({
                       {modalStory}
                     </p>
                   </div>
-
-                  {/* Local Tip */}
-                  {modalTip && (
-                    <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-3">
-                      <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <div className="space-y-0.5">
-                        <h5 className="text-xs font-bold text-amber-900 uppercase tracking-wider">
-                          Local Tip
-                        </h5>
-                        <p className="text-xs sm:text-sm text-amber-800 leading-relaxed">
-                          {modalTip}
-                        </p>
-                      </div>
-                    </div>
-                  )}
 
                   {/* Essential Details (Clear, context-specific pricing & timings) */}
                   <div className="space-y-2.5 pt-1">
