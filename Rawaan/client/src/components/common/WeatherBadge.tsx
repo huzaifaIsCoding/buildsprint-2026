@@ -128,11 +128,7 @@ export const WeatherBadge: React.FC<WeatherBadgeProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-[11px] text-gray-500 font-mono self-end sm:self-auto shrink-0">
-        <span className="px-2 py-1 rounded-lg bg-white border border-gray-200 shadow-2xs">
-          {weather.source === 'open-meteo-live' ? '🛰️ Open-Meteo Live API' : '📅 Seasonal Model'}
-        </span>
-      </div>
+
     </div>
   );
 };
