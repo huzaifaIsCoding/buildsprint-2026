@@ -19,7 +19,7 @@ export interface AgentAuthStatus {
 export function detectAuthStatus(): AgentAuthStatus {
   const apiKey = process.env.GEMINI_API_KEY;
   const project = process.env.GOOGLE_CLOUD_PROJECT || (process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true' ? 'gdp-event-reirus' : undefined);
-  const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
+  const location = process.env.GOOGLE_CLOUD_LOCATION || 'asia-south1';
   const modelId = process.env.GEMINI_MODEL_ID || 'gemini-3.5-flash-lite';
 
   const hasAdc =
@@ -68,7 +68,7 @@ export function initializeGenAIClient(): { client: GoogleGenAI | null; status: A
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     const project = process.env.GOOGLE_CLOUD_PROJECT || (process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true' ? 'gdp-event-reirus' : undefined);
-    const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
+    const location = process.env.GOOGLE_CLOUD_LOCATION || 'asia-south1';
 
     let client: GoogleGenAI;
     if (apiKey && apiKey.trim().length > 0 && process.env.GOOGLE_GENAI_USE_VERTEXAI !== 'true') {
@@ -139,65 +139,68 @@ async function generateContentWithFallback(
   const candidateModels = [
     preferredModel,
     'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-3-flash-preview',
-    'gemini-3.1-flash-lite'
+    'gemini-3.5-flash'
   ].filter((v, i, a) => Boolean(v) && a.indexOf(v) === i);
 
   const apiKey = process.env.GEMINI_API_KEY;
   let lastError: any = null;
 
   for (const model of candidateModels) {
-    try {
-      if (apiKey && apiKey.trim().length > 0 && process.env.GOOGLE_GENAI_USE_VERTEXAI !== 'true') {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const body: any = {
-          contents: params.contents,
-          tools: params.tools,
-          generationConfig: { temperature: params.temperature ?? 0.2 }
-        };
-        if (params.systemInstruction) {
-          body.systemInstruction = { parts: [{ text: params.systemInstruction }] };
-        }
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || `HTTP ${res.status}`);
-        }
-        const candidate = data.candidates?.[0];
-        const text = candidate?.content?.parts?.filter((p: any) => p.text).map((p: any) => p.text).join('') || '';
-        return {
-          candidateContent: candidate?.content,
-          text,
-          activeModel: model
-        };
-      } else {
-        // Vertex AI path via @google/genai SDK
-        const response = await client.models.generateContent({
-          model,
-          contents: params.contents,
-          config: {
-            systemInstruction: params.systemInstruction ? { parts: [{ text: params.systemInstruction }] } : undefined,
-            temperature: params.temperature ?? 0.2,
-            tools: params.tools
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        if (apiKey && apiKey.trim().length > 0 && process.env.GOOGLE_GENAI_USE_VERTEXAI !== 'true') {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+          const body: any = {
+            contents: params.contents,
+            tools: params.tools,
+            generationConfig: { temperature: params.temperature ?? 0.2 }
+          };
+          if (params.systemInstruction) {
+            body.systemInstruction = { parts: [{ text: params.systemInstruction }] };
           }
-        });
-        return {
-          candidateContent: response.candidates?.[0]?.content,
-          text: response.text || '',
-          activeModel: model
-        };
-      }
-    } catch (err: any) {
-      lastError = err;
-      console.warn(`[Gemini Model ${model} Warning]: ${err?.message || err}.`);
-      if (candidateModels.indexOf(model) < candidateModels.length - 1) {
-        console.info(`[Gemini Fallback]: Transitioning to next candidate model...`);
-        continue;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error?.message || `HTTP ${res.status}`);
+          }
+          const candidate = data.candidates?.[0];
+          const text = candidate?.content?.parts?.filter((p: any) => p.text).map((p: any) => p.text).join('') || '';
+          return {
+            candidateContent: candidate?.content,
+            text,
+            activeModel: model
+          };
+        } else {
+          // Vertex AI path via @google/genai SDK
+          const response = await client.models.generateContent({
+            model,
+            contents: params.contents,
+            config: {
+              systemInstruction: params.systemInstruction ? { parts: [{ text: params.systemInstruction }] } : undefined,
+              temperature: params.temperature ?? 0.2,
+              tools: params.tools
+            }
+          });
+          return {
+            candidateContent: response.candidates?.[0]?.content,
+            text: response.text || '',
+            activeModel: model
+          };
+        }
+      } catch (err: any) {
+        lastError = err;
+        const isNetworkDrop = err?.message?.includes('fetch failed') || err?.message?.includes('ECONNRESET');
+        if (isNetworkDrop && attempt < 3) {
+          console.warn(`[Gemini Connection Notice]: Network reset on attempt ${attempt}. Retrying in 1s...`);
+          await new Promise((r) => setTimeout(r, 1000));
+          continue;
+        }
+        console.warn(`[Gemini Model ${model} Warning]: ${err?.message || err}.`);
+        break;
       }
     }
   }
@@ -235,7 +238,7 @@ CRITICAL RULES:
    - validateOfferSavings: to check promotional discounts.
    - calculateTransitRoute: to verify transit duration and cost between consecutive stops.
 2. Never hallucinate venue operating hours, pricing, or transit costs.
-3. Personalization: If interests include food or social, emphasize Peshawar culinary landmarks (e.g. Qissa Khwani, Namak Mandi, Jan's Deli, Hayatabad Food Street). If interests emphasize heritage or crafts, emphasize Peshawar Museum, Gor Khatri, Sethi House, Deans Trade Center, Dabgari Pottery.
+3. Personalization: If interests include food or social, emphasize Peshawar culinary landmarks (e.g. Qissa Khwani, Namak Mandi, Jan's Deli, Hayatabad Food Street) and use culinary keywords in titles. If interests emphasize heritage or crafts, emphasize Peshawar Museum, Gor Khatri, Sethi House, Deans Trade Center, Dabgari Pottery. If interests emphasize nature or recreation, emphasize green promenades, parks, and tree-lined heritage grounds (e.g. Shahi Bagh, Garrison Park, Bagh-e-Naran, Tatara Park, Islamia College lawns) and use words like 'Green', 'Garden', 'Oasis', 'Park', 'Promenade', or 'Outdoor' in the itinerary title.
 4. If mobilityConstraint is true, strictly pick venues with step-free access and low exertion (reject Sethi House).
 5. Weather-awareness: If rain is reported, prioritize indoor havelis, museums, and covered bazaars over open parks.
 6. Ensure candidate sequences have at least 4-5 timed stops within the window ${groupProfile.startTime} to ${groupProfile.endTime}.
@@ -321,6 +324,7 @@ Use your tools to discover options, check operating hours, check transit feasibi
         toolResponseParts.push({
           functionResponse: {
             name: toolName,
+            id: fc.id,
             response: { result: execution.result }
           }
         });
@@ -336,12 +340,38 @@ Use your tools to discover options, check operating hours, check transit feasibi
     }
   }
 
-  return {
-    text: 'Completed function calling loop',
-    toolSummaries,
-    liveSuccess: true,
-    activeModel: successfulModel
-  };
+  // If max turns reached through continuous tool execution, request immediate final synthesis
+  try {
+    contents.push({
+      role: 'user',
+      parts: [
+        {
+          text: 'Based on all verified tool results above, output your final Option A and Option B proposal now as a strict JSON block matching the required schema.'
+        }
+      ]
+    });
+    const finalRes = await generateContentWithFallback(client, successfulModel, {
+      contents,
+      systemInstruction,
+      tools: [],
+      temperature: 0.1
+    });
+    const proposal = parsePlanProposalJson(finalRes.text);
+    return {
+      text: finalRes.text,
+      toolSummaries,
+      proposal,
+      liveSuccess: true,
+      activeModel: successfulModel
+    };
+  } catch {
+    return {
+      text: 'Completed function calling loop',
+      toolSummaries,
+      liveSuccess: true,
+      activeModel: successfulModel
+    };
+  }
 }
 
 /**
@@ -419,6 +449,7 @@ Please call your tools to identify the best replacement stop(s) for the affected
         toolResponseParts.push({
           functionResponse: {
             name: fc.name,
+            id: fc.id,
             response: { result: execution.result }
           }
         });
@@ -438,6 +469,13 @@ Please call your tools to identify the best replacement stop(s) for the affected
       } catch {
         // ignore JSON parse error
       }
+
+      if (!suggestedReplacementIds || suggestedReplacementIds.length === 0) {
+        const idMatches = text.match(/exp_[a-z0-9_]+/gi);
+        if (idMatches && idMatches.length > 0) {
+          suggestedReplacementIds = Array.from(new Set(idMatches.map((id) => id.toLowerCase())));
+        }
+      }
       return { text, toolSummaries, suggestedReplacementIds, liveSuccess: true, activeModel: successfulModel };
     }
   }
@@ -447,11 +485,15 @@ Please call your tools to identify the best replacement stop(s) for the affected
 
 function parsePlanProposalJson(text: string): GeminiPlanProposal | undefined {
   try {
-    const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/\{[\s\S]*\}/);
+    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return undefined;
-    const raw = JSON.parse(jsonMatch[1] || jsonMatch[0]);
-    if (raw && raw.optionA && raw.optionB) {
-      return raw as GeminiPlanProposal;
+    const jsonStr = (jsonMatch[1] || jsonMatch[0]).trim();
+    const raw = JSON.parse(jsonStr);
+    if (raw && (raw.optionA || raw.OptionA) && (raw.optionB || raw.OptionB)) {
+      return {
+        optionA: raw.optionA || raw.OptionA,
+        optionB: raw.optionB || raw.OptionB
+      } as GeminiPlanProposal;
     }
   } catch {
     // Ignore JSON parsing failure

@@ -5,7 +5,49 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ---
 
-## Stage 2 Advisor Review & Critical Corrections
+---
+
+## Stage 4 Final Functional Verification & Live Acceptance Review (Post-Commit `d14d48c`)
+
+### 1. Vertex AI with ADC Multi-Turn Tool Calling (`@google/genai` v3.12.0)
+- **Challenge:** In Gemini 3.5 on Vertex AI, multi-turn tool calling strictly enforces `thoughtSignature` (the cryptographic reasoning signature on model `functionCall` parts). Early SDK versions (0.2.0) stripped these parts, causing HTTP 400 validation rejections. Furthermore, AI Studio free tier was subject to daily quota limits (20 reqs/day), requiring clear routing to Google Cloud Vertex AI enterprise quota (`GOOGLE_GENAI_USE_VERTEXAI=true`).
+- **Resolution:**
+  - Upgraded `@google/genai` to `v3.12.0` across the monorepo, which natively preserves `thoughtSignature` and roundtrips `functionResponse` IDs.
+  - Deployed Vertex AI prediction to regional endpoint `asia-south1` (project `gdp-event-reirus`).
+  - Added a 3-attempt connection retry loop on native fetch socket resets (`ECONNRESET`).
+  - Verified live: Gemini model `gemini-3.5-flash-lite` executed 19 tools live to produce Option A and Option B.
+
+### 2. Google Places & Places Photos API (New) Hardening
+- **Challenge:** Google Places API (New) required strict API key isolation (no fallback to unrelated GenAI keys), live media URI resolution (`skipHttpRedirect=true`), author attribution display, and strict compliance with Google Maps Platform caching terms.
+- **Resolution:**
+  - Enforced `GOOGLE_PLACES_API_KEY || GOOGLE_MAPS_API_KEY` isolation.
+  - Implemented `getPlacePhotoMediaUri` targeting `places.googleapis.com/v1/{photo.name}/media?skipHttpRedirect=true`.
+  - Configured 24-hour in-memory cache TTL (strictly within the 30-day Google Maps Platform policy; zero permanent disk/DB storage).
+  - Preserved photographer author name and profile URI, rendering them in author attribution badges across Explore, Results, and Journey.
+
+### 3. Google Routes API (Directions V2) & Transient Socket Resilience
+- **Challenge:** Windows undici native fetch occasionally reset TLS sockets on rapid calls to `routes.googleapis.com`.
+- **Resolution:**
+  - Implemented exponential backoff retry loop (2 attempts with 500ms delay) and isolated `GOOGLE_ROUTES_API_KEY`.
+  - Live acceptance verified HTTP 200 OK (3.6 km in 13 min between Saddar and Old City).
+
+### 4. TransPeshawar Zu BRT Fare Tariff (July 2025 Schedule)
+- **Resolution:**
+  - Calibrated fare calculation engine against published TransPeshawar fare table: PKR 30 baseline + PKR 5 per zone increment (PKR 60 maximum ceiling).
+  - Validated concession policies for children and seniors.
+  - Live acceptance verified: 5-passenger group across 2 zones = PKR 140 (2 adults @ PKR 40, 2 kids + 1 senior @ PKR 20).
+
+### 5. Category 4 Official Scenario E2E Functional Audit
+- **Scenario:** 5 family members (2 adults, 2 kids, 1 mobility-constrained senior), PKR 8,000 budget ceiling.
+- **Results:**
+  - Planner generated Option 01 (PKR 5,988, 5 stops) and Option 02 (PKR 3,452, 5 stops).
+  - Sethi House excluded due to steep stairways; Peshawar Museum, Gor Khatri, and Deans Trade Center selected.
+  - Active Journey tracker logged Stop 1 completion; locked actual spend at PKR 510; remaining cushion PKR 7,490.
+  - Injected composite disruption (torrential rain + venue closure).
+  - Adaptive replanner substituted flooded Shahi Bagh with indoor Deans Trade Center & Khyber Artisans, reducing total cost to PKR 5,508 (saving PKR 480). Concluded within time window.
+  - Accepted revised itinerary; journey state and progress preserved seamlessly.
+  - Full automated verification suite passed: **86 / 86 tests (100%)**. All 6/6 live integrations verified.
+
 
 ### 1. Genuine AI Planning & Personalization
 - **Finding:** In `planner.ts`, Gemini's generated result was previously discarded in favor of two hardcoded itinerary arrays, and itineraries did not adapt to user interests, preferences, group composition, or budget.

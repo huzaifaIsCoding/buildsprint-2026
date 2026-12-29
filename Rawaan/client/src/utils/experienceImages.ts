@@ -6,10 +6,25 @@ export interface ExperienceImageMeta {
   source: string;
   license: string;
   author: string;
+  authorUri?: string;
   isRepresentative?: boolean;
 }
 
-export function getExperienceImageMeta(exp: Experience | { id: string; name: string; category?: string }): ExperienceImageMeta {
+export function getExperienceImageMeta(exp: Experience | { id: string; name: string; category?: string; googlePlaceMetadata?: any }): ExperienceImageMeta {
+  // If verified live Google Places Photo is available, prioritize it with full attribution
+  if ('googlePlaceMetadata' in exp && exp.googlePlaceMetadata?.photoUri) {
+    const meta = exp.googlePlaceMetadata;
+    return {
+      url: meta.photoUri,
+      landmark: meta.verifiedName || exp.name,
+      source: 'Google Places API (New)',
+      license: 'Google Maps Platform Terms',
+      author: meta.photoAttribution?.authorName || 'Google Maps Contributor',
+      authorUri: meta.photoAttribution?.authorUri,
+      isRepresentative: false
+    };
+  }
+
   const id = exp.id.toLowerCase();
   const name = exp.name.toLowerCase();
 

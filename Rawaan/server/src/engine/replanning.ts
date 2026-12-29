@@ -416,7 +416,25 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
   }
 
   // Combined stops
-  const finalStops: ItineraryStop[] = [...completedStops, ...revisedUpcomingStops];
+  let finalStops: ItineraryStop[] = [...completedStops, ...revisedUpcomingStops];
+
+  // Trim later upcoming stops if replanned itinerary exceeds requested end time
+  const profileEndMinutes = timeToMinutes(groupProfile.endTime);
+  while (
+    revisedUpcomingStops.length > 1 &&
+    finalStops.length > 0 &&
+    timeToMinutes(finalStops[finalStops.length - 1].departureTime) > profileEndMinutes
+  ) {
+    const trimmed = revisedUpcomingStops.pop();
+    if (trimmed) {
+      changesSummary.push(
+        `Trimmed final stop "${trimmed.experienceName}" to ensure the group concludes their journey comfortably by ${groupProfile.endTime}.`
+      );
+      finalStops = [...completedStops, ...revisedUpcomingStops];
+    } else {
+      break;
+    }
+  }
 
   // 3. Accurate Cost Math:
   // Revised Total Cost = Actual Completed Spending + Projected Remaining Expenses
@@ -465,7 +483,6 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
 
   // Check end time constraint
   const finalDepartureMinutes = timeToMinutes(finalStops[finalStops.length - 1].departureTime);
-  const profileEndMinutes = timeToMinutes(groupProfile.endTime);
   if (finalDepartureMinutes > profileEndMinutes) {
     return {
       success: false,

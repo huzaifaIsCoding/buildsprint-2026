@@ -733,11 +733,20 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   let optionAFromGemini = false;
   let optionBFromGemini = false;
 
+  const pinnedExperience = request.mustIncludeExperienceId
+    ? PESHAWAR_EXPERIENCES.find((e) => e.id === request.mustIncludeExperienceId)
+    : undefined;
+  const pinnedName = pinnedExperience?.name;
+
   if (geminiProposal && geminiCallSucceeded) {
+    const titleA = pinnedName && !geminiProposal.optionA.title.toLowerCase().includes(pinnedName.toLowerCase())
+      ? `${geminiProposal.optionA.title} (Featuring ${pinnedName})`
+      : geminiProposal.optionA.title;
+
     // Genuinely use Gemini's tool-grounded suggestions, validated by deterministic math
     const validatedA = await assembleAndValidateItineraryAsync(
       'itn_gemini_opt_a',
-      geminiProposal.optionA.title,
+      titleA,
       geminiProposal.optionA.theme,
       geminiProposal.optionA.summary,
       geminiProposal.optionA.pacingNote,
@@ -793,7 +802,6 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   // If Gemini proposal was not available or could not be validated, use personalized deterministic curation
   if (!optionA) {
     const seqA = curatePersonalizedSequence(request.groupProfile, 'primary', [], request.mustIncludeExperienceId, weather.isRaining);
-    const pinnedName = request.mustIncludeExperienceId ? PESHAWAR_EXPERIENCES.find(e => e.id === request.mustIncludeExperienceId)?.name : undefined;
     optionA = await assembleAndValidateItineraryAsync(
       'itn_personalized_a',
       pinnedName ? `${seqA.title} (Anchored at ${pinnedName})` : seqA.title,

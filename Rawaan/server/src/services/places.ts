@@ -5,8 +5,15 @@ export interface PlaceDetailsCacheEntry {
   expiresAt: number;
 }
 
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (compliant with Google Places caching terms)
+/**
+ * In-memory cache compliant with Google Maps Platform Terms of Service:
+ * - Cache duration: 24 hours (strictly under the 30-day maximum allowed for Place IDs and attributes).
+ * - Storage mechanism: Process memory only; no permanent database or disk storage of Place or Photo content.
+ * - Attribution: Author attributions from authorAttributions are preserved and passed to clients.
+ */
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const placesCache = new Map<string, PlaceDetailsCacheEntry>();
+const photoMediaCache = new Map<string, { photoUri: string; expiresAt: number }>();
 
 /**
  * Curated, verified registry mapping Rawaan's 32 authentic Peshawar experiences
@@ -325,7 +332,8 @@ export async function getExperiencePlaceMetadata(experienceId: string): Promise<
     };
   }
 
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.GEMINI_API_KEY;
+  // Enforce explicit key isolation: only use dedicated Places or Maps keys, never substitute unrelated GenAI keys
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
 
   // If no API key configured, return verified curated record immediately
   if (!apiKey || apiKey.trim().length === 0) {
@@ -338,51 +346,68 @@ export async function getExperiencePlaceMetadata(experienceId: string): Promise<
     return staticData;
   }
 
-  // Live Google Places API (New) call
-  try {
-    const url = `https://places.googleapis.com/v1/places/${registered.placeId}`;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+  // Live Google Places API (New) call with retry for transient network drops
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const url = `https://places.googleapis.com/v1/places/${registered.placeId}`;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
 
-    const res = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'id,displayName,formattedAddress,businessStatus,rating,userRatingCount,photos'
-      },
-      signal: controller.signal
-    });
-    clearTimeout(timeout);
+      const res = await fetch(url, {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'id,displayName,formattedAddress,businessStatus,rating,userRatingCount,photos'
+        },
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
 
-    if (res.ok) {
-      const data = await res.json();
-      const firstPhoto = data.photos && data.photos.length > 0 ? data.photos[0] : null;
+      if (res.ok) {
+        const data = await res.json();
+        const firstPhoto = data.photos && data.photos.length > 0 ? data.photos[0] : null;
 
-      const liveMetadata: GooglePlaceMetadata = {
-        placeId: data.id || registered.placeId,
-        verifiedName: data.displayName?.text || registered.verifiedName,
-        formattedAddress: data.formattedAddress || registered.formattedAddress,
-        businessStatus: data.businessStatus || registered.businessStatus,
-        rating: data.rating ?? registered.rating,
-        userRatingCount: data.userRatingCount ?? registered.userRatingCount,
-        googleMapsUrl: registered.googleMapsUrl,
-        isLive: true,
-        sourceNote: 'Live Google Places API (New) verified response',
-        photoReference: firstPhoto?.name,
-        photoAttribution: firstPhoto?.authorAttributions && firstPhoto.authorAttributions[0]
-          ? {
-              name: firstPhoto.name,
-              authorName: firstPhoto.authorAttributions[0].displayName,
-              authorUri: firstPhoto.authorAttributions[0].uri
-            }
-          : registered.photoAttribution
-      };
+        let photoUri: string | undefined;
+        if (firstPhoto?.name) {
+          try {
+            photoUri = await getPlacePhotoMediaUri(firstPhoto.name, apiKey);
+          } catch (pErr) {
+            // Photo resolution failure should not degrade place metadata
+          }
+        }
 
-      placesCache.set(experienceId, { data: liveMetadata, expiresAt: Date.now() + CACHE_TTL_MS });
-      return liveMetadata;
+        const liveMetadata: GooglePlaceMetadata = {
+          placeId: data.id || registered.placeId,
+          verifiedName: data.displayName?.text || registered.verifiedName,
+          formattedAddress: data.formattedAddress || registered.formattedAddress,
+          businessStatus: data.businessStatus || registered.businessStatus,
+          rating: data.rating ?? registered.rating,
+          userRatingCount: data.userRatingCount ?? registered.userRatingCount,
+          googleMapsUrl: registered.googleMapsUrl,
+          isLive: true,
+          sourceNote: 'Live Google Places API (New) verified response',
+          photoReference: firstPhoto?.name,
+          photoUri,
+          photoAttribution: firstPhoto?.authorAttributions && firstPhoto.authorAttributions[0]
+            ? {
+                name: firstPhoto.name,
+                authorName: firstPhoto.authorAttributions[0].displayName,
+                authorUri: firstPhoto.authorAttributions[0].uri
+              }
+            : registered.photoAttribution
+        };
+
+        placesCache.set(experienceId, { data: liveMetadata, expiresAt: Date.now() + CACHE_TTL_MS });
+        return liveMetadata;
+      }
+    } catch (err: any) {
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 600));
+        continue;
+      }
+      console.warn(`[Places API Notice for ${experienceId}]:`, err?.message || err, '- Falling back to verified registry.');
     }
-  } catch (err: any) {
-    console.warn(`[Places API Notice for ${experienceId}]:`, err?.message || err, '- Falling back to verified registry.');
   }
 
   // Graceful fallback to verified registry
@@ -393,6 +418,55 @@ export async function getExperiencePlaceMetadata(experienceId: string): Promise<
   };
   placesCache.set(experienceId, { data: fallbackData, expiresAt: Date.now() + CACHE_TTL_MS });
   return fallbackData;
+}
+
+/**
+ * Resolves a Places Photo resource name (e.g. "places/.../photos/...") into a direct CDN media URI.
+ * Uses skipHttpRedirect=true according to Google Places API (New) specifications.
+ * Cached in-memory with a 24-hour TTL (complying with Google Maps Platform terms).
+ */
+export async function getPlacePhotoMediaUri(photoResourceName: string, apiKeyOverride?: string): Promise<string | undefined> {
+  const cached = photoMediaCache.get(photoResourceName);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.photoUri;
+  }
+
+  const apiKey = apiKeyOverride || process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
+  if (!apiKey) return undefined;
+
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const photoMediaUrl = `https://places.googleapis.com/v1/${photoResourceName}/media?key=${apiKey}&maxHeightPx=600&maxWidthPx=800&skipHttpRedirect=true`;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+
+      const res = await fetch(photoMediaUrl, {
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
+
+      if (res.ok) {
+        const photoData = await res.json();
+        if (photoData.photoUri) {
+          photoMediaCache.set(photoResourceName, {
+            photoUri: photoData.photoUri,
+            expiresAt: Date.now() + CACHE_TTL_MS
+          });
+          return photoData.photoUri;
+        }
+      }
+    } catch (err: any) {
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 600));
+        continue;
+      }
+      console.warn(`[Places Photos API Notice]: Failed to resolve photo media for ${photoResourceName}:`, err?.message || err);
+    }
+  }
+
+  return undefined;
 }
 
 /**

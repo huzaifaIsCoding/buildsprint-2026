@@ -45,6 +45,7 @@ export interface GooglePlaceMetadata {
   isLive: boolean;
   sourceNote: string;
   photoReference?: string;
+  photoUri?: string;
   photoAttribution?: {
     name: string;
     authorName?: string;

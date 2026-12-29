@@ -70,7 +70,8 @@ export async function computeRoute(
     return cached.data;
   }
 
-  const apiKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || process.env.GEMINI_API_KEY;
+  // Enforce explicit key isolation: only use dedicated Routes or Maps keys, never substitute unrelated GenAI keys
+  const apiKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
 
   if (!apiKey || apiKey.trim().length === 0) {
     const modeled = calculateModeledRoute(origin, destination, mode);
@@ -78,50 +79,56 @@ export async function computeRoute(
     return modeled;
   }
 
-  try {
-    const url = 'https://routes.googleapis.com/directions/v2:computeRoutes';
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const url = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters'
-      },
-      body: JSON.stringify({
-        origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
-        destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
-        travelMode: mode
-      }),
-      signal: controller.signal
-    });
-    clearTimeout(timeout);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters'
+        },
+        body: JSON.stringify({
+          origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
+          destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
+          travelMode: mode
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
 
-    if (res.ok) {
-      const json = await res.json();
-      if (json.routes && json.routes.length > 0) {
-        const primary = json.routes[0];
-        const durationSec = parseInt(primary.duration?.replace('s', '') || '0', 10);
-        const distanceM = primary.distanceMeters || 0;
+      if (res.ok) {
+        const json = await res.json();
+        if (json.routes && json.routes.length > 0) {
+          const primary = json.routes[0];
+          const durationSec = parseInt(primary.duration?.replace('s', '') || '0', 10);
+          const distanceM = primary.distanceMeters || 0;
 
-        const liveResult: RouteResult = {
-          distanceKm: Math.round((distanceM / 1000) * 10) / 10,
-          durationMinutes: Math.max(1, Math.round(durationSec / 60)),
-          distanceMeters: distanceM,
-          durationSeconds: durationSec,
-          isLive: true,
-          source: 'google-routes-live',
-          mode
-        };
+          const liveResult: RouteResult = {
+            distanceKm: Math.round((distanceM / 1000) * 10) / 10,
+            durationMinutes: Math.max(1, Math.round(durationSec / 60)),
+            distanceMeters: distanceM,
+            durationSeconds: durationSec,
+            isLive: true,
+            source: 'google-routes-live',
+            mode
+          };
 
-        routesCache.set(cacheKey, { data: liveResult, expiresAt: Date.now() + CACHE_TTL_MS });
-        return liveResult;
+          routesCache.set(cacheKey, { data: liveResult, expiresAt: Date.now() + CACHE_TTL_MS });
+          return liveResult;
+        }
       }
+    } catch (err: any) {
+      if (attempt === 1) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      console.warn(`[Routes API Notice (${mode})]:`, err?.message || err, '- Falling back to modeled Peshawar road routing.');
     }
-  } catch (err: any) {
-    console.warn(`[Routes API Notice (${mode})]:`, err?.message || err, '- Falling back to modeled Peshawar road routing.');
   }
 
   const modeled = calculateModeledRoute(origin, destination, mode);

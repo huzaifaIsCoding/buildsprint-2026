@@ -294,5 +294,21 @@ In accordance with the approved visual reference (`rawaan-artwork/references/hom
   - TransPeshawar Zu BRT: 10 verified stations, 100% step-free wheelchair accessibility, TransPeshawar fare calculation.
   - Strict telemetry source tagging (`routingSource: 'zu-brt-verified' | 'google-routes-live' | 'modeled-estimate'`) surfaced directly to travelers in results and active journey timelines.
 
+## 12. Google Cloud Vertex AI & Google Maps Platform Enterprise Architecture (Final Stage)
+- **Google Cloud Vertex AI Enterprise Integration (`server/src/agent/gemini.ts`):**
+  - Uses official `@google/genai` SDK v3.12.0 with Application Default Credentials (ADC) and enterprise quota (`GOOGLE_GENAI_USE_VERTEXAI=true`, project `gdp-event-reirus`, location `asia-south1`).
+  - Supports `gemini-3.5-flash-lite` for planning and adaptive replanning.
+  - Robust multi-turn function calling with strict preservation of `thoughtSignature` across turns, preventing schema rejection errors.
+  - Resilient network communication via a 3-attempt exponential backoff retry loop protecting against transient socket resets.
+- **Google Places Photos API (New) & Maps Platform Compliance (`server/src/services/places.ts`):**
+  - Direct integration with Google Places Photos API (New) via `https://places.googleapis.com/v1/{photoReference}/media?maxHeightPx=800&skipHttpRedirect=true`.
+  - Resolves direct Google CDN media URIs alongside mandatory author attributions (`displayName`, `authorUri`).
+  - Strict compliance with Google Maps Platform Terms of Service: in-memory only caching with 24-hour TTL (well within the 30-day maximum limit), zero persistent disk or database storage, and visible user attribution badges on photo cards.
+- **API Credential Isolation:**
+  - Independent environment variables for Google services: `GOOGLE_PLACES_API_KEY` for Places/Photos and `GOOGLE_ROUTES_API_KEY` for Routes/Directions, with no silent cross-contamination or fallback to unrelated keys.
+- **TransPeshawar Zu BRT Tariff Ground Truth:**
+  - Official published tariff schedule (July 2025): PKR 30 base fare (covering entry and up to 1 zone), +PKR 5 per additional zone, capped at PKR 60 maximum per passenger across all 20 zones. Verified step-free accessibility across all BRT feeder and corridor stops.
+
+
 
 
