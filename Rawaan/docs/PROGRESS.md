@@ -23,6 +23,7 @@
 | **Stage 4.10** | **Results Simplification & Navbar Weather** | **Completed** | Clutter removal, simplified clickable destination cards, shared destination details modal, dynamic navbar weather pill & popover with singleton cache, unified Plus Jakarta Sans typography, Playwright verified |
 | **Stage 4.11** | **Targeted Results & Routing Corrections** | **Completed** | Navbar "Plan a day" active highlighting on Results, elevated weather pill styling with 10-min TTL refresh, interactive selectable unselected plan cards, removed duplicate edit link, concise transit labels (Zu BRT, Walking, Rickshaw), accurate duration formatting (hr & min), honest accessibility distinction (checked vs satisfied), BRT identical station root-cause fix, dynamic destination-aware plan titles, demo offer labels, Playwright verified |
 | **Stage 4.12** | **My Journey Travel Companion Redesign** | **Completed** | Simple intuitive travel companion: prominent current stop hero card with actual spend logging, compact clickable timeline reusing DestinationTimelineCard & DestinationModal, simplified budget tracker & progress bar, warm "Something changed?" AI replanning card + modal with everyday English scenarios, clear revised plan review with cost/time impact, welcoming empty and completed states, global navbar CTA cleanup, Playwright verified |
+| **Stage 4.13** | **Final Journey & Adaptive Replanning Refinement** | **Completed** | Radical simplification of Journey page: "My journey" main heading, elimination of duplicate destinations, collapsible completed stops and compact upcoming stops, prefilled activity+transit spending logger, simplified budget card, mobile-accessible "Change my plan", disruption reporting modal with destination selector, root-cause fixes for adaptive replanning (correct stop partitioning, running time tracking, closed venue exclusion, Gemini landmark resolution), redesigned updated plan review with authentic photos and before/after diffs, Playwright verified |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -802,6 +803,46 @@
    - Inspected desktop (`1280x900`) and mobile (`375x812`) viewports.
    - Verified empty state, sample journey loading, stop completion with spend logging, details modal launch, replanning modal execution, and revised plan review.
    - Screenshots captured and saved to `docs/screenshots/06-desktop-journey.png`, `docs/screenshots/07-desktop-replan-proposal.png`, `docs/screenshots/08-mobile-journey.png`, `docs/screenshots/refined-desktop-journey.png`, `docs/screenshots/refined-desktop-journey-replan.png`, and `docs/screenshots/refined-mobile-journey.png`.
+
+---
+
+## Detailed Stage 4.13 Checklist — Final Journey & Adaptive Replanning Refinement
+1. **Journey Experience Simplification (`client/src/pages/Journey.tsx`)**:
+   - [x] Standardized main heading to `"My journey"` across desktop and mobile.
+   - [x] Eliminated technical badges, internal IDs, and "(Adaptive Revision)" clutter.
+   - [x] Made the current destination the solitary Hero focus; eliminated duplicate destination cards in the timeline.
+   - [x] Made completed stops collapsible (collapsed by default with stop count summary) and upcoming stops compact rows.
+   - [x] Destination details accessible via shared `DestinationModal` with rich history and facility info.
+   - [x] Streamlined actual spending recording: prefilled with activity + travel cost and one-click "Mark visited & continue".
+   - [x] Simplified trip budget tracker: Spent vs. Remaining in clear PKR with clean progress percentage.
+   - [x] Prominent "Change my plan" button on both desktop and mobile viewports.
+   - [x] Moved reset progress button to a discreet icon with modal confirmation.
+   - [x] Removed hardcoded sample journey option (`DEFAULT_ITINERARY`); empty state prompts travelers to plan a day.
+2. **Simplified Disruption Reporting**:
+   - [x] Intuitive reporting options: Rain, A place is closed, Traffic or delays, Offer unavailable, Multiple problems.
+   - [x] Added destination selector: allows selecting any affected stop across the itinerary, not assuming current stop is always affected.
+   - [x] Simple optional notes field with automatic preset descriptions; no technical forms or unnecessary inputs.
+3. **Adaptive Replanning Engine Corrections (`server/src/engine/replanning.ts` & `server/src/agent/gemini.ts`)**:
+   - [x] **Stop Partitioning Fix:** Corrected `completedCount` derivation (`completedStopCount ?? (currentStopNumber > 1 ? currentStopNumber - 1 : 0)`) so the active stop is treated as upcoming/disrupted rather than completed.
+   - [x] **Timeline & Arrival Fix:** Calculated `runningTime` as `Math.max(lastCompletedStop.departureTime, disruption.currentTime)`, preventing subsequent arrivals from being scheduled earlier than earlier departures (resolving the 10:50 AM departure vs. 09:56 AM arrival bug).
+   - [x] **Closed Venue Exclusion:** Added `excludedIds` set containing all reported closed venue IDs to candidate filtering, guaranteeing closed places are never chosen as replacements.
+   - [x] **Gemini Agent Replanning Context:** Passed day of week, group size, mobility constraints, excluded IDs, and affected stop details to Gemini prompt; added fuzzy name-to-ID resolver for landmark names returned by Gemini to prevent unnecessary fallback.
+   - [x] **Clean User-Facing Diffs:** Formatted `whyChanged` in plain English; populated structured `removedStops`, `replacementStops`, `timingAdjustments`, and `preservedCompletedStops`.
+4. **Redesigned Updated Plan Review**:
+   - [x] Concise, visually clear comparison card showing removed destinations + human-readable reasons.
+   - [x] Replacement destinations displayed with authentic photography and author attribution.
+   - [x] Upcoming stops schedule adjustments and arrival/departure times.
+   - [x] Financial impact: preserved actual spending, revised estimated total, and remaining budget.
+   - [x] Confirmation of preserved completed activities and expenses.
+   - [x] Replaced confusing options with two simple actions: "Use updated plan" and "Keep original plan".
+   - [x] Progressive disclosure: technical AI attribution and validation details housed in an optional collapsible section.
+5. **Playwright Visual Verification**:
+   - [x] Verified desktop Journey page (`docs/screenshots/desktop-journey.png`).
+   - [x] Verified mobile Journey page (`docs/screenshots/mobile-journey.png`).
+   - [x] Verified disruption reporting modal (`docs/screenshots/disruption-reporting-modal.png`).
+   - [x] Verified updated plan review with authentic replacement photography (`docs/screenshots/updated-plan-review.png`).
+   - [x] Verified Journey after accepting the updated plan (`docs/screenshots/journey-after-replan.png`).
+
 
 
 

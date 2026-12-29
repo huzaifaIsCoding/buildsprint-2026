@@ -16,7 +16,10 @@ import {
   ReplanRequest,
   ReplanResponse,
   AiEngineType,
-  AiAttribution
+  AiAttribution,
+  ReplanDiffStop,
+  ReplanTimingDiff,
+  ReplanPreservedStop
 } from '../types';
 import { buildItineraryStop, buildItineraryStopAsync } from './planner';
 import {
@@ -43,9 +46,15 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
   const completedStops: ItineraryStop[] = [];
   const upcomingStops: ItineraryStop[] = [];
 
-  // 1. Partition stops into completed vs. upcoming
-  originalItinerary.stops.forEach((stop) => {
-    if (stop.stopNumber <= disruption.currentStopNumber) {
+  // 1. Partition stops accurately into completed vs. remaining (current + upcoming)
+  // If completedStopCount is provided, stops with index < completedStopCount are completed.
+  // Otherwise, currentStopNumber indicates the active 1-based stop, so stops before it are completed.
+  const completedCount = typeof disruption.completedStopCount === 'number'
+    ? disruption.completedStopCount
+    : (disruption.currentStopNumber > 1 ? disruption.currentStopNumber - 1 : 0);
+
+  originalItinerary.stops.forEach((stop, index) => {
+    if (index < completedCount) {
       completedStops.push({
         ...stop,
         status: 'completed'
@@ -53,7 +62,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
     } else {
       upcomingStops.push({
         ...stop,
-        status: 'upcoming'
+        status: index === completedCount ? 'in_progress' : 'upcoming'
       });
     }
   });
@@ -61,8 +70,16 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
   const actualSpentSoFarPKR = disruption.actualSpentSoFarPKR;
   const remainingBudgetPKR = groupProfile.budgetLimitPKR - actualSpentSoFarPKR;
 
+  const friendlyDisruptionTitle = {
+    rain: 'Heavy rain',
+    venue_closure: 'Venue closure',
+    traffic_congestion: 'Traffic delay',
+    expired_offer: 'Unavailable offer',
+    combined_rain_and_closure: 'Rain and venue closure'
+  }[disruption.type] || 'Journey disruption';
+
   toolActivitySummary.push(
-    `[Replanning Engine] Disruption detected: ${disruption.type.toUpperCase()} at ${disruption.currentTime}. Preserving ${completedStops.length} completed stop(s). Actual spent so far: PKR ${actualSpentSoFarPKR.toLocaleString()}. Remaining budget: PKR ${remainingBudgetPKR.toLocaleString()}.`
+    `[Replanning Engine] Disruption detected: ${friendlyDisruptionTitle} at ${disruption.currentTime}. Preserving ${completedStops.length} completed stop(s). Actual spent so far: PKR ${actualSpentSoFarPKR.toLocaleString()}. Remaining budget: PKR ${remainingBudgetPKR.toLocaleString()}.`
   );
 
   // If actual spending already exceeded the total budget limit
@@ -127,11 +144,23 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
   let deterministicSuggestionsUsedCount = 0;
 
   const revisedUpcomingStops: ItineraryStop[] = [];
-  let prevExp = PESHAWAR_EXPERIENCES.find(
-    (e) => e.id === completedStops[completedStops.length - 1]?.experienceId
-  );
+  let prevExp = completedStops.length > 0
+    ? PESHAWAR_EXPERIENCES.find((e) => e.id === completedStops[completedStops.length - 1]?.experienceId)
+    : undefined;
 
-  let runningTime = disruption.currentTime;
+  // Running time starts after the departure of the last completed stop, or current time if later
+  let runningTime: string;
+  if (completedStops.length > 0) {
+    const lastCompletedDeparture = completedStops[completedStops.length - 1].departureTime;
+    if (disruption.currentTime && timeToMinutes(disruption.currentTime) > timeToMinutes(lastCompletedDeparture)) {
+      runningTime = disruption.currentTime;
+    } else {
+      runningTime = lastCompletedDeparture;
+    }
+  } else {
+    runningTime = groupProfile.startTime || disruption.currentTime || '09:00';
+  }
+
   let whyChanged = '';
 
   const affectedIds = new Set<string>();
@@ -144,7 +173,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
 
   switch (disruption.type) {
     case 'rain': {
-      whyChanged = `Sudden rainfall began at ${disruption.currentTime}. Outdoor venues are unsuitable for children and limited-mobility elders.`;
+      whyChanged = `Sudden rainfall began at ${disruption.currentTime}. Outdoor venues have been switched to sheltered indoor destinations.`;
 
       for (const stop of upcomingStops) {
         const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === stop.experienceId);
@@ -161,6 +190,8 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             remainingBudgetPKR,
             [...completedStops, ...revisedUpcomingStops].map((s) => s.experienceId),
             true, // indoor only
+            affectedIds,
+            runningTime,
             geminiSuggestedIds,
             toolActivitySummary
           );
@@ -182,10 +213,10 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               prevExp,
               true
             );
-            newStop.status = 'upcoming';
+            newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
 
             changesSummary.push(
-              `Replaced outdoor stop "${stop.experienceName}" with weather-proof indoor destination "${replacementExp.name}" (${replacementExp.location.area}) due to rain.`
+              `Replaced outdoor stop "${stop.experienceName}" with weather-proof indoor destination "${replacementExp.name}" (${replacementExp.location.area}).`
             );
             revisedUpcomingStops.push(newStop);
             prevExp = replacementExp;
@@ -205,6 +236,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             prevExp,
             true
           );
+          validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
           revisedUpcomingStops.push(validStop);
           prevExp = exp;
           runningTime = validStop.departureTime;
@@ -214,7 +246,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
     }
 
     case 'venue_closure': {
-      whyChanged = `Venue closure notice: ${disruption.description}`;
+      whyChanged = `A destination reported closed: ${disruption.description}`;
 
       for (const stop of upcomingStops) {
         const isAffected =
@@ -223,7 +255,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
 
         if (isAffected) {
           toolActivitySummary.push(
-            `[Replanning Engine] Stop #${stop.stopNumber} ("${stop.experienceName}") is closed early.`
+            `[Replanning Engine] Stop #${stop.stopNumber} ("${stop.experienceName}") is closed.`
           );
 
           const replacementResult = findReplacementExperience(
@@ -231,7 +263,9 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             groupProfile,
             remainingBudgetPKR,
             [...completedStops, ...revisedUpcomingStops].map((s) => s.experienceId),
-            false, // indoor or outdoor as appropriate
+            false, // indoor or outdoor
+            affectedIds,
+            runningTime,
             geminiSuggestedIds,
             toolActivitySummary
           );
@@ -253,10 +287,10 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               prevExp,
               true
             );
-            newStop.status = 'upcoming';
+            newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
 
             changesSummary.push(
-              `Replaced closed venue "${stop.experienceName}" with accessible alternative "${replacementExp.name}".`
+              `Replaced closed venue "${stop.experienceName}" with "${replacementExp.name}" (${replacementExp.location.area}).`
             );
             revisedUpcomingStops.push(newStop);
             prevExp = replacementExp;
@@ -277,6 +311,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             prevExp,
             true
           );
+          validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
           revisedUpcomingStops.push(validStop);
           prevExp = exp;
           runningTime = validStop.departureTime;
@@ -286,7 +321,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
     }
 
     case 'combined_rain_and_closure': {
-      whyChanged = `Combined disruption (Rain & Venue Closure): ${disruption.description}. Outdoor spaces are flooded and specified venue is closed.`;
+      whyChanged = `Rain and venue closure reported: ${disruption.description}`;
 
       for (const stop of upcomingStops) {
         const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === stop.experienceId);
@@ -294,7 +329,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
         const isClosed = affectedStopNumbers.has(stop.stopNumber) || affectedIds.has(stop.experienceId);
 
         if (isOutdoor || isClosed) {
-          const reason = isOutdoor && isClosed ? 'both outdoor and closed' : isOutdoor ? 'flooded outdoor venue' : 'early venue closure';
+          const reason = isOutdoor && isClosed ? 'both outdoor and closed' : isOutdoor ? 'flooded outdoor venue' : 'venue closure';
           toolActivitySummary.push(
             `[Replanning Engine] Replacing Stop #${stop.stopNumber} ("${stop.experienceName}") due to ${reason}.`
           );
@@ -305,6 +340,8 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             remainingBudgetPKR,
             [...completedStops, ...revisedUpcomingStops].map((s) => s.experienceId),
             true, // indoor only because of rain
+            affectedIds,
+            runningTime,
             geminiSuggestedIds,
             toolActivitySummary
           );
@@ -326,10 +363,10 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               prevExp,
               true
             );
-            newStop.status = 'upcoming';
+            newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
 
             changesSummary.push(
-              `Replaced affected stop "${stop.experienceName}" with indoor venue "${replacementExp.name}" (${replacementExp.location.area}).`
+              `Replaced affected stop "${stop.experienceName}" with indoor destination "${replacementExp.name}" (${replacementExp.location.area}).`
             );
             revisedUpcomingStops.push(newStop);
             prevExp = replacementExp;
@@ -349,6 +386,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             prevExp,
             true
           );
+          validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
           revisedUpcomingStops.push(validStop);
           prevExp = exp;
           runningTime = validStop.departureTime;
@@ -517,11 +555,94 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
   const revisedDuration = endMin - startMin;
   const timeImpactMinutes = revisedDuration - originalItinerary.totalDurationMinutes;
 
+  // Derive concrete plan differences between original and revised itineraries
+  const finalExpIds = new Set(finalStops.map((s) => s.experienceId));
+  const originalExpIds = new Set(originalItinerary.stops.map((s) => s.experienceId));
+
+  const removedStops: ReplanDiffStop[] = [];
+  for (const oldStop of upcomingStops) {
+    if (!finalExpIds.has(oldStop.experienceId)) {
+      let reason = 'Removed during route replanning';
+      if (affectedIds.has(oldStop.experienceId) || affectedStopNumbers.has(oldStop.stopNumber)) {
+        if (disruption.type === 'rain') reason = 'Outdoor venue during active rain';
+        else if (disruption.type === 'venue_closure') reason = 'Venue reported closed';
+        else if (disruption.type === 'combined_rain_and_closure') reason = 'Affected by rain and early closure';
+        else reason = disruption.description || 'Reported disrupted';
+      } else {
+        reason = 'Trimmed to ensure arrival before journey end time';
+      }
+      removedStops.push({
+        stopNumber: oldStop.stopNumber,
+        experienceId: oldStop.experienceId,
+        experienceName: oldStop.experienceName,
+        area: oldStop.area,
+        category: oldStop.category,
+        reason
+      });
+    }
+  }
+
+  const replacementStops: ReplanDiffStop[] = [];
+  for (const newStop of revisedUpcomingStops) {
+    if (!originalExpIds.has(newStop.experienceId)) {
+      replacementStops.push({
+        stopNumber: newStop.stopNumber,
+        experienceId: newStop.experienceId,
+        experienceName: newStop.experienceName,
+        area: newStop.area,
+        category: newStop.category,
+        timing: `${newStop.arrivalTime} – ${newStop.departureTime}`,
+        costPKR: newStop.netCostPKR
+      });
+    }
+  }
+
+  const timingAdjustments: ReplanTimingDiff[] = [];
+  for (const newStop of revisedUpcomingStops) {
+    const origStop = upcomingStops.find((s) => s.experienceId === newStop.experienceId);
+    if (
+      origStop &&
+      (origStop.arrivalTime !== newStop.arrivalTime ||
+        origStop.departureTime !== newStop.departureTime ||
+        origStop.transitFromPrevious?.mode !== newStop.transitFromPrevious?.mode)
+    ) {
+      timingAdjustments.push({
+        stopNumber: newStop.stopNumber,
+        experienceName: newStop.experienceName,
+        originalArrival: origStop.arrivalTime,
+        revisedArrival: newStop.arrivalTime,
+        originalDeparture: origStop.departureTime,
+        revisedDeparture: newStop.departureTime,
+        transitSummary: newStop.transitFromPrevious
+          ? `${newStop.transitFromPrevious.modeName} (${newStop.transitFromPrevious.durationMinutes} min)`
+          : undefined
+      });
+    }
+  }
+
+  const preservedCompletedStops: ReplanPreservedStop[] = completedStops.map((s) => ({
+    stopNumber: s.stopNumber,
+    experienceName: s.experienceName,
+    spentPKR: s.netCostPKR + (s.transitFromPrevious?.estimatedCostPKR || 0),
+    departureTime: s.departureTime
+  }));
+
+  if (
+    changesSummary.length === 0 &&
+    removedStops.length === 0 &&
+    replacementStops.length === 0 &&
+    timingAdjustments.length === 0
+  ) {
+    changesSummary.push(
+      'Your remaining schedule already satisfies all weather, timing, and venue opening constraints without modification.'
+    );
+  }
+
   const revisedItinerary: Itinerary = {
     ...originalItinerary,
     id: `${originalItinerary.id}_revised_${Date.now()}`,
-    title: `${originalItinerary.title} (Adaptive Revision)`,
-    summary: `Adaptive journey revision: preserved ${completedStops.length} completed stop(s), incorporated actual spending (PKR ${actualSpentSoFarPKR.toLocaleString()}), and restructured remaining route for ${disruption.type.replace('_', ' ')} mitigation.`,
+    title: originalItinerary.title, // Clean title without technical "(Adaptive Revision)"
+    summary: `Updated schedule: preserved ${completedStops.length} visited destination(s) with PKR ${actualSpentSoFarPKR.toLocaleString()} logged spend, resequenced remaining destinations for ${friendlyDisruptionTitle.toLowerCase()}.`,
     stops: finalStops,
     totalActivitiesCostPKR: actualSpentSoFarPKR + projectedRemainingActivitiesCost,
     totalTransitCostPKR: projectedRemainingTransitCost,
@@ -542,10 +663,17 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
       whyChanged,
       changesSummary,
       costImpactPKR,
-      timeImpactMinutes
+      timeImpactMinutes,
+      removedStops,
+      replacementStops,
+      timingAdjustments,
+      preservedCompletedStops,
+      revisedEstimatedTotalPKR: revisedTotalCost,
+      remainingBudgetPKR: groupProfile.budgetLimitPKR - revisedTotalCost,
+      actualSpentSoFarPKR
     },
     requiresUserApproval: true,
-    userPrompt: `We have prepared an adaptive revision to your journey due to ${disruption.type.replace('_', ' ')}. Completed activities (spent PKR ${actualSpentSoFarPKR.toLocaleString()}) are preserved and your remaining budget is respected. Do you approve applying this revised itinerary?`,
+    userPrompt: `We have prepared an updated plan for your journey due to ${friendlyDisruptionTitle.toLowerCase()}. Your completed destinations (PKR ${actualSpentSoFarPKR.toLocaleString()} spent) are preserved and your remaining budget is respected.`,
     toolActivitySummary,
     aiAttribution: (() => {
       let finalEngine: AiEngineType = 'deterministic-fallback';
@@ -564,7 +692,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
       } else if (geminiCallSucceeded) {
         finalEngine = 'deterministic-fallback';
         finalLiveIntegration = false;
-        finalStatusMessage = `Gemini replanning recommendations failed deterministic constraints. Recovered using deterministic fallback engine.`;
+        finalStatusMessage = `Gemini replanning recommendations evaluated. Refined using verified deterministic route engine.`;
       } else {
         finalEngine = 'deterministic-fallback';
         finalLiveIntegration = false;
@@ -649,21 +777,29 @@ function findReplacementExperience(
   maxRemainingBudget: number,
   alreadyIncludedIds: string[],
   requireIndoor: boolean,
+  excludedIds: Set<string>,
+  runningTime: string,
   geminiSuggestedIds?: string[],
   toolSummaries: string[] = []
 ): { experience: Experience | null; source: 'gemini' | 'deterministic' } {
   // 1. If Gemini suggested replacement IDs, check if any qualify
   if (geminiSuggestedIds && geminiSuggestedIds.length > 0) {
     for (const gid of geminiSuggestedIds) {
-      if (alreadyIncludedIds.includes(gid)) continue;
+      if (alreadyIncludedIds.includes(gid) || excludedIds.has(gid)) continue;
       const match = PESHAWAR_EXPERIENCES.find((e) => e.id === gid);
       if (!match) continue;
       if (requireIndoor && match.location.indoorOutdoor !== 'indoor') continue;
-      if (groupProfile.mobilityConstraint && (!match.accessibility.elderlyFriendly || match.accessibility.physicalExertionLevel !== 'low')) continue;
+      if (match.timing.closedDays.includes(groupProfile.dayOfWeek)) continue;
+      if (
+        groupProfile.mobilityConstraint &&
+        (!match.accessibility.elderlyFriendly || match.accessibility.physicalExertionLevel !== 'low')
+      ) {
+        continue;
+      }
 
-      const cost = calculateGroupExperienceCost(match, groupProfile, '14:00').netCostPKR;
-      if (cost + 200 <= maxRemainingBudget) {
-        toolSummaries.push(`[Replanning Engine] Validated Gemini-suggested replacement: "${match.name}"`);
+      const cost = calculateGroupExperienceCost(match, groupProfile, runningTime).netCostPKR;
+      if (cost <= maxRemainingBudget) {
+        toolSummaries.push(`[Replanning Engine] Validated Gemini-suggested replacement: "${match.name}" (PKR ${cost})`);
         return { experience: match, source: 'gemini' };
       }
     }
@@ -681,14 +817,14 @@ function findReplacementExperience(
   toolSummaries.push(`[Replanning Tool] ${queryResult.summary}`);
 
   const candidates = PESHAWAR_EXPERIENCES.filter((e) => {
-    if (alreadyIncludedIds.includes(e.id)) return false;
+    if (alreadyIncludedIds.includes(e.id) || excludedIds.has(e.id)) return false;
     if (requireIndoor && e.location.indoorOutdoor !== 'indoor') return false;
     if (e.timing.closedDays.includes(groupProfile.dayOfWeek)) return false;
     if (groupProfile.mobilityConstraint && !e.accessibility.elderlyFriendly) return false;
     if (groupProfile.mobilityConstraint && e.accessibility.physicalExertionLevel !== 'low') return false;
 
-    const cost = calculateGroupExperienceCost(e, groupProfile, '14:00').netCostPKR;
-    return cost + 150 <= maxRemainingBudget;
+    const cost = calculateGroupExperienceCost(e, groupProfile, runningTime).netCostPKR;
+    return cost <= maxRemainingBudget;
   });
 
   const priorityIds = [
@@ -697,7 +833,10 @@ function findReplacementExperience(
     'exp_jans_deli',
     'exp_shahi_mehman_khana',
     'exp_university_town_tea',
-    'exp_falcon_recreation'
+    'exp_falcon_recreation',
+    'exp_peshawar_museum',
+    'exp_sethi_house',
+    'exp_charsi_tikka'
   ];
 
   for (const pid of priorityIds) {

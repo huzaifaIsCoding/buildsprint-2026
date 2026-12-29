@@ -309,6 +309,33 @@ In accordance with the approved visual reference (`rawaan-artwork/references/hom
 - **TransPeshawar Zu BRT Tariff Ground Truth:**
   - Official published tariff schedule (July 2025): PKR 30 base fare (covering entry and up to 1 zone), +PKR 5 per additional zone, capped at PKR 60 maximum per passenger across all 20 zones. Verified step-free accessibility across all BRT feeder and corridor stops.
 
+## 13. Adaptive Replanning Engine & Personal Travel Companion Architecture (Stage 4.13)
+- **Stop Partitioning & State Invariance (`server/src/engine/replanning.ts`):**
+  - Evaluates `completedCount = disruption.completedStopCount ?? (currentStopNumber > 1 ? currentStopNumber - 1 : 0)`.
+  - Accurately treats active stops as upcoming/disrupted, preventing the bug where the first destination was marked as already completed during early-trip replanning.
+  - Guarantees completed stops, their recorded departure times, and actual spending (activity + transit) remain immutable.
+- **Timeline & Running Time Monotonicity:**
+  - Enforces `runningTime = Math.max(lastCompletedStop.departureTime, disruption.currentTime)`.
+  - Eliminates schedule inversions where a subsequent destination's arrival time preceded an earlier completed destination's departure time (e.g. 10:50 AM departure vs. 09:56 AM arrival).
+- **Closed Venue Exclusion & Substitution Engine:**
+  - Excludes all reported closed venue IDs via an in-memory `excludedIds` set during alternative candidate filtering.
+  - Replaces affected venues with verified alternatives matching group profile constraints, opening hours, prayer break windows, and budget ceiling.
+- **Gemini Agent Context & Landmark Resolution (`server/src/agent/gemini.ts`):**
+  - Grounded with full group context (day of week, mobility constraints, group size, excluded IDs, and affected stop details).
+  - Integrates a fuzzy landmark-to-ID resolver for cases where Gemini returns experience names rather than raw internal IDs (`exp_...`), preventing unnecessary fallbacks to the deterministic engine while maintaining deterministic mathematical validation.
+- **Structured Diffs & User-Facing Comparison:**
+  - Generates structured diffs (`removedStops`, `replacementStops`, `timingAdjustments`, `preservedCompletedStops`).
+  - Maps technical triggers to clear, everyday English explanations.
+  - Displays authentic photography for replacement stops in the frontend review card.
+- **Simplified Travel Companion Experience (`client/src/pages/Journey.tsx`):**
+  - "My journey" main heading. Solitary Hero focus for the current destination; eliminates duplicate timeline cards.
+  - Collapsible completed stops with count badges; compact upcoming stops with quick modal access.
+  - Streamlined actual spend logging prefilled with activity plus transit expenses.
+  - Simplified trip budget tracker (Spent vs. Remaining).
+  - Prominent mobile and desktop "Change my plan" button.
+  - Intuitive disruption modal featuring affected destination selector and everyday English presets.
+
+
 
 
 

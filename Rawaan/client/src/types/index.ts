@@ -249,8 +249,55 @@ export interface DisruptionEvent {
   affectedStopNumbers?: number[];
   affectedExperienceIds?: string[];
   currentStopNumber: number;
+  completedStopCount?: number;
   actualSpentSoFarPKR: number;
   currentTime: string;
+}
+
+export interface ReplanDiffStop {
+  stopNumber: number;
+  experienceId: string;
+  experienceName: string;
+  area: string;
+  category: string;
+  timing?: string;
+  costPKR?: number;
+  reason?: string;
+  photoUrl?: string;
+  author?: string;
+}
+
+export interface ReplanTimingDiff {
+  stopNumber: number;
+  experienceName: string;
+  originalArrival: string;
+  revisedArrival: string;
+  originalDeparture: string;
+  revisedDeparture: string;
+  transitSummary?: string;
+}
+
+export interface ReplanPreservedStop {
+  stopNumber: number;
+  experienceName: string;
+  spentPKR: number;
+  departureTime: string;
+}
+
+export interface ReplanDisruptionSummary {
+  disruptionType: DisruptionType;
+  trigger: string;
+  whyChanged: string;
+  changesSummary: string[];
+  costImpactPKR: number;
+  timeImpactMinutes: number;
+  removedStops?: ReplanDiffStop[];
+  replacementStops?: ReplanDiffStop[];
+  timingAdjustments?: ReplanTimingDiff[];
+  preservedCompletedStops?: ReplanPreservedStop[];
+  revisedEstimatedTotalPKR?: number;
+  remainingBudgetPKR?: number;
+  actualSpentSoFarPKR?: number;
 }
 
 export interface ReplanRequest {
@@ -263,14 +310,7 @@ export interface ReplanResponse {
   success: boolean;
   originalItineraryId: string;
   revisedItinerary?: Itinerary;
-  disruptionSummary: {
-    disruptionType: DisruptionType;
-    trigger: string;
-    whyChanged: string;
-    changesSummary: string[];
-    costImpactPKR: number;
-    timeImpactMinutes: number;
-  };
+  disruptionSummary: ReplanDisruptionSummary;
   requiresUserApproval: boolean;
   userPrompt: string;
   toolActivitySummary: string[];

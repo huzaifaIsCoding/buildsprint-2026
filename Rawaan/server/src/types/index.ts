@@ -240,9 +240,56 @@ export interface DisruptionEvent {
   affectedExperienceId?: string;
   affectedStopNumbers?: number[];
   affectedExperienceIds?: string[];
-  currentStopNumber: number; // which stop has been completed or is active
+  currentStopNumber: number; // 1-based index of current/active stop
+  completedStopCount?: number; // Count of stops already completed
   actualSpentSoFarPKR: number;
   currentTime: string; // e.g. "13:30"
+}
+
+export interface ReplanDiffStop {
+  stopNumber: number;
+  experienceId: string;
+  experienceName: string;
+  area: string;
+  category: string;
+  timing?: string;
+  costPKR?: number;
+  reason?: string;
+  photoUrl?: string;
+  author?: string;
+}
+
+export interface ReplanTimingDiff {
+  stopNumber: number;
+  experienceName: string;
+  originalArrival: string;
+  revisedArrival: string;
+  originalDeparture: string;
+  revisedDeparture: string;
+  transitSummary?: string;
+}
+
+export interface ReplanPreservedStop {
+  stopNumber: number;
+  experienceName: string;
+  spentPKR: number;
+  departureTime: string;
+}
+
+export interface ReplanDisruptionSummary {
+  disruptionType: DisruptionType;
+  trigger: string;
+  whyChanged: string;
+  changesSummary: string[];
+  costImpactPKR: number; // Difference (+ or -)
+  timeImpactMinutes: number;
+  removedStops?: ReplanDiffStop[];
+  replacementStops?: ReplanDiffStop[];
+  timingAdjustments?: ReplanTimingDiff[];
+  preservedCompletedStops?: ReplanPreservedStop[];
+  revisedEstimatedTotalPKR?: number;
+  remainingBudgetPKR?: number;
+  actualSpentSoFarPKR?: number;
 }
 
 export interface ReplanRequest {
@@ -255,14 +302,7 @@ export interface ReplanResponse {
   success: boolean;
   originalItineraryId: string;
   revisedItinerary?: Itinerary;
-  disruptionSummary: {
-    disruptionType: DisruptionType;
-    trigger: string;
-    whyChanged: string;
-    changesSummary: string[];
-    costImpactPKR: number; // Difference (+ or -)
-    timeImpactMinutes: number;
-  };
+  disruptionSummary: ReplanDisruptionSummary;
   requiresUserApproval: boolean;
   userPrompt: string;
   toolActivitySummary: string[];

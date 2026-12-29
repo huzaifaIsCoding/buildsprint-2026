@@ -839,6 +839,54 @@ In Stage 4.12, Rawaan delivered its final major UI/UX refinement, transforming t
 - Visual inspection via Playwright confirmed responsive layout quality across desktop (1280x900) and mobile (375x812).
 - Fresh screenshots captured and saved to `docs/screenshots/06-desktop-journey.png`, `docs/screenshots/07-desktop-replan-proposal.png`, `docs/screenshots/08-mobile-journey.png`, `docs/screenshots/refined-desktop-journey.png`, `docs/screenshots/refined-desktop-journey-replan.png`, and `docs/screenshots/refined-mobile-journey.png`.
 
+---
+
+## Stage 4.13 Strategic Review: Final Journey & Adaptive Replanning Refinement
+
+### 1. Advisor Critique of Residual Journey Complexity & Replanning Flaws
+Prior to Stage 4.13, although the visual styling had improved, significant functional and cognitive issues persisted:
+- **Redundant Destination Display:** The current stop was rendered twice in full — once in the top hero card and again in the timeline below — causing disorientation on mobile.
+- **Timing Inversions in Replanning:** Replanning could calculate an arrival time at a replacement stop (e.g. 09:56 AM) that was earlier than the departure time of a completed visit (10:50 AM).
+- **Discrepancy in Spending Tracking:** Actual spending was logged only as entry fees rather than total leg costs (activities + transit), leading to inconsistencies between recorded spending and budget progress bars.
+- **Stop Partitioning Boundary Bug:** Traveler at Stop 1 (`currentStopNumber: 1`) had their active stop partitioned into `completedStops` (`1 <= 1`), meaning a disrupted Stop 1 was never substituted because the engine thought it was already visited.
+- **Cognitive Overload in Review:** The replanning proposal card resembled a technical debugging report, lacking authentic photography for replacement stops, and obscuring before/after schedule changes.
+- **Technical Jargon & Hardcoded Stubs:** User-facing text contained raw internal identifiers (`combined_rain_and_closure`), and a hardcoded sample journey option bypassed real planner grounding.
+
+### 2. Strategic Solutions & Architectural Corrections
+1. **Radical Simplification of Journey UI (`client/src/pages/Journey.tsx`):**
+   - Standardized main title to `"My journey"`.
+   - Solitary Hero Card focus for the active stop; completely eliminated duplicate destination cards from the timeline below.
+   - Collapsible completed stops (compact rows showing departure times and spent amounts) and compact upcoming stops with quick modal access.
+   - Clean spend logger prefilled with activity plus transit expenses, advancing the stop in one click.
+   - Accessible "Change my plan" button prominently placed on both desktop and mobile viewports.
+   - Discreet reset button with modal confirmation; removed hardcoded sample journey stub in favor of a clean "Plan a day" prompt.
+2. **Intuitive Disruption Reporting:**
+   - 5 clear everyday scenarios: Rain, A place is closed, Traffic or delays, Offer unavailable, Multiple problems.
+   - Universal affected destination selector allowing travelers to report a disruption for any stop on their itinerary.
+3. **Replanning Engine Corrections at the Source (`server/src/engine/replanning.ts` & `server/src/agent/gemini.ts`):**
+   - Corrected stop partitioning with `completedCount` logic so active stops are cleanly classified as disrupted.
+   - Fixed running time calculation to `Math.max(lastCompletedStop.departureTime, disruption.currentTime)`, enforcing strict timeline monotonicity.
+   - Enforced `excludedIds` set to strictly exclude closed venues from replacement candidate pools.
+   - Provided full group profile context and a fuzzy landmark-to-ID resolver for Gemini Agent replanning, preventing needless fallback to deterministic calculations.
+   - Replaced internal codes with human-readable explanations and structured diffs (`removedStops`, `replacementStops`, `timingAdjustments`, `preservedCompletedStops`).
+4. **Redesigned Updated Plan Review:**
+   - Visual side-by-side comparison with authentic photography and author attribution for replacement stops.
+   - Clear schedule adjustments, preserved visited stops confirmation, and financial impact.
+   - Two clear action buttons: "Use updated plan" and "Keep original plan".
+   - Progressive disclosure for AI attribution and validation telemetry.
+
+### 3. Verification Artifacts & Build Health
+- Client and server compile cleanly with 0 TypeScript errors.
+- Client production Vite build succeeds in under 4 seconds.
+- Playwright visual testing verified desktop (1280x800) and mobile (375x812) viewports across all journey, reporting, review, and acceptance states.
+- 5 fresh screenshots saved and committed:
+  - `docs/screenshots/desktop-journey.png`
+  - `docs/screenshots/mobile-journey.png`
+  - `docs/screenshots/disruption-reporting-modal.png`
+  - `docs/screenshots/updated-plan-review.png`
+  - `docs/screenshots/journey-after-replan.png`
+
+
 
 
 

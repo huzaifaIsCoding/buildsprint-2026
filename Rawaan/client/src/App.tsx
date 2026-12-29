@@ -228,6 +228,9 @@ export default function App() {
                 });
               }
             }}
+            onItineraryUpdate={(revised) => {
+              setSelectedItinerary(revised);
+            }}
           />
         )}
       </main>

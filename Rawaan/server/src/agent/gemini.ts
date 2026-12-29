@@ -1,5 +1,6 @@
 import { GoogleGenAI, createPartFromFunctionResponse } from '@google/genai';
 import { ALL_TOOL_DECLARATIONS, executeToolCall } from './tools';
+import { PESHAWAR_EXPERIENCES } from '../data/experiences';
 import { DisruptionEvent, GroupProfile, Itinerary, ItineraryStop } from '../types';
 import { PeshawarWeather } from '../services/weather';
 
@@ -396,30 +397,57 @@ export async function executeLiveGeminiReplanning(
   const toolSummaries: string[] = [];
   let successfulModel = modelName;
 
+  // Identify affected stops and experiences
+  const affectedStopNums = new Set<number>();
+  if (disruption.affectedStopNumber) affectedStopNums.add(disruption.affectedStopNumber);
+  if (disruption.affectedStopNumbers) disruption.affectedStopNumbers.forEach((n) => affectedStopNums.add(n));
+
+  const affectedExpIds = new Set<string>();
+  if (disruption.affectedExperienceId) affectedExpIds.add(disruption.affectedExperienceId);
+  if (disruption.affectedExperienceIds) disruption.affectedExperienceIds.forEach((id) => affectedExpIds.add(id));
+
+  const affectedStops = originalItinerary.stops.filter(
+    (s) => affectedStopNums.has(s.stopNumber) || affectedExpIds.has(s.experienceId)
+  );
+
+  const completedExpIds = new Set(completedStops.map((s) => s.experienceId));
+  const unaffectedUpcomingStops = originalItinerary.stops.filter(
+    (s) => !completedExpIds.has(s.experienceId) && !affectedStopNums.has(s.stopNumber) && !affectedExpIds.has(s.experienceId)
+  );
+
+  const excludeIds = Array.from(new Set([...completedStops.map((s) => s.experienceId), ...unaffectedUpcomingStops.map((s) => s.experienceId), ...Array.from(affectedExpIds)]));
+
   const systemInstruction = `You are Rawaan's Real-Time Disruption Recovery Agent for Peshawar, Pakistan.
-An active journey has encountered a disruption. Your goal is to suggest feasible replacement stops while preserving completed stops.
-Rules:
-1. Always call discoverExperiences, checkVenueAvailability, and calculateTransitRoute.
-2. If rain: select ONLY indoor venues.
-3. If venue closure: select open, accessible alternative venues.
-4. If mobilityConstraint is true: select low exertion, elderly-friendly venues.
-5. Respect the remaining budget of PKR ${remainingBudgetPKR}.
-Return your recommendations with recommended experience IDs.`;
+An active journey has encountered a real-world disruption. Your mission is to recommend authentic, verified replacement stops from Peshawar's experiences catalog while strictly honoring travel constraints:
+1. Always call discoverExperiences to search candidates, and checkVenueAvailability for validation.
+2. Rain condition: Select ONLY indoor destinations.
+3. Venue closure: Exclude the closed venue and recommend open, accessible alternatives.
+4. Mobility constraints: If active, select elderly/child-friendly venues with low physical exertion.
+5. Operating schedule: Venues must be open on ${groupProfile.dayOfWeek} and within remaining budget PKR ${remainingBudgetPKR}.
+6. Return valid JSON containing the recommended experience IDs from Peshawar's registry (e.g. exp_deans_craft_hub, exp_dabgari_pottery, exp_jans_deli).`;
 
-  const prompt = `Disruption Event: ${disruption.type.toUpperCase()}
-Description: ${disruption.description}
+  const prompt = `Disruption Situation: ${disruption.type.toUpperCase()}
+Details: ${disruption.description}
 Current Time: ${disruption.currentTime}
-${weather ? `Live Weather: ${weather.temperatureC}°C, ${weather.condition} (Raining: ${weather.isRaining})` : ''}
-Completed Stops: ${completedStops.map((s) => s.experienceName).join(' -> ')}
-Actual Spent So Far: PKR ${disruption.actualSpentSoFarPKR}
-Remaining Budget: PKR ${remainingBudgetPKR}
-Remaining Planned Stops: ${originalItinerary.stops
-    .filter((s) => s.stopNumber > disruption.currentStopNumber)
-    .map((s) => `${s.experienceName} (${s.indoorOutdoor})`)
-    .join(', ')}
+Day of Week: ${groupProfile.dayOfWeek}
+Group Profile: ${groupProfile.adults} adults${groupProfile.children ? `, ${groupProfile.children} children` : ''}${groupProfile.seniors ? `, ${groupProfile.seniors} seniors` : ''} (Mobility constraint: ${groupProfile.mobilityConstraint ? 'YES - Low exertion required' : 'None'})
+Interests: ${groupProfile.interests.join(', ')}
+${weather ? `Current Peshawar Weather: ${weather.temperatureC}°C, ${weather.condition} (Raining: ${weather.isRaining})` : ''}
 
-Please call your tools to identify the best replacement stop(s) for the affected venues and return valid JSON with:
-{ "suggestedReplacementIds": ["exp_..."], "reasoning": "..." }`;
+Affected Destination(s): ${affectedStops.length > 0 ? affectedStops.map((s) => `Stop #${s.stopNumber} ${s.experienceName} (${s.experienceId})`).join(', ') : 'Current destination / route'}
+Completed Destinations (Do not replace): ${completedStops.map((s) => `${s.experienceName} (Spent PKR ${s.netCostPKR})`).join(' -> ') || 'None yet'}
+Actual Spent So Far: PKR ${disruption.actualSpentSoFarPKR}
+Remaining Budget Limit: PKR ${remainingBudgetPKR}
+Unaffected Planned Stops: ${unaffectedUpcomingStops.map((s) => `${s.experienceName} (${s.indoorOutdoor})`).join(', ') || 'None'}
+
+Please use your tools to discover and validate suitable replacement destination(s) for the affected stops.
+Do not recommend these already included or affected IDs: ${excludeIds.join(', ')}.
+
+Respond with valid JSON:
+{
+  "suggestedReplacementIds": ["exp_..."],
+  "reasoning": "..."
+}`;
 
   const contents: any[] = [{ role: 'user', parts: [{ text: prompt }] }];
   let turns = 0;
@@ -476,6 +504,21 @@ Please call your tools to identify the best replacement stop(s) for the affected
           suggestedReplacementIds = Array.from(new Set(idMatches.map((id) => id.toLowerCase())));
         }
       }
+
+      // If Gemini named landmarks in text rather than raw IDs, resolve by experience name
+      if (!suggestedReplacementIds || suggestedReplacementIds.length === 0) {
+        const lowerText = text.toLowerCase();
+        const matchedByName: string[] = [];
+        for (const exp of PESHAWAR_EXPERIENCES) {
+          if (lowerText.includes(exp.name.toLowerCase()) && !excludeIds.includes(exp.id)) {
+            matchedByName.push(exp.id);
+          }
+        }
+        if (matchedByName.length > 0) {
+          suggestedReplacementIds = matchedByName;
+        }
+      }
+
       return { text, toolSummaries, suggestedReplacementIds, liveSuccess: true, activeModel: successfulModel };
     }
   }
