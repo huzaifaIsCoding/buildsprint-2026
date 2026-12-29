@@ -13,7 +13,7 @@ Rawaan is architected as a lightweight, performant TypeScript monorepo designed 
 │   /           -> Home (Cultural Storytelling & Value)  │
 │   /explore    -> Experience Discovery & Filters        │
 │   /plan       -> Intent & Constraint Questionnaire     │
-│   /results    -> Side-by-side Itinerary Comparison     │
+│   /results    -> Day Plans Comparison & Schedule       │
 │   /journey    -> Active Timeline, Tracker & Replanning │
 └──────────────────────────┬─────────────────────────────┘
                            │ REST / JSON
@@ -292,7 +292,7 @@ In accordance with the approved visual reference (`rawaan-artwork/references/hom
   - Targets Google Routes API (`https://routes.googleapis.com/directions/v2:computeRoutes`) with 1-hour caching and field mask `routes.duration,routes.distanceMeters`.
   - Urban Peshawar calibrated road model fallback: 1.3x haversine road multiplier, 22 km/h drive speed (accounting for Old City and GT Road congestion), and 4.2 km/h walking speed.
   - TransPeshawar Zu BRT: 10 verified stations, 100% step-free wheelchair accessibility, TransPeshawar fare calculation.
-  - Strict telemetry source tagging (`routingSource: 'zu-brt-verified' | 'google-routes-live' | 'modeled-estimate'`) surfaced directly to travelers in results and active journey timelines.
+  - Strict telemetry source tagging (`routingSource: 'zu-brt-verified' | 'google-routes-live' | 'modeled-estimate'`) preserved in data models and compactly presented via progressive disclosure and clean transit badges.
 
 ## 12. Google Cloud Vertex AI & Google Maps Platform Enterprise Architecture (Final Stage)
 - **Google Cloud Vertex AI Enterprise Integration (`server/src/agent/gemini.ts`):**

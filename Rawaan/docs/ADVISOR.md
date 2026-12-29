@@ -7,6 +7,25 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ---
 
+## Stage 4.9 Targeted Results Page Refinement Review
+
+### 1. Welcoming Travel Planning Experience
+- **Challenge:** The Results screen previously resembled a technical AI validation report, loaded with clinical verification checkboxes, internal constraint terminology, repetitive financial matrices, raw routing model badges, redundant Urdu name repetitions, zero-value discount savings callouts, and a full 4-column footer at the bottom.
+- **Resolution:**
+  - **Two Distinct Day Plans Comparison:** Clean, clickable side-by-side plan cards displaying plan number, theme badge, short title, concise summary, key metrics (estimated cost, stops, duration), and a highlighted "Best for..." difference pill that quickly tells travelers why they should choose one option over the other.
+  - **Selected Plan Schedule Display:** Displays only the currently active plan's detailed schedule, eliminating visual overwhelm while allowing instant switching between options.
+  - **Photography-First Timeline:** Streamlined stop cards featuring authentic destination photography, clean English titles, timing badges, category/area tags, and concise 1-2 sentence activity descriptions. Stripped local tip callouts, lengthy historical essays, repeated Urdu titles, and redundant badge clusters.
+  - **Clean Transit Connectors:** Replaced technical routing source labels ("Zu BRT Verified", "Live Google Route", "Modeled Estimate") with straightforward transit badges (`Zu BRT • 24 min • PKR 100` with station names, or `Pedestrian Walk • 5 min • Free`).
+  - **Desktop Sticky Summary & Mobile Action Bar:** 
+    - Desktop: Sticky sidebar with clear estimated cost, simple breakdown (Activities + Transit), "Budget left: PKR X of PKR Y" with visual progress bar, trip quick facts, and a prominent primary "Start journey" button alongside an "Edit plan" link.
+    - Mobile: Convenient sticky bottom action bar displaying the selected plan name, estimated cost, budget left, and a prominent "Start journey" CTA.
+  - **Progressive Disclosure:** Preserved verified accessibility checks, schedule restrictions, and truthful AI attribution (Gemini 2.5 Flash / Verified Local Engine) inside a discreet, collapsible "Plan details & verified checks" section at the bottom of the schedule.
+  - **Removed Full Footer:** Omitted the full multi-column footer on the Results page (matching Plan), keeping travelers focused on their day plan and preventing visual clutter behind sticky bars.
+  - **Everyday English:** Humanized all copy ("Day plans", "Your schedule", "Budget left", "Edit plan").
+  - **Playwright Verification:** Inspected both desktop (1280x900) and mobile (375x812) viewports; verified plan switching, responsive behavior, and seamless journey navigation. Updated screenshots saved in `docs/screenshots/`.
+
+---
+
 ## Stage 4.6 Targeted Explore & Discovery Refinement Review
 
 ### 1. Modern Travel Discovery Overhaul
