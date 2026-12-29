@@ -13,10 +13,10 @@ import {
 } from 'lucide-react';
 import { Itinerary, PlanResponse, PlanRequest } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
-import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { DestinationTimelineCard, formatDuration } from '../components/itinerary/DestinationTimelineCard';
 import { DestinationModal } from '../components/common/DestinationModal';
 import { getExperienceByIdSync } from '../utils/experiences';
+import { sanitizePlanTitle } from '../utils/friendlyCopy';
 
 interface ResultsProps {
   planResponse?: PlanResponse | null;
@@ -29,7 +29,7 @@ interface ResultsProps {
  * Short, clean, destination-based plan titles reflecting actual activities and transit
  */
 function getShortPlanTitle(itinerary: Itinerary, idx: number): string {
-  let rawTitle = itinerary.title
+  let rawTitle = sanitizePlanTitle(itinerary.title)
     .replace(/^Day Plan \d+:\s*/i, '')
     .replace(/^Plan \d+:\s*/i, '')
     .trim();
@@ -143,22 +143,22 @@ export const Results: React.FC<ResultsProps> = ({
 
   return (
     <div className="space-y-8 sm:space-y-10 pb-24 lg:pb-16 font-sans">
-      {/* Editorial Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
+      {/* Standardized Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-gray-200/80">
         <div className="space-y-1.5 max-w-2xl">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-stone-900 tracking-tight font-sans">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-950 font-sans">
             Your day plans
           </h1>
-          <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
+          <p className="text-sm sm:text-base text-gray-600 leading-relaxed font-sans">
             We put together two routes for your trip to Peshawar. Compare both options below and pick the schedule that fits your pace.
           </p>
         </div>
 
         <button
           onClick={onBackToPlan}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-stone-300 hover:border-[#1A73E8] text-xs font-bold text-stone-800 hover:text-[#1A73E8] transition-colors cursor-pointer self-start sm:self-auto shrink-0 bg-white shadow-2xs font-sans"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 hover:border-[#1A73E8] text-xs font-bold text-gray-700 hover:text-[#1A73E8] transition-colors cursor-pointer self-start sm:self-auto shrink-0 bg-white shadow-2xs font-sans"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500" />
+          <SlidersHorizontal className="w-3.5 h-3.5 text-gray-500" />
           <span>Edit plan</span>
         </button>
       </div>
@@ -235,10 +235,11 @@ export const Results: React.FC<ResultsProps> = ({
               {/* Metrics Row */}
               <div className="mt-5 pt-3.5 border-t border-stone-100 grid grid-cols-3 gap-2 text-xs w-full">
                 <div>
-                  <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider block font-sans">Estimated Cost</span>
+                  <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider block font-sans">Total Cost</span>
                   <span className="font-extrabold text-stone-900 text-base sm:text-lg font-sans">
                     PKR {opt.totalEstimatedCostPKR.toLocaleString()}
                   </span>
+                  <span className="text-[10px] text-stone-500 block font-normal mt-0.5">Places & transit</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider block font-sans">Stops</span>
@@ -281,8 +282,6 @@ export const Results: React.FC<ResultsProps> = ({
         {/* Left Column (8 cols): Selected Plan Schedule */}
         <div className="lg:col-span-8 space-y-6">
           <div className="rounded-3xl bg-white border border-stone-200/90 shadow-sm overflow-hidden">
-            <DevFestRainbowTrack height="h-[3px]" />
-
             <div className="p-5 sm:p-8 space-y-6">
               {/* Schedule Section Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
@@ -408,7 +407,7 @@ export const Results: React.FC<ResultsProps> = ({
               <div className="flex items-baseline justify-between">
                 <span className="text-xs text-stone-600 font-medium flex items-center gap-1 font-sans">
                   <Coins className="w-3.5 h-3.5 text-stone-400" />
-                  <span>Estimated cost</span>
+                  <span>Total estimated cost</span>
                 </span>
                 <span className="text-2xl font-extrabold text-stone-900 font-sans">
                   PKR {activeItinerary.totalEstimatedCostPKR.toLocaleString()}
@@ -416,9 +415,9 @@ export const Results: React.FC<ResultsProps> = ({
               </div>
 
               {/* Cost Breakdown */}
-              <div className="text-[11px] text-stone-500 flex items-center justify-between pt-1 border-t border-stone-200/60 font-sans">
+              <div className="text-[11px] text-stone-600 flex items-center justify-between pt-1.5 border-t border-stone-200/60 font-sans">
                 <span>Places & food: PKR {activeItinerary.totalActivitiesCostPKR.toLocaleString()}</span>
-                <span>Transport: PKR {activeItinerary.totalTransitCostPKR.toLocaleString()}</span>
+                <span>Transit: PKR {activeItinerary.totalTransitCostPKR.toLocaleString()}</span>
               </div>
 
               {/* Budget Left Indicator */}

@@ -174,9 +174,9 @@ export const DestinationTimelineCard: React.FC<DestinationTimelineCardProps> = (
           {/* Cost Row & Click prompt */}
           <div className="pt-2 flex items-center justify-between text-xs border-t border-stone-100">
             <div className="flex items-center gap-1.5">
-              <span className="text-stone-500 font-medium">Estimated cost:</span>
+              <span className="text-stone-500 font-medium">Activity & entry:</span>
               <span className="font-extrabold text-stone-900 text-sm font-sans">
-                {stop.netCostPKR > 0 ? `PKR ${stop.netCostPKR.toLocaleString()}` : 'Free entry'}
+                {stop.netCostPKR > 0 ? `PKR ${stop.netCostPKR.toLocaleString()}` : 'Free'}
               </span>
             </div>
 

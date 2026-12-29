@@ -206,22 +206,20 @@ export const Explore: React.FC<ExploreProps> = ({
   const hasMore = experiences.length > visibleCount;
 
   return (
-    <div className="space-y-8 sm:space-y-10">
-      {/* Header Section */}
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-950 tracking-tight">
-              Explore Peshawar
-            </h1>
-          </div>
-          <div className="text-xs text-stone-500 font-medium bg-stone-100/80 px-3 py-1.5 rounded-full border border-stone-200/80 w-fit">
-            <span className="font-bold text-stone-900">{experiences.length}</span> spots matching • {totalCount} total
-          </div>
+    <div className="space-y-8 sm:space-y-10 font-sans">
+      {/* Standardized Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-gray-200/80">
+        <div className="space-y-1.5 max-w-2xl">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-950 font-sans">
+            Explore Peshawar
+          </h1>
+          <p className="text-sm sm:text-base text-gray-600 leading-relaxed font-sans">
+            Discover historic havelis, centuries-old tea houses, Gandharan antiquity, and lively food streets across Peshawar.
+          </p>
         </div>
-        <p className="text-stone-600 text-sm sm:text-base max-w-2xl leading-relaxed">
-          Discover historic havelis, centuries-old tea houses, Gandharan antiquity, and lively food streets across Peshawar.
-        </p>
+        <div className="text-xs text-gray-600 font-medium bg-gray-100/80 px-3.5 py-1.5 rounded-full border border-gray-200/80 w-fit shrink-0 self-start sm:self-auto">
+          <span className="font-bold text-gray-950">{experiences.length}</span> spots matching • {totalCount} total
+        </div>
       </div>
 
       {/* Search & Category Filter Bar */}

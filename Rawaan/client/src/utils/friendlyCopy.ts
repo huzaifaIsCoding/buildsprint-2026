@@ -174,6 +174,16 @@ export const FRIENDLY_DESTINATION_COPY: Record<string, FriendlyDestinationCopy> 
 };
 
 /**
+ * Sanitize itinerary titles by removing technical revision suffixes
+ */
+export function sanitizePlanTitle(title?: string | null): string {
+  if (!title) return 'Peshawar Day Plan';
+  return title
+    .replace(/\s*[\(\[-]?\s*Adaptive\s+Revision(?:\s*\d+)?\s*[\)\]]?/gi, '')
+    .trim();
+}
+
+/**
  * Get clean destination name without long technical parentheticals
  */
 export function getCleanDestinationName(exp: { id: string; name: string }): string {

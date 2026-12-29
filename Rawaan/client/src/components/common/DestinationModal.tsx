@@ -14,7 +14,6 @@ import {
   Check
 } from 'lucide-react';
 import { Experience } from '../../types';
-import { DevFestRainbowTrack } from './CulturalGraphics';
 import { getExperienceImageMeta } from '../../utils/experienceImages';
 import { getFriendlyStory } from '../../utils/friendlyCopy';
 import { getExperienceById } from '../../utils/experiences';
@@ -80,9 +79,6 @@ export const DestinationModal: React.FC<DestinationModalProps> = ({
       <div className="fixed inset-0" onClick={onClose} />
 
       <div className="relative w-full max-w-2xl max-h-[92vh] flex flex-col bg-white rounded-3xl border border-stone-200 shadow-2xl overflow-hidden z-10">
-        {/* DevFest Track */}
-        <DevFestRainbowTrack height="h-[3px]" />
-
         {loading || !activeExp ? (
           <div className="p-12 text-center space-y-4">
             <div className="w-10 h-10 border-3 border-[#1A73E8] border-t-transparent rounded-full animate-spin mx-auto" />

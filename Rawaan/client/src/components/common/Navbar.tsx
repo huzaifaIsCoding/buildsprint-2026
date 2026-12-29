@@ -23,9 +23,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-50 bg-[#FAFAFA]/95 backdrop-blur-md border-b border-gray-200/80 transition-colors">
-      {/* DevFest Cultural Spectrum Top Line */}
-      <div className="h-[2.5px] w-full bg-gradient-to-r from-[#1A73E8] via-[#EA4335] via-[#FBBC04] to-[#0F9D58]" />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[4.25rem] relative flex items-center justify-between">
         {/* Brandmark - Left Anchored */}
         <button

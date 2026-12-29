@@ -31,11 +31,10 @@ import {
   ItineraryStop
 } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
-import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { getExperienceImageMeta } from '../utils/experienceImages';
 import { DestinationModal } from '../components/common/DestinationModal';
 import { getExperienceById, getExperienceByIdSync, getAllExperiences } from '../utils/experiences';
-import { useWeather } from '../utils/useWeather';
+import { sanitizePlanTitle } from '../utils/friendlyCopy';
 
 interface JourneyProps {
   journeySession?: JourneySession | null;
@@ -69,8 +68,6 @@ export const Journey: React.FC<JourneyProps> = ({
   onResetJourneySession,
   onItineraryUpdate
 }) => {
-  // Live weather for context-aware disruption notice
-  const { weather: weatherData } = useWeather();
 
   // Derive active session from props
   const session: JourneySession | null = useMemo(() => {
@@ -370,32 +367,32 @@ export const Journey: React.FC<JourneyProps> = ({
 
   return (
     <div className="space-y-6 sm:space-y-8 font-sans pb-16">
-      {/* 1. PAGE HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200/80 pb-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight font-sans">
+      {/* 1. STANDARDIZED PAGE HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-gray-200/80">
+        <div className="space-y-1.5 max-w-2xl">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-950 font-sans">
             My journey
           </h1>
-          <p className="text-stone-600 text-xs sm:text-sm font-sans">
-            {itinerary.title} • {itinerary.stops.length} stops
+          <p className="text-sm sm:text-base text-gray-600 leading-relaxed font-sans">
+            {sanitizePlanTitle(itinerary.title)} • {itinerary.stops.length} stops
           </p>
         </div>
 
         {/* Discreet actions */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             onClick={() => {
               setIsReplanModalOpen(true);
               setReplanError(null);
             }}
-            className="px-3.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-xs transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-xs transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5 font-sans"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Change my plan</span>
           </button>
           <button
             onClick={() => setShowResetConfirm(true)}
-            className="px-3 py-2 rounded-xl border border-stone-200 text-xs font-medium text-stone-500 hover:text-stone-800 hover:bg-stone-50 transition-colors cursor-pointer bg-white"
+            className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
             title="Reset progress to first stop"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -406,7 +403,6 @@ export const Journey: React.FC<JourneyProps> = ({
       {/* 2. REVISED PLAN REVIEW CARD (if proposal is waiting for review) */}
       {proposal && proposal.revisedItinerary && (
         <div className="p-5 sm:p-7 rounded-3xl bg-white border-2 border-[#1A73E8] shadow-md space-y-5 relative overflow-hidden font-sans animate-fadeIn">
-          <DevFestRainbowTrack className="w-full" height="h-1" />
 
           <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-4">
             <div className="space-y-1">
@@ -588,8 +584,6 @@ export const Journey: React.FC<JourneyProps> = ({
             </div>
           ) : currentStop && currentImageMeta ? (
             <div className="rounded-3xl border-2 border-[#1A73E8]/70 bg-white shadow-sm overflow-hidden relative font-sans">
-              <DevFestRainbowTrack className="w-full" height="h-[3px]" />
-
               <div className="p-5 sm:p-7 space-y-5">
                 {/* Header Tag */}
                 <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
@@ -612,9 +606,6 @@ export const Journey: React.FC<JourneyProps> = ({
                       alt={currentImageMeta.landmark}
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1A73E8] text-white font-bold text-xs shadow-xs font-sans">
-                      Stop {currentStopIndex + 1}
-                    </div>
                     <div className="absolute bottom-1 right-1 max-w-[90%] truncate px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[9px] text-white/80 font-sans">
                       {currentImageMeta.author}
                     </div>
@@ -632,11 +623,17 @@ export const Journey: React.FC<JourneyProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-800 font-semibold">
                         <Coins className="w-3.5 h-3.5 text-[#0F9D58]" />
-                        <span>Planned: PKR {currentStop.netCostPKR.toLocaleString()}</span>
+                        <span>Activity: PKR {currentStop.netCostPKR.toLocaleString()}</span>
                       </div>
+                      {currentStop.transitFromPrevious && currentStop.transitFromPrevious.estimatedCostPKR > 0 && (
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-900 font-semibold border border-blue-200/60">
+                          <Car className="w-3.5 h-3.5 text-[#1A73E8]" />
+                          <span>Transit: PKR {currentStop.transitFromPrevious.estimatedCostPKR.toLocaleString()}</span>
+                        </div>
+                      )}
                     </div>
 
-                    <p className="text-stone-600 text-xs sm:text-sm leading-relaxed font-sans line-clamp-2">
+                    <p className="text-stone-600 text-xs sm:text-sm leading-relaxed font-sans">
                       {currentStop.activityDescription || currentStop.insiderTip}
                     </p>
 
@@ -655,7 +652,7 @@ export const Journey: React.FC<JourneyProps> = ({
                 <div className="pt-4 border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3.5 bg-stone-50/80 p-4 rounded-2xl">
                   <div className="space-y-1">
                     <label htmlFor="spend-input" className="block text-xs font-bold text-stone-700 font-sans">
-                      Record actual spending (PKR):
+                      Record spending for this stop (PKR):
                     </label>
                     <div className="flex items-center gap-2">
                       <input
@@ -669,7 +666,7 @@ export const Journey: React.FC<JourneyProps> = ({
                         placeholder="0"
                       />
                       <span className="text-[11px] text-stone-500 font-sans">
-                        (Activity + travel cost)
+                        Activity (PKR {currentStop.netCostPKR.toLocaleString()}) + transit ({currentStop.transitFromPrevious?.estimatedCostPKR ? `PKR ${currentStop.transitFromPrevious.estimatedCostPKR.toLocaleString()}` : 'Free'})
                       </span>
                     </div>
                   </div>
@@ -825,38 +822,6 @@ export const Journey: React.FC<JourneyProps> = ({
               </p>
             </div>
           </div>
-
-          {/* Change my plan quick action card */}
-          <div className="p-5 rounded-3xl bg-[#FAF8F5] border border-stone-200/90 shadow-2xs space-y-3.5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-100 text-[#B45309] flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-stone-900">Change my plan</h3>
-                <p className="text-xs text-stone-500">Adapt to rain, delays, or closures</p>
-              </div>
-            </div>
-
-            {weatherData?.isRaining && (
-              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2">
-                <CloudRain className="w-4 h-4 text-blue-600 shrink-0" />
-                <span>Rain in Peshawar ({weatherData.temperatureC}°C).</span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsReplanModalOpen(true);
-                setReplanError(null);
-              }}
-              className="w-full py-2.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Report a disruption</span>
-            </button>
-          </div>
         </div>
       </div>
 
@@ -864,8 +829,6 @@ export const Journey: React.FC<JourneyProps> = ({
       {isReplanModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans animate-fadeIn">
           <div className="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-xl overflow-hidden space-y-5 p-6 relative max-h-[90vh] overflow-y-auto">
-            <DevFestRainbowTrack className="absolute top-0 left-0 right-0" height="h-[3px]" />
-
             <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-3 pt-1">
               <div className="space-y-0.5">
                 <h3 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">

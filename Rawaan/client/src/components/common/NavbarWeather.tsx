@@ -81,9 +81,6 @@ export const NavbarWeather: React.FC = () => {
       {/* Weather Details Popover */}
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white border border-stone-200/90 shadow-xl overflow-hidden z-50 animate-fadeIn font-sans">
-          {/* Subtle DevFest Accent Line */}
-          <div className="h-[2px] w-full bg-gradient-to-r from-[#1A73E8] via-[#FBBC04] to-[#0F9D58]" />
-
           <div className="p-4 space-y-3">
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-stone-100">

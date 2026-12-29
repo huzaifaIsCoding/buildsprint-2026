@@ -24,11 +24,38 @@ Rawaan employs a **luminous, clean canvas** paired with thoughtful, authentic De
 | **Charsadda Crimson / Terracotta** | `#EA4335` | Dastarkhwan, spicy chapli kebabs, living bazaar hubs | `#FCE8E6` |
 | **Khyber Emerald / Jade** | `#0F9D58` / `#34A853` | Gardens, hill panoramas, green cardamom tea, completed stops | `#E6F4EA` |
 
-### The DevFest Top Spectrum Line
-A continuous signature 2px or 2.5px gradient line anchors both the sticky navigation header and the footer:
-```css
-bg-gradient-to-r from-[#1A73E8] via-[#EA4335] via-[#FBBC04] to-[#0F9D58]
+### Clutter Elimination & The DevFest Accent Rule
+To prevent visual clutter, **repetitive multicolored rainbow bars have been eliminated** across all cards, modals, section containers, the navbar top border, and the footer. 
+- **Preserved Brandmark**: The signature spectrum wave is exclusively anchored in the authentic `RawaanBrandmark` SVG curved underline below the logo.
+- **Intentional Accents**: The DevFest palette is expressed purposefully through semantic category badges (Heritage, Food, Craft, Nature, Social, Recreation), button states, active tabs, and tinted iconography rather than arbitrary decorative borders.
+
+---
+
+## 2. Standardized Page Header System
+
+Explore, Plan, Results, and My Journey share a unified, left-aligned page header specification:
+
+```tsx
+<div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-gray-200/80">
+  <div className="space-y-1 sm:space-y-1.5 max-w-2xl">
+    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-950 font-sans">
+      {Page Title}
+    </h1>
+    <p className="text-sm sm:text-base text-gray-600 leading-relaxed font-sans max-w-2xl">
+      {Page Subtitle}
+    </p>
+  </div>
+  {/* Optional Action Buttons (e.g. Edit plan, Change my plan) */}
+</div>
 ```
+
+### Key Header Properties:
+- **Alignment**: Left-aligned headline and subtitle across all subpages (Explore, Plan, Results, Journey).
+- **Typography**: `text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-950`.
+- **Subtitle**: `text-sm sm:text-base text-gray-600 leading-relaxed max-w-2xl`.
+- **Divider**: Subtle bottom border (`border-b border-gray-200/80 pb-6`) cleanly separating the header from main page content.
+- **Responsive Stacking**: Stacks vertically on mobile viewports with full-width clarity, and aligns actions horizontally to the right on desktop.
+- **Homepage Exemption**: The approved rich editorial collage hero on the homepage is preserved as the single celebratory branded landing experience.
 
 ---
 
@@ -119,12 +146,18 @@ Before displaying sequential stop details, Results presents a side-by-side compa
   - **Thematic Character** (e.g. Heritage & Cultural Depth vs. Gastronomy & Living Bazaars)
 - Highlights the recommended option with a signature DevFest Azure badge (`#1A73E8`).
 
-### Financial Transparency Ledger
-Summary stat card strip placed on both Results and Journey:
-- **Net Cost / Projected Total**: Bold PKR amount with verified transit & activity breakdown.
-- **Verified Savings**: Emerald green badge (`text-emerald-700 bg-emerald-50`) tallying promotional offer voucher discounts.
-- **Remaining Budget Cushion**: Remaining PKR buffer showing exact financial margin.
-- **Total Duration / Pacing**: Start time to end time with calculated transit legs.
+### Financial Transparency Ledger & Cost Clarity
+Summary stat card strips placed on Results and Journey clearly distinguish between direct activity costs and transit spending:
+- **Activity & Entry Costs**: Clearly labeled as `Activity & entry: PKR X` (or `Free`).
+- **Transit & Zu BRT Fare**: Clearly segmented as `Zu BRT & transit: PKR Y`.
+- **Total Net Estimate**: Transparently framed as `Total estimated cost (Places & transit): PKR Z`.
+- **Spending Input**: Clear helper label on Journey (`Activity (PKR X) + transit (PKR Y)`) so travelers know exactly what they are recording.
+
+### Clutter & Redundancy Reduction Standards
+- **Disruption Controls**: Journey maintains a single prominent "Change my plan" action button in the top header. Redundant inline disruption reporting cards in the right sidebar are removed.
+- **Current Destination Card**: Redundant destination numbering badges over the photo thumbnail and truncated historical paragraphs have been removed from the hero card, focusing traveler attention on actionable arrival/departure times, verified costs, and the next step.
+- **Title Sanitization**: System automatically sanitizes all itinerary titles across UI state and persisted `localStorage` to strip internal developer suffixes such as `(Adaptive Revision)` or `- Adaptive Revision`.
+- **Weather De-duplication**: The top navbar permanently displays live Peshawar weather. The planner's trip-date weather badge only renders for future travel dates, avoiding duplicate current-weather widgets on the same screen.
 
 ### Live Journey & Adaptive Replanning Banner
 - **Stop Checklist**: Interactive check-off indicators allowing travelers to mark visited locations or revert if necessary.

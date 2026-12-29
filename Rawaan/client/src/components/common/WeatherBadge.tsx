@@ -58,7 +58,9 @@ export const WeatherBadge: React.FC<WeatherBadgeProps> = ({
   if (targetDate) {
     const todayStr = new Date().toISOString().split('T')[0];
     if (targetDate === todayStr) {
-      dateLabel = 'Today';
+      // Current weather is already prominently available in the navigation bar.
+      // Do not duplicate current weather widgets; only display meaningful trip-date forecasts.
+      return null;
     } else if (weather.forecastDaily && weather.forecastDaily.length > 0) {
       const match = weather.forecastDaily.find((d: any) => d.date === targetDate);
       if (match) {

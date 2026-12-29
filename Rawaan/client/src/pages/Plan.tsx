@@ -23,7 +23,6 @@ import {
   Loader2
 } from 'lucide-react';
 import { GroupProfile, PlanRequest, PlanResponse, ExperienceCategory, Experience } from '../types';
-import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { WeatherBadge } from '../components/common/WeatherBadge';
 
 interface PlanProps {
@@ -364,20 +363,19 @@ export const Plan: React.FC<PlanProps> = ({
   };
 
   return (
-    <div className="space-y-8 sm:space-y-10 pb-24 lg:pb-12">
-      {/* Friendly Page Header */}
-      <div className="space-y-3 text-center max-w-2xl mx-auto pt-1">
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-stone-950 tracking-tight font-sans">
-          Plan your day
-        </h1>
-        <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
-          Tell us a bit about your visit to Peshawar. We'll pick the right spots, check opening times, and map your day.
-        </p>
-
-        {/* Compact Weather Pill for Visit Date (only renders when reflecting selected visit date) */}
-        <div className="flex justify-center pt-0.5">
-          <WeatherBadge mode="pill" targetDate={visitDate} />
+    <div className="space-y-8 sm:space-y-10 pb-24 lg:pb-12 font-sans">
+      {/* Standardized Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-gray-200/80">
+        <div className="space-y-1.5 max-w-2xl">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-950 font-sans">
+            Plan your day
+          </h1>
+          <p className="text-sm sm:text-base text-gray-600 leading-relaxed font-sans">
+            Tell us about your group, budget, and timing. We'll pick the right spots, verify opening hours, and build your schedule.
+          </p>
         </div>
+        {/* Trip-date forecast badge (only renders when a future trip date is selected) */}
+        <WeatherBadge mode="pill" targetDate={visitDate} />
       </div>
 
       {/* Pinned Anchor Landmark Banner (from Explore Add to My Day) */}
@@ -416,13 +414,10 @@ export const Plan: React.FC<PlanProps> = ({
       )}
 
       {/* Main Questionnaire Grid with Desktop Sidebar Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start max-w-6xl mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Questionnaire Form Column */}
         <div className="lg:col-span-8 space-y-6 sm:space-y-8">
           <div className="rounded-3xl bg-white border border-stone-200/90 shadow-xs overflow-hidden">
-            {/* DevFest Rainbow Top Line */}
-            <DevFestRainbowTrack height="h-[3px]" />
-
             <div className="p-6 sm:p-8 space-y-8">
               {/* Question 1: Who's coming? */}
               <div className="space-y-4">

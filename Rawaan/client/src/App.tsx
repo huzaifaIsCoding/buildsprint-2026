@@ -7,6 +7,7 @@ import { Plan } from './pages/Plan';
 import { Results } from './pages/Results';
 import { Journey } from './pages/Journey';
 import { PlanResponse, PlanRequest, Itinerary, ExperienceCategory, Experience, JourneySession } from './types';
+import { sanitizePlanTitle } from './utils/friendlyCopy';
 
 const getInitialTab = (): 'home' | 'explore' | 'plan' | 'results' | 'journey' => {
   const clean = window.location.pathname.replace(/^\//, '').toLowerCase() || window.location.hash.replace(/^#/, '').toLowerCase();
@@ -24,7 +25,14 @@ export default function App() {
   const [planResponse, setPlanResponse] = useState<PlanResponse | null>(() => {
     try {
       const saved = localStorage.getItem('rawaan_plan_response');
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (parsed?.options && Array.isArray(parsed.options)) {
+        parsed.options.forEach((itin: Itinerary) => {
+          if (itin?.title) itin.title = sanitizePlanTitle(itin.title);
+        });
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -40,7 +48,12 @@ export default function App() {
   const [selectedItinerary, setSelectedItinerary] = useState<Itinerary | null>(() => {
     try {
       const saved = localStorage.getItem('rawaan_selected_itinerary');
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.title) {
+        parsed.title = sanitizePlanTitle(parsed.title);
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -48,7 +61,12 @@ export default function App() {
   const [journeySession, setJourneySession] = useState<JourneySession | null>(() => {
     try {
       const saved = localStorage.getItem('rawaan_journey_session');
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (parsed?.itinerary?.title) {
+        parsed.itinerary.title = sanitizePlanTitle(parsed.itinerary.title);
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -180,6 +198,11 @@ export default function App() {
             pinnedExperience={pinnedExperience}
             onClearPinnedExperience={() => setPinnedExperience(null)}
             onPlanComplete={(res, req) => {
+              if (res?.options && Array.isArray(res.options)) {
+                res.options.forEach((itin) => {
+                  if (itin?.title) itin.title = sanitizePlanTitle(itin.title);
+                });
+              }
               setPlanResponse(res);
               setPlanRequest(req);
               handleSelectTab('results');
@@ -192,15 +215,19 @@ export default function App() {
             planResponse={planResponse}
             planRequest={planRequest}
             onSelectItineraryForJourney={(itinerary) => {
+              const cleanItinerary = {
+                ...itinerary,
+                title: sanitizePlanTitle(itinerary.title)
+              };
               const newSession: JourneySession = {
-                sessionId: `session_${itinerary.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                itinerary,
+                sessionId: `session_${cleanItinerary.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                itinerary: cleanItinerary,
                 currentStopIndex: 0,
                 actualSpentSoFar: 0,
                 startedAt: Date.now()
               };
               setJourneySession(newSession);
-              setSelectedItinerary(itinerary);
+              setSelectedItinerary(cleanItinerary);
               handleSelectTab('journey');
             }}
             onBackToPlan={() => handleSelectTab('plan')}
@@ -214,6 +241,9 @@ export default function App() {
             groupProfile={planRequest?.groupProfile}
             onPlanNewJourney={() => handleSelectTab('plan')}
             onUpdateJourneySession={(updated) => {
+              if (updated.itinerary?.title) {
+                updated.itinerary.title = sanitizePlanTitle(updated.itinerary.title);
+              }
               setJourneySession(updated);
               if (updated.itinerary) {
                 setSelectedItinerary(updated.itinerary);
@@ -229,6 +259,9 @@ export default function App() {
               }
             }}
             onItineraryUpdate={(revised) => {
+              if (revised?.title) {
+                revised.title = sanitizePlanTitle(revised.title);
+              }
               setSelectedItinerary(revised);
             }}
           />

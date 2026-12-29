@@ -11,9 +11,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, variant = 'full' }) 
   if (variant === 'compact') {
     return (
       <footer className="mt-12 sm:mt-16 border-t border-gray-200/80 bg-white text-gray-700 transition-colors">
-        {/* DevFest Cultural Spectrum Line */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-[#1A73E8] via-[#EA4335] via-[#FBBC04] to-[#0F9D58]" />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
@@ -68,9 +65,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, variant = 'full' }) 
 
   return (
     <footer className="mt-12 sm:mt-16 border-t border-gray-200/80 bg-white text-gray-700 transition-colors">
-      {/* DevFest Cultural Spectrum Line */}
-      <div className="h-[2px] w-full bg-gradient-to-r from-[#1A73E8] via-[#EA4335] via-[#FBBC04] to-[#0F9D58]" />
-
       {/* Cultural Skyline Banner with Bab-e-Khyber Architectural Anchor */}
       <div className="border-b border-gray-100 bg-gradient-to-b from-[#FAF8F5]/80 to-white py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
