@@ -5,6 +5,37 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ---
 
+## Stage 5.3 Google Cloud Run Production Deployment & Live Verification Audit
+
+### 1. Cloud Run Deployment Architecture & Cost Optimization
+- **Live Public URL:** `https://rawaan-205339768604.asia-south1.run.app`
+- **Region & Hosting:** `asia-south1` (Mumbai), fully managed Google Cloud Run serverless container.
+- **Resource Constraints & Scaling Guardrails:**
+  - `min-instances=0`: Scales to zero when idle, minimizing hackathon hosting expenses.
+  - `max-instances=2`: Defends against unexpected traffic spikes or runaway costs.
+  - `memory=512Mi` and `cpu=1`: Optimized footprint for the Express API server + pre-built Vite React SPA bundle.
+  - `concurrency=80`: Allows high-throughput concurrent request handling per container instance.
+- **IAM & Security Hardening:**
+  - Default Compute Service Account (`205339768604-compute@developer.gserviceaccount.com`) granted `roles/aiplatform.user` for secure Application Default Credentials (ADC) access to Vertex AI.
+  - API keys isolated to backend runtime environment variables; zero credentials or `.env` files baked into container or committed to git.
+  - Public unauthenticated access configured (`--allow-unauthenticated`) for seamless hackathon judge evaluation.
+
+### 2. Google Maps Platform Caching Compliance Verification
+- **Terms of Service Compliance:** Strictly honors Section 3.2.3(a) of the Google Maps Platform Terms of Service:
+  - No permanent database or disk storage of Google Places data, photo binaries, or route paths.
+  - Ephemeral in-memory caches only (`Map` data structures in Node.js process memory).
+  - Place Details & Photos cached with a 24-hour TTL (`24 * 60 * 60 * 1000` ms), well within Google's 30-calendar-day maximum caching allowance.
+  - Google Routes responses cached in-memory with a 1-hour TTL.
+  - Photographer author attributions (`authorAttributions`) faithfully passed through and displayed in the frontend UI.
+
+### 3. Live Production AI Verification & Targeted Smoke Testing
+- **Health Endpoint (`GET /api/health`):** Verified live returning HTTP 200, confirming 32 authentic Peshawar experiences loaded and Google Cloud ADC credentials detected.
+- **Live Gemini Planning (`POST /api/plan`):** Successfully executed live against Cloud Run: returned `"geminiCallSucceeded": true`, `"liveIntegration": true`, utilizing Gemini 3.5 function calling over Vertex AI (`asia-south1`).
+- **Live Adaptive Replanning (`POST /api/replan`):** Verified live with sudden weather disruption: accurately preserved visited stops, substituted outdoor walking trails with indoor cultural shopping, and maintained budget math.
+- **Targeted Production Smoke Test (Playwright):** Executed a single credit-conserving browser journey navigating Home -> Plan questionnaire -> Dual Itinerary Results -> Active Journey Tracker -> Adaptive Replanning Modal -> Plan Update. Verified 100% functional without errors.
+
+---
+
 ## Stage 5 Final Implementation & Deployment Readiness Audit
 
 ### 1. Multi-Destination Preference System (Explore & Plan)

@@ -1,8 +1,19 @@
 # Rawaan (رواں) — Intelligent Local Experience Ecosystem for Peshawar
 
 > **GDG Peshawar BuildSprint 2026** | Primary Category: **Category 4: Local Experiences**  
-> **Status:** Final Implementation & Deployment Readiness Complete (84/84 Tests Passed, Single-Container Cloud Run Ready)  
+> **Live Production URL:** [https://rawaan-205339768604.asia-south1.run.app](https://rawaan-205339768604.asia-south1.run.app)  
+> **Status:** Live in Production on Google Cloud Run (Fully Verified, Single Container, Automated Autoscaling)  
 > **Stack:** React 19 + TypeScript + Vite + Tailwind CSS v4 + Express backend (`@google/genai` v3.12.0 Vertex AI with ADC / Gemini Developer API, Open-Meteo Live Weather, Google Places API New, Google Places Photos API New, Google Routes Directions V2 API, TransPeshawar Zu BRT Tariff)
+
+---
+
+## 🌐 Live Production Deployment
+- **Public URL:** [https://rawaan-205339768604.asia-south1.run.app](https://rawaan-205339768604.asia-south1.run.app)
+- **Deployment Platform:** Google Cloud Run (Fully Managed, Serverless Container)
+- **Region:** `asia-south1` (Mumbai)
+- **Scaling & Resource Profile:** Cost-optimized (`min-instances=0`, `max-instances=2`, `memory=512Mi`, `cpu=1`, `concurrency=80`)
+- **Backend GenAI Integration:** Google Cloud Vertex AI / Agent Platform (`@google/genai` v3.12.0) with Application Default Credentials (ADC) & Gemini Developer API fallback
+- **Traffic Routing:** 100% public unauthenticated traffic actively served
 
 ---
 
