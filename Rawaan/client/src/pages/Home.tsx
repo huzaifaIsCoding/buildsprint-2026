@@ -143,7 +143,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 1: Food - Crimson Red DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'food')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA4335] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#EA4335] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#EA4335]/60 hover:shadow-md hover:shadow-[#EA4335]/10 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA4335] rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#EA4335]/60 hover:shadow-md hover:shadow-[#EA4335]/10 hover:-translate-y-1"
             aria-label="Plan a Food journey with chapli kebabs and Shinwari karahi"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
@@ -184,7 +184,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 2: Heritage - Peshawari Amber / Ochre DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'heritage')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBC04] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#FBBC04] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#FBBC04]/80 hover:shadow-md hover:shadow-[#FBBC04]/15 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBC04] rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#FBBC04]/80 hover:shadow-md hover:shadow-[#FBBC04]/15 hover:-translate-y-1"
             aria-label="Plan a Heritage journey with historic havelis and Old City gates"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
@@ -225,7 +225,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 3: Outdoors - Garden Emerald DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'nature')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D58] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#0F9D58] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#0F9D58]/60 hover:shadow-md hover:shadow-[#0F9D58]/10 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D58] rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#0F9D58]/60 hover:shadow-md hover:shadow-[#0F9D58]/10 hover:-translate-y-1"
             aria-label="Plan an Outdoors journey with Khyber hills and historic gardens"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
@@ -266,7 +266,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate }) => {
           {/* Category 4: Family - Azure Blue DevFest Accent */}
           <button
             onClick={() => onNavigate('plan', 'recreation')}
-            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-2xl border border-gray-200/80 border-t-2 border-t-[#1A73E8] bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#1A73E8]/60 hover:shadow-md hover:shadow-[#1A73E8]/10 hover:-translate-y-1"
+            className="group flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 transition-all duration-300 hover:border-[#1A73E8]/60 hover:shadow-md hover:shadow-[#1A73E8]/10 hover:-translate-y-1"
             aria-label="Plan a Family journey with green tea teahouses and shaded parks"
           >
             <div className="w-full h-36 sm:h-44 md:h-52 flex items-center justify-center my-1">
