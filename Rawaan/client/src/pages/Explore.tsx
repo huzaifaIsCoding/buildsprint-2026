@@ -531,6 +531,7 @@ export const Explore: React.FC<ExploreProps> = ({
               const cleanStory = getFriendlyStory(exp);
               const isAdded = addedCardId === exp.id;
               const rating = exp.googlePlaceMetadata?.rating;
+              const hasOffer = Boolean(exp.offers && exp.offers.length > 0);
 
               return (
                 <div
@@ -552,11 +553,20 @@ export const Explore: React.FC<ExploreProps> = ({
                       loading="lazy"
                     />
 
-                    {/* Category Pill (Top Left) */}
-                    <div className="absolute top-3 left-3">
+                    {/* Category Pill & Special Offer (Top Left) */}
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
                       <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide border shadow-2xs capitalize backdrop-blur-xs ${getCategoryBadgeClass(exp.category)}`}>
                         {exp.category}
                       </span>
+                      {hasOffer && (
+                        <span
+                          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#EA4335] text-white shadow-2xs border border-white/50"
+                          title="Special offer available"
+                          aria-label="Special offer available"
+                        >
+                          <Tag className="w-3 h-3" />
+                        </span>
+                      )}
                     </div>
 
                     {/* Area Badge (Top Right) */}
