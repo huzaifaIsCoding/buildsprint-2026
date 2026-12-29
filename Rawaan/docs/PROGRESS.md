@@ -27,7 +27,8 @@
 | **Stage 4.14** | **Final Journey Polish & Transport Consistency** | **Completed** | Compact hero card without historical essays, connected destination timeline with authentic thumbnails & transport pills, three-dot journey management menu (restart & end journey with confirmation & localStorage cleanup), strict transport preference handling (BRT exclusion preserved through plan/journey/replan), desktop & mobile Playwright verified |
 | **Stage 5** | **Final Implementation & Deployment Readiness** | **Completed** | Multi-destination Explore preference selection (`selectedExperienceIds`), Plan page destinations pill container, form state preservation on edit, nearest-neighbor proximity sequence optimization, Results plan customization modal & API (`/api/plan/customize`), comprehensive adaptive replanning for all multi-variable disruption types (rain, closures, delays, spending), stale proposal guardrails, Google Maps directions on active stop, single-container production Dockerfile with static client serving & SPA fallback, Cloud Run port binding (`PORT || 8080`), 84/84 automated tests passed (100%) |
 | **Stage 5.1** | **Comprehensive Functional Verification & Pre-Deployment Freeze** | **Completed** | Automated verification suite expanded (89/89 tests passed, 100%), 6/6 live integrations verified (Vertex AI with ADC, Places API New, Places Photos API New with attribution & 24h cache compliance, Google Routes, Open-Meteo, Zu BRT July 2025 tariff), Playwright Category 4 family scenario E2E verified with 4 screenshots, responsive checks (375x812 & 1280x900), production build (`npm run build`) & container health verified, zero secret leakage |
-| **Stage 5.2** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
+| **Stage 5.2** | **Official Brand Identity & Logo Asset Integration** | **Completed** | Extracted and optimized official Rawaan logo from master transparent PNG (archway, fortress, river, Google/DevFest pills, and Urdu calligraphy); generated high-density WebP and PNG assets; extracted standalone architectural gateway symbol for multi-density favicons (16x16, 32x32, .ico) and Apple/Android touch icons (180x180, 192x192, 512x512); updated Navbar & Footer with responsive scaling; Playwright verified |
+| **Stage 5.3** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
 
@@ -915,6 +916,41 @@
    - [x] **Production Compilation:** `npm run build` executed cleanly in 10.57s (client: 467 kB JS gzip 121 kB, 95 kB CSS; server: compiled to `server/dist`).
    - [x] **Secret Hygiene:** Scanned client bundle (`client/dist/assets/*.js`) for API keys and environment secrets — 0 leaked credentials.
    - [x] **Container Readiness:** Inspected Dockerfile (multi-stage Node 22 Alpine, port 8080 Cloud Run compliance), verified `/api/health` JSON payload and SPA fallback.
+
+---
+
+## Detailed Stage 5.2 Checklist — Official Brand Identity & Logo Asset Integration
+1. **Asset Processing & Optimization (`scripts/generate-logo-assets.cjs`)**:
+   - [x] Inspected master uploaded image (`media_1798548094618_81c800ca.png`): verified transparent RGBA background with zero black pixel bleed.
+   - [x] Extracted trimmed full logo ($1745 \times 492$, aspect ratio $3.547:1$) containing the blue architectural archway, green mountain/roof, golden fortress gate, blue river/road, deep navy "Rawaan" typography (`#091C2F`), DevFest spectrum pills (blue, green, yellow, red), and dark navy Urdu calligraphy "رواں" with golden swoosh accent.
+   - [x] Generated optimized 2x WebP (`client/public/assets/rawaan/logo/rawaan-logo.webp`, 82 kB) and PNG (`client/public/assets/rawaan/logo/rawaan-logo.png`, 43 kB) and full HD archive (`rawaan-logo-hd.png`).
+2. **Standalone Symbol, Favicon & App Icons**:
+   - [x] Extracted standalone architectural gateway symbol ($394 \times 492$) from $x = 152..545$.
+   - [x] Centered symbol inside a clean $512 \times 512$ square master canvas with balanced breathing margins.
+   - [x] Generated multi-density favicons and app icons:
+     - `client/public/favicon.ico` (32x32 multi-resolution ICO)
+     - `client/public/favicon-32x32.png` (32x32 PNG)
+     - `client/public/favicon-16x16.png` (16x16 PNG)
+     - `client/public/apple-touch-icon.png` (180x180 PNG)
+     - `client/public/android-chrome-192x192.png` (192x192 PNG)
+     - `client/public/android-chrome-512x512.png` (512x512 PNG)
+     - `client/public/assets/rawaan/logo/rawaan-symbol.webp` & `rawaan-symbol.png`
+   - [x] Updated `client/index.html` with explicit `<link rel="icon">` and `<link rel="apple-touch-icon">` tags, removing defunct `/vite.svg` reference.
+3. **Application Component Integration**:
+   - [x] Updated `RawaanBrandmark` in `client/src/components/common/CulturalGraphics.tsx` to render responsive `<picture>` with WebP and PNG sources, retaining true colors, typography, proportions, and transparent background.
+   - [x] Configured calibrated height scales:
+     - Compact (footer quick links): `h-6 sm:h-7` (24px to 28px).
+     - Standard (desktop navbar & main footer): `h-8 sm:h-9 lg:h-10` (32px to 40px, scaling proportionally with `w-auto`).
+   - [x] Verified Navbar button flex alignment in `client/src/components/common/Navbar.tsx`.
+4. **Visual & Production Verification**:
+   - [x] Desktop browser verification: confirmed crisp rendering at $142 \times 40$ in Navbar and Footer.
+   - [x] Mobile browser verification: confirmed crisp rendering at $113 \times 32$ with zero horizontal overflow.
+   - [x] Production compilation: `npm run build` completed cleanly in 5.45s with 0 errors.
+   - [x] Captured visual evidence screenshots:
+     - `docs/screenshots/logo-update-desktop-navbar.png`
+     - `docs/screenshots/logo-update-desktop-footer.png`
+     - `docs/screenshots/logo-update-mobile-navbar.png`
+
 
 
 

@@ -1027,6 +1027,47 @@ Prior to Stage 4.13, although the visual styling had improved, significant funct
   - `docs/screenshots/updated-plan-review.png`
   - `docs/screenshots/journey-after-replan.png`
 
+---
+
+## Stage 5.2 Official Brand Identity & Logo Asset Integration
+
+### 1. Logo Asset Extraction & Processing
+- **Requirement:** Replace previous HTML/SVG brandmark with official user-provided Rawaan identity across the application (Navbar, Footer, favicon, and app icons) while preserving original colors, proportions, typography, and transparent background.
+- **Asset Analysis:**
+  - Analyzed master user upload (`media_1798548094618_81c800ca.png`): confirmed high-resolution RGBA PNG ($2000 \times 666$) with a native transparent alpha channel (`rgba(0,0,0,0)`).
+  - Preserved original components:
+    - Architectural gateway archway (vibrant blue `#005ACF`).
+    - Internal mountain/roof (deep green `#078952`).
+    - Historic fortress gate (golden yellow `#EFB508`).
+    - Flowing river/road (vibrant blue `#005ACF`).
+    - Bold modern typography "Rawaan" in deep navy (`#091C2F`).
+    - Four DevFest/Google spectrum color pills (blue, green, yellow, red).
+    - Urdu calligraphy "رواں" in deep navy (`#091C2F`) with golden calligraphic accent (`#EFB508`).
+  - Extracted trimmed logo ($1745 \times 492$, aspect ratio $3.547:1$) and generated high-performance WebP (`client/public/assets/rawaan/logo/rawaan-logo.webp`, 82 kB) and PNG (`client/public/assets/rawaan/logo/rawaan-logo.png`, 43 kB) alongside full HD archive.
+
+### 2. Standalone Symbol, Favicons & Touch Icons
+- **Implementation:**
+  - Extracted standalone archway symbol ($394 \times 492$) from $x = 152..545$.
+  - Centered symbol on a $512 \times 512$ square master canvas with 8% balanced padding.
+  - Generated multi-density web and mobile icons:
+    - `favicon.ico` (multi-resolution 32x32)
+    - `favicon-32x32.png` & `favicon-16x16.png`
+    - `apple-touch-icon.png` (180x180)
+    - `android-chrome-192x192.png` & `android-chrome-512x512.png`
+  - Replaced defunct `/vite.svg` with official favicon links in `client/index.html`.
+
+### 3. Application Integration & Responsive Scaling
+- **Navbar & Footer:**
+  - Updated `RawaanBrandmark` in `client/src/components/common/CulturalGraphics.tsx` using `<picture>` with WebP and PNG fallbacks.
+  - Sized for responsive harmony:
+    - Compact footer: `h-6 sm:h-7` (24px–28px).
+    - Desktop Navbar & Main Footer: `h-8 sm:h-9 lg:h-10` (32px–40px, auto-scaled width ~113px–142px).
+- **Verification:**
+  - Verified with Playwright on desktop (1280×900) and mobile (375×812).
+  - Confirmed zero horizontal layout shift or overflow.
+  - Screenshots committed to `docs/screenshots/logo-update-*.png`.
+
+
 
 
 

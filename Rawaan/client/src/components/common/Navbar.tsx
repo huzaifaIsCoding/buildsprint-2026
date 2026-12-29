@@ -28,7 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[4.25rem] relative flex items-center justify-between">
         {/* Brandmark - Left Anchored */}
         <button
-          className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-lg p-1 -ml-1 text-left z-10"
+          className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-lg p-1 -ml-1 text-left z-10 flex items-center"
           onClick={() => handleNavClick('home')}
           aria-label="Rawaan Home"
         >

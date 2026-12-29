@@ -1,110 +1,73 @@
 import React from 'react';
 
 /**
- * Approved DevFest Multi-Color Brandmark for Rawaan (رواں)
- * Features bold typography and the iconic DevFest blue-red-yellow-green curved wave underline.
+ * Official Rawaan (رواں) Brandmark Logo
+ * Features the signature architectural gateway arch symbol, contemporary "Rawaan" typography,
+ * Google/DevFest color spectrum pills (blue, green, yellow, red), and Urdu calligraphy "رواں" with golden calligraphic swoosh.
+ * Renders with a transparent background, crisp SVG/WebP/PNG fidelity, and responsive scaling.
  */
 export const RawaanBrandmark: React.FC<{ className?: string; size?: 'sm' | 'md' | 'lg' }> = ({
   className = '',
   size = 'md'
 }) => {
-  const isSm = size === 'sm';
-  const isLg = size === 'lg';
+  const heightClass =
+    size === 'sm'
+      ? 'h-6 sm:h-7'
+      : size === 'lg'
+      ? 'h-11 sm:h-13'
+      : 'h-8 sm:h-9 lg:h-10';
 
   return (
-    <div className={`flex flex-col items-start select-none ${className}`}>
-      <div className="flex items-baseline gap-2 leading-none">
-        <span
-          className={`font-extrabold tracking-tight text-gray-950 ${
-            isSm ? 'text-xl' : isLg ? 'text-3xl' : 'text-2xl sm:text-[1.75rem]'
-          }`}
-        >
-          Rawaan
-        </span>
-        <span
-          className={`font-urdu font-semibold text-gray-950 ${
-            isSm ? 'text-lg' : isLg ? 'text-2xl' : 'text-xl sm:text-2xl'
-          }`}
-        >
-          رواں
-        </span>
-      </div>
-      {/* DevFest Curved Spectrum Wave */}
-      <svg
-        className={`mt-1.5 ${isSm ? 'w-16 h-1.5' : isLg ? 'w-24 h-2' : 'w-20 h-2'}`}
-        viewBox="0 0 80 8"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <path
-          d="M2 4C11 1.5 20 1.5 29 4C38 6.5 47 6.5 56 4C65 1.5 72 2.5 78 4"
-          stroke="url(#rawaan_devfest_wave)"
-          strokeWidth="3.2"
-          strokeLinecap="round"
+    <div className={`flex items-center select-none ${className}`}>
+      <picture className="inline-block">
+        <source srcSet="/assets/rawaan/logo/rawaan-logo.webp" type="image/webp" />
+        <img
+          src="/assets/rawaan/logo/rawaan-logo.png"
+          alt="Rawaan (رواں) — Cultural Companion for Peshawar"
+          className={`${heightClass} w-auto max-w-none object-contain drop-shadow-2xs transition-transform duration-200 hover:scale-[1.02]`}
+          width={872}
+          height={246}
+          loading="eager"
+          decoding="async"
         />
-        <defs>
-          <linearGradient id="rawaan_devfest_wave" x1="2" y1="4" x2="78" y2="4" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1A73E8" />
-            <stop offset="34%" stopColor="#EA4335" />
-            <stop offset="68%" stopColor="#FBBC04" />
-            <stop offset="100%" stopColor="#0F9D58" />
-          </linearGradient>
-        </defs>
-      </svg>
+      </picture>
     </div>
   );
 };
 
 /**
- * DevFest Peshawar Inspired Brand Logo for Rawaan (رواں)
- * Merges Google's clean four-color developer identity with vibrant Peshawari Truck Art motifs.
+ * Official Rawaan (رواں) Standalone Architectural Gateway Symbol
+ * Used for standalone app icon, favicons, and compact visual emblems.
  */
-export const RawaanLogo: React.FC<{ className?: string; size?: 'sm' | 'md' | 'lg' }> = ({
+export const RawaanSymbol: React.FC<{ className?: string; size?: 'sm' | 'md' | 'lg' }> = ({
   className = '',
   size = 'md'
 }) => {
-  const isSm = size === 'sm';
-  const isLg = size === 'lg';
+  const sizeClass =
+    size === 'sm' ? 'w-6 h-6' : size === 'lg' ? 'w-12 h-12' : 'w-8 h-8 sm:w-9 sm:h-9';
 
   return (
-    <div className={`group flex items-center gap-3 select-none ${className}`}>
-      {/* DevFest Peshawar Multi-Color Cultural Seal */}
-      <div
-        className={`relative ${
-          isSm ? 'w-8 h-8 text-base rounded-xl' : isLg ? 'w-12 h-12 text-2xl rounded-2xl' : 'w-10 h-10 text-xl rounded-xl'
-        } bg-gradient-to-tr from-[#EA4335] via-[#FBBC04] via-[#0F9D58] to-[#1A73E8] p-[2px] shadow-sm transition-transform duration-300 group-hover:scale-105`}
-      >
-        <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center relative overflow-hidden">
-          {/* Subtle truck art reflective corner accent */}
-          <div className="absolute top-0 right-0 w-3 h-3 bg-[#FBBC04]/20 rounded-bl-md" />
-          <span className="font-urdu leading-none transform -translate-y-0.5 font-bold text-gray-900 group-hover:text-[#1A73E8] transition-colors">
-            ر
-          </span>
-        </div>
-      </div>
-
-      {/* Typographic Brandmark */}
-      <div className="flex flex-col">
-        <div className="flex items-baseline gap-2">
-          <span className={`font-bold tracking-tight text-gray-900 ${isSm ? 'text-lg' : isLg ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'}`}>
-            Rawaan
-          </span>
-          <span className={`font-urdu font-medium text-[#EA4335] ${isSm ? 'text-base' : isLg ? 'text-2xl' : 'text-lg sm:text-xl'}`}>
-            رواں
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 -mt-0.5">
-          <span className="text-[10px] tracking-wider uppercase font-semibold text-gray-500 font-sans">
-            Peshawar
-          </span>
-          <span className="w-1 h-1 rounded-full bg-[#1A73E8]" />
-          <span className="text-[10px] font-urdu text-gray-400">پشاور</span>
-        </div>
-      </div>
+    <div className={`flex items-center justify-center select-none ${className}`}>
+      <picture className="inline-block">
+        <source srcSet="/assets/rawaan/logo/rawaan-symbol.webp" type="image/webp" />
+        <img
+          src="/assets/rawaan/logo/rawaan-symbol.png"
+          alt="Rawaan Gateway Symbol"
+          className={`${sizeClass} object-contain drop-shadow-2xs`}
+          width={512}
+          height={512}
+          loading="eager"
+          decoding="async"
+        />
+      </picture>
     </div>
   );
 };
+
+/**
+ * Alias for RawaanBrandmark for backward compatibility
+ */
+export const RawaanLogo: React.FC<{ className?: string; size?: 'sm' | 'md' | 'lg' }> = RawaanBrandmark;
 
 /**
  * DevFest Multi-Color Rainbow Track Accent Ribbon
