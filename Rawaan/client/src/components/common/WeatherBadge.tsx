@@ -12,18 +12,28 @@ export interface WeatherData {
   isRaining: boolean;
   advisory: string;
   source: 'open-meteo-live' | 'seasonal-fallback';
+  forecastDaily?: {
+    date: string;
+    maxTempC: number;
+    minTempC: number;
+    precipProbMax: number;
+    weatherCode: number;
+    condition: string;
+  }[];
 }
 
 interface WeatherBadgeProps {
   weather?: WeatherData | null;
   mode?: 'pill' | 'banner';
   className?: string;
+  targetDate?: string;
 }
 
 export const WeatherBadge: React.FC<WeatherBadgeProps> = ({
   weather: initialWeather,
   mode = 'pill',
-  className = ''
+  className = '',
+  targetDate
 }) => {
   const [weather, setWeather] = useState<WeatherData | null>(initialWeather || null);
   const [loading, setLoading] = useState<boolean>(!initialWeather);
@@ -68,9 +78,41 @@ export const WeatherBadge: React.FC<WeatherBadgeProps> = ({
 
   if (!weather) return null;
 
-  const WeatherIcon = weather.isRaining
+  // If targetDate is specified, check if it matches today or a forecast date
+  let displayTemp = Math.round(weather.temperatureC);
+  let displayCondition = weather.condition;
+  let displayIsRaining = weather.isRaining;
+  let dateLabel = '';
+
+  if (targetDate) {
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (targetDate === todayStr) {
+      dateLabel = 'Today';
+    } else if (weather.forecastDaily && weather.forecastDaily.length > 0) {
+      const match = weather.forecastDaily.find((d: any) => d.date === targetDate);
+      if (match) {
+        displayTemp = match.maxTempC;
+        displayCondition = match.condition;
+        displayIsRaining = match.precipProbMax > 40;
+        try {
+          const d = new Date(targetDate + 'T12:00:00');
+          dateLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
+        } catch {
+          dateLabel = targetDate;
+        }
+      } else {
+        // Target date is outside available forecast range - do not render misleading weather
+        return null;
+      }
+    } else {
+      // Non-today date with no daily forecast available
+      return null;
+    }
+  }
+
+  const WeatherIcon = displayIsRaining
     ? CloudRain
-    : weather.condition.toLowerCase().includes('clear') || weather.condition.toLowerCase().includes('sun')
+    : displayCondition.toLowerCase().includes('clear') || displayCondition.toLowerCase().includes('sun')
     ? Sun
     : CloudSun;
 
@@ -78,19 +120,19 @@ export const WeatherBadge: React.FC<WeatherBadgeProps> = ({
     return (
       <div
         className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border shadow-2xs transition-all ${
-          weather.isRaining
+          displayIsRaining
             ? 'bg-blue-50 border-blue-200 text-blue-900'
             : 'bg-amber-50/80 border-amber-200/80 text-amber-950'
         } ${className}`}
         title={weather.advisory}
       >
-        <WeatherIcon className={`w-3.5 h-3.5 ${weather.isRaining ? 'text-blue-600' : 'text-amber-600'}`} />
-        <span className="font-bold">Peshawar {Math.round(weather.temperatureC)}°C</span>
+        <WeatherIcon className={`w-3.5 h-3.5 ${displayIsRaining ? 'text-blue-600' : 'text-amber-600'}`} />
+        <span className="font-bold">Peshawar {displayTemp}°C</span>
         <span className="opacity-60">•</span>
-        <span className="font-sans">{weather.condition}</span>
-        {weather.source === 'open-meteo-live' && (
-          <span className="hidden sm:inline-block px-1.5 py-0.2 rounded-sm bg-black/5 text-[9px] font-mono text-gray-500">
-            Live
+        <span className="font-sans">{displayCondition}</span>
+        {dateLabel && (
+          <span className="px-1.5 py-0.5 rounded-md bg-stone-200/60 text-[10px] font-semibold text-stone-700">
+            {dateLabel}
           </span>
         )}
       </div>

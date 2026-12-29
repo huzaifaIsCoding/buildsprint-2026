@@ -113,15 +113,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </nav>
 
-        {/* Right CTA Button - Right Anchored */}
-        <div className="hidden md:flex items-center z-10">
-          <button
-            onClick={() => handleNavClick('plan')}
-            className="px-4.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap active:scale-[0.98] inline-flex items-center gap-1.5 font-sans"
-          >
-            <span>Plan my day</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+        {/* Right CTA Button - Right Anchored (hidden on Plan page where user is already planning) */}
+        <div className="hidden md:flex items-center z-10 min-w-[120px] justify-end">
+          {activeTab !== 'plan' && (
+            <button
+              onClick={() => handleNavClick('plan')}
+              className="px-4.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap active:scale-[0.98] inline-flex items-center gap-1.5 font-sans"
+            >
+              <span>Plan my day</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         {/* Mobile Hamburger Toggle */}
@@ -188,15 +190,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>My journey</span>
           </button>
 
-          <div className="pt-2 border-t border-gray-100">
-            <button
-              onClick={() => handleNavClick('plan')}
-              className="w-full text-center px-4 py-3 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-base transition-colors flex items-center justify-center gap-2"
-            >
-              <span>Plan my day</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+          {activeTab !== 'plan' && (
+            <div className="pt-2 border-t border-gray-100">
+              <button
+                onClick={() => handleNavClick('plan')}
+                className="w-full text-center px-4 py-3 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-base transition-colors flex items-center justify-center gap-2"
+              >
+                <span>Plan my day</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>

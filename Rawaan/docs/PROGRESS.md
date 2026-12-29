@@ -18,6 +18,7 @@
 | **Stage 4.5** | **Rapid UI/UX Refinement (Application-Wide)** | **Completed** | Application-wide typography consistency (Plus Jakarta Sans sans-serif default, tracking calibrated), copywriting humanization (eliminating engineering jargon), Lucide vector icons replacing raw OS emojis, consolidated verification bar, desktop & mobile Playwright visual verification, 86/86 verification tests passed |
 | **Stage 4.6** | **Targeted Explore & Discovery Refinement** | **Completed** | Modern photography-first destination cards, clean category pills (bilingual duplication removed), filter popover with active count badge, 12-item catalogue pagination with Load More, simplified details modal (internal IDs and tech jargon removed, icon+text layout, sticky Add to My Day), compact footer on Explore, 86/86 verification tests passed |
 | **Stage 4.7** | **Targeted Plan Page Refinement** | **Completed** | Effortless travel questionnaire layout (5 natural questions: Who's coming?, What do you enjoy?, What's your budget?, When are you going?, Make it your own), removed preset cards and verification pill, removed full footer from Plan, desktop live trip summary sidebar + mobile sticky planning bar, manual budget input + slider, colorful interest cards, truthful engine loading feedback, Playwright verified |
+| **Stage 4.8** | **Plan Page Polish & Controls Refinement** | **Completed** | Simplified interest cards (concise descriptions, uniform min-height, colorful icons), comma-formatted budget input without native stepper arrows, optional compact travel style pills, simplified trip summary, visit-date synchronized weather badge, removed redundant navbar CTA, strict categorized error handling, desktop & mobile Playwright verified |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -627,6 +628,47 @@
 7. **Playwright Visual & Regression Verification**:
    - Desktop (`1280x800`) and Mobile (`375x812`) verified in Playwright: card grid, modal display, filter popover, pagination, and planner integration.
    - Production build (`npm run build`) succeeded with zero errors.
+
+---
+
+## Stage 4.8: Plan Page Polish & Controls Refinement
+
+### Key Refinements Completed:
+1. **Interest Cards Simplification (`client/src/pages/Plan.tsx`)**:
+   - Clear, punchy labels: *"Heritage"*, *"Food & Dining"*, *"Bazaars & Craft"*, *"Nature & Parks"*, *"Chai & Baithak"*, *"Family Fun"*.
+   - Compact, non-truncated secondary descriptions (`Historic sites, havelis & gates`, `Shinwari karahi & chapli kabab`, `Handmade chappals & brassware`, `Lakes, gardens & open vistas`, `Traditional green tea & stalls`, `Parks, play areas & rides`).
+   - Standardized uniform card height (`min-h-[72px]`) ensuring visual balance across grid layouts.
+   - Expressive brand colors with distinct icons (amber Landmark, crimson UtensilsCrossed, indigo ShoppingBag, emerald Trees, orange Coffee, cyan Compass) and unmistakable checkmark badges on active selections.
+2. **Budget Input & Slider Synchronization**:
+   - Formatted manual input with standard comma separators (e.g., `7,500`) using `toLocaleString()`.
+   - Removed native number stepper arrows via `type="text" inputMode="numeric"`.
+   - Bidirectional synchronization between manual typing, the range slider, and quick amount chips (`PKR 5,000`, `7,500`, `10,000`, `15,000`, `22,000`).
+   - Cleaned per-person budget display to eliminate repetitive calculations from header cards.
+3. **Copywriting Humanization & Contrast Calibration**:
+   - Clean, friendly, natural conversational English throughout:
+     - Header: *"Plan your day"* with subtitle *"Tell us a bit about your visit to Peshawar. We'll pick the right spots, check opening times, and map your day."*
+     - Natural question section headings: *"Who's coming?"*, *"What do you enjoy?"*, *"What's your budget?"*, *"When are you going?"*, *"Make it your own"*.
+     - Replaced technical *"Deterministic Verification Engine"* guarantees with truthful, transparent notices.
+   - Boosted secondary text contrast from low-contrast `text-stone-400` to readable `text-stone-600` and `text-stone-700`.
+4. **Optional Compact Travel Style**:
+   - Reduced prominence of pacing controls to optional segmented pills labeled *"Travel style (optional) — Default: Balanced"*.
+   - Retained full functionality across *"Balanced (Sights & food)"*, *"Heritage (More history)"*, and *"Culinary (More dining)"*.
+5. **Trip Summary Simplification**:
+   - Removed the unnecessary *"Live Preview"* badge and unsubstantiated verification claims beneath the CTA button in the desktop sidebar.
+   - Clean, readable cost and duration breakdowns that update in real-time.
+6. **Contextual Weather Badge & Navbar CTA Cleanup**:
+   - Updated `client/src/components/common/WeatherBadge.tsx` to accept `targetDate?: string` and match against the selected visit date or 7-day forecast. Hides gracefully if the visit date exceeds the forecast horizon.
+   - Updated `client/src/components/common/Navbar.tsx` to hide the redundant right-aligned *"Plan my day"* CTA when already on the Plan page, preserving navigation purity and layout balance.
+7. **Strict Contextual Error Categorization**:
+   - Implemented `errorType` state (`'budget' | 'network' | 'validation'`).
+   - Avoids false budget suggestions: timing errors (e.g., return time earlier than departure time) display clear time corrections without budget adjustment buttons.
+   - Budget errors display contextual *"Increase budget by PKR 2,500"* quick actions.
+8. **Responsive Layouts & Playwright Verification**:
+   - Desktop (`1280x800`) and mobile (`375x812`) viewports verified using Playwright.
+   - Mobile sticky bottom planning bar (`3 travelers • 8h 30m | PKR 7,500` + *"Plan my day"* button) validated for thumb-friendly interaction.
+   - Verified end-to-end plan generation transitioning smoothly to `/results`.
+   - Production build (`npm run build`) succeeded with zero errors.
+   - Updated screenshots saved to `docs/screenshots/refined-desktop-plan.png`, `docs/screenshots/refined-mobile-plan.png`, `docs/screenshots/04-desktop-plan.png`, and `docs/screenshots/11-mobile-plan.png`.
 
 
 
