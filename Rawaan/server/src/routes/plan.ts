@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
-import { PlanRequest } from '../types';
-import { planItineraries } from '../engine/planner';
+import { PlanRequest, Itinerary } from '../types';
+import { planItineraries, assembleAndValidateItineraryAsync } from '../engine/planner';
+import { PESHAWAR_EXPERIENCES } from '../data/experiences';
 
 export const planRouter = Router();
 
@@ -51,3 +52,75 @@ planRouter.post('/', async (req: Request, res: Response) => {
     });
   }
 });
+
+// POST /api/plan/customize
+planRouter.post('/customize', async (req: Request, res: Response) => {
+  try {
+    const { originalItinerary, experienceIds, groupProfile, allowBrt } = req.body;
+
+    if (!originalItinerary || !experienceIds || !Array.isArray(experienceIds) || !groupProfile) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid request: "originalItinerary", "experienceIds", and "groupProfile" are required.'
+      });
+      return;
+    }
+
+    if (experienceIds.length < 4) {
+      res.status(422).json({
+        success: false,
+        message: `A complete Peshawar day plan requires at least 4 scheduled stops (currently ${experienceIds.length}). Please add another destination.`
+      });
+      return;
+    }
+
+    // Check for duplicates
+    const uniqueIds = new Set(experienceIds);
+    if (uniqueIds.size !== experienceIds.length) {
+      res.status(422).json({
+        success: false,
+        message: 'Duplicate destinations are not allowed in the schedule.'
+      });
+      return;
+    }
+
+    const toolSummaries: string[] = [];
+    const effectiveAllowBrt = allowBrt ?? originalItinerary.allowBrt ?? true;
+
+    const validatedItinerary = await assembleAndValidateItineraryAsync(
+      `itn_custom_${Date.now()}`,
+      originalItinerary.title,
+      originalItinerary.theme,
+      originalItinerary.summary,
+      originalItinerary.pacingNote,
+      experienceIds,
+      groupProfile,
+      effectiveAllowBrt,
+      originalItinerary.tradeOffs,
+      'Customized plan with updated destinations.',
+      toolSummaries
+    );
+
+    if (!validatedItinerary) {
+      res.status(422).json({
+        success: false,
+        message: `The updated plan could not be validated. Ensure the destinations fit within the budget of PKR ${groupProfile.budgetLimitPKR.toLocaleString()}, respect operating hours, and do not exceed the available time window (${groupProfile.startTime} - ${groupProfile.endTime}).`
+      });
+      return;
+    }
+
+    res.json({
+      success: true,
+      itinerary: validatedItinerary,
+      toolSummaries
+    });
+  } catch (err: any) {
+    console.error('[Plan Customize Error]:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error validating customized plan',
+      details: err?.message || String(err)
+    });
+  }
+});
+

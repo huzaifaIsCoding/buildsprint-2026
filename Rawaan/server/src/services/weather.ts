@@ -172,3 +172,36 @@ export async function getPeshawarWeather(forceRefresh: boolean = false): Promise
     return getFallbackWeather();
   }
 }
+
+/**
+ * Retrieves weather corresponding to a specific target visit date.
+ * If the date is within the available 7-day daily forecast, that day's forecast is used.
+ * Otherwise, the general live/seasonal forecast is returned.
+ */
+export async function getPeshawarWeatherForDate(targetDate?: string): Promise<PeshawarWeather> {
+  const weather = await getPeshawarWeather();
+  if (!targetDate || !weather.forecastDaily || weather.forecastDaily.length === 0) {
+    return weather;
+  }
+
+  const cleanTargetDate = targetDate.split('T')[0];
+  const matchingDay = weather.forecastDaily.find((d) => d.date === cleanTargetDate);
+
+  if (!matchingDay) {
+    return weather;
+  }
+
+  const { condition, isRaining } = interpretWmoCode(matchingDay.weatherCode);
+  const avgTemp = Math.round(((matchingDay.maxTempC + matchingDay.minTempC) / 2) * 10) / 10;
+
+  return {
+    ...weather,
+    temperatureC: avgTemp,
+    apparentTemperatureC: avgTemp,
+    weatherCode: matchingDay.weatherCode,
+    condition,
+    isRaining: isRaining || matchingDay.precipProbMax > 50,
+    advisory: generateAdvisory(avgTemp, isRaining || matchingDay.precipProbMax > 50, condition)
+  };
+}
+

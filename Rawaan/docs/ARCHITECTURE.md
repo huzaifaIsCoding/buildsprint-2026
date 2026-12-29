@@ -340,6 +340,32 @@ In accordance with the approved visual reference (`rawaan-artwork/references/hom
   - Prominent mobile and desktop "Change my plan" button.
   - Intuitive disruption modal featuring affected destination selector and everyday English presets.
 
+## 14. Final Implementation, Destination Preferences & Cloud Run Deployment Architecture (Stage 5)
+- **Multi-Destination Preference System (`selectedExperienceIds`):**
+  - Replaces single-pinned destination constraint with a multi-selection preference architecture.
+  - Travelers select multiple venues from `/explore` without immediate redirect; selections persist across navigation and refreshes via `localStorage` (`rawaan_selected_experiences`).
+  - Visually reflected on `/plan` with a manageable selected destinations container (individual removal, "Add more", "Clear all").
+  - The deterministic planning engine (`orderExperiencesByProximity`) orders selected venues using nearest-neighbor proximity optimization instead of forcing them into fixed arbitrary slots.
+  - Generates transparent conflict explanations when requested destinations exceed budget, available hours, or mobility constraints, never silently dropping requested stops.
+- **Plan Customization API (`POST /api/plan/customize`):**
+  - Enables travelers to add, remove, or replace destinations on the `/results` page before starting a journey.
+  - Enforces minimum 4 stops requirement, recalculates transit legs, re-evaluates opening hours and budget math.
+  - Preserves prior valid plan if a customization request cannot be accommodated.
+- **Robust Adaptive Replanning & Stale Proposal Guardrails:**
+  - Full support for multi-variable disruptions: heavy rain, unexpected venue closures, traffic congestion, unavailable offers, and extra expenses.
+  - Disruption modal allows travelers to select affected stop, input delay minutes, and record unexpected expenses.
+  - Prevents resurrection of previously closed venues throughout subsequent replans.
+  - Stale proposal prevention: records snapshot of journey progress and spending when proposal is generated; if progress or spend updates while modal is open, proposal acceptance is safely prevented with an actionable notice.
+  - Everyday English proposal comparison with clear "Keep current plan" and "Use updated plan" actions.
+- **Production Container & Cloud Run Architecture:**
+  - Multi-stage `Dockerfile` with Node 22 Alpine base:
+    - `builder` stage: installs all dependencies, compiles React client (`client/dist`), and compiles TypeScript Express server (`server/dist`).
+    - `runner` stage: production-only dependencies, zero dev dependencies, non-root execution ready.
+  - Express server serves compiled client assets statically from `client/dist` and provides SPA client routing fallback `app.get('*', ...)` for non-API routes.
+  - Port binding respects Cloud Run environment variable `PORT || 8080`.
+  - Native Google Cloud Application Default Credentials (ADC) and Vertex AI compatibility for containerized execution.
+
+
 
 
 

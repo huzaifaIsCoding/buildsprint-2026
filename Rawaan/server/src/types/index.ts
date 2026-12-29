@@ -189,6 +189,7 @@ export interface PlanRequest {
   preferredTheme?: 'heritage' | 'food' | 'balanced';
   allowBrt?: boolean;
   mustIncludeExperienceId?: string;
+  selectedExperienceIds?: string[];
 }
 
 export type AiEngineType =
@@ -204,6 +205,16 @@ export interface AiAttribution {
   statusMessage: string;
   geminiCallSucceeded?: boolean;
   geminiSuggestionsUsed?: boolean;
+}
+
+export interface JourneySession {
+  sessionId: string;
+  itinerary: Itinerary;
+  currentStopIndex: number;
+  actualSpentSoFar: number;
+  startedAt: number;
+  closedExperienceIds?: string[];
+  stopSpendings?: Record<number, number>;
 }
 
 export interface PlanResponse {

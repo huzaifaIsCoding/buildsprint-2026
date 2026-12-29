@@ -1,7 +1,7 @@
 # Rawaan (رواں) — Intelligent Local Experience Ecosystem for Peshawar
 
 > **GDG Peshawar BuildSprint 2026** | Primary Category: **Category 4: Local Experiences**  
-> **Status:** Final Functional Verification & Live Acceptance Complete (86/86 Tests Passed, 6/6 Live APIs Verified)  
+> **Status:** Final Implementation & Deployment Readiness Complete (84/84 Tests Passed, Single-Container Cloud Run Ready)  
 > **Stack:** React 19 + TypeScript + Vite + Tailwind CSS v4 + Express backend (`@google/genai` v3.12.0 Vertex AI with ADC / Gemini Developer API, Open-Meteo Live Weather, Google Places API New, Google Places Photos API New, Google Routes Directions V2 API, TransPeshawar Zu BRT Tariff)
 
 ---
@@ -143,6 +143,31 @@ GOOGLE_PLACES_API_KEY=your_google_places_api_key
 GOOGLE_ROUTES_API_KEY=your_google_routes_api_key
 ```
 
+### Production Container & Google Cloud Run Deployment
+Rawaan is packaged as a multi-stage, production-optimized Docker container that compiles the React client and Express server into a single stateless image, serving the Vite SPA statically with full client-side routing fallback:
+
+```bash
+# Build the production container
+docker build -t rawaan .
+
+# Run the container locally (mapped to port 8080)
+docker run -p 8080:8080 \
+  -e PORT=8080 \
+  -e GOOGLE_GENAI_USE_VERTEXAI=true \
+  -e GOOGLE_CLOUD_PROJECT=your-gcp-project-id \
+  -e GOOGLE_CLOUD_LOCATION=asia-south1 \
+  -e GOOGLE_PLACES_API_KEY=your_places_key \
+  -e GOOGLE_ROUTES_API_KEY=your_routes_key \
+  rawaan
+
+# Deploy directly to Google Cloud Run:
+gcloud run deploy rawaan \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --set-env-vars GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=your-gcp-project-id,GOOGLE_CLOUD_LOCATION=asia-south1
+```
+
 ---
 
 ## 4. Stage Roadmap
@@ -151,4 +176,5 @@ GOOGLE_ROUTES_API_KEY=your_google_routes_api_key
 2. **Stage 2: Core Functionality & AI (Completed)** — Structured Peshawar local dataset, Gemini function calling tools, deterministic itinerary generator & constraint validator.
 3. **Stage 3: UI/UX & Visual Identity (Completed)** — Peshawar cultural design language, responsive multi-page layout, micro-interactions, and visual storytelling.
 4. **Stage 4: Real Data Integration & Functional Completion (Completed)** — Live Google Places (New), Google Routes directions v2, Open-Meteo live weather, TransPeshawar Zu BRT July 2025 fare schedule, Gemini 3.5 multi-turn tool calling with thought signature preservation, and 87/87 verification pass.
-5. **Stage 5: Deployment & Hackathon Submission (Pending)** — Containerization via Dockerfile, Google Cloud Run deployment, video walkthrough, and submission assets.
+5. **Stage 5: Final Implementation & Deployment Readiness (Completed)** — Multi-destination Explore preferences, plan customization API, full adaptive replanning with stale proposal protection, directions integration, multi-stage Dockerfile, Cloud Run readiness, and 84/84 tests passed (100%).
+6. **Stage 5.1: Submission & Demo (Pending)** — Video walkthrough and final submission assets.

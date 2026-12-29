@@ -1,5 +1,5 @@
 import { PESHAWAR_EXPERIENCES } from '../data/experiences';
-import { calculateTransitOptions, calculateTransitOptionsAsync, selectBestTransit } from '../data/transit';
+import { calculateDistanceKm, calculateTransitOptions, calculateTransitOptionsAsync, selectBestTransit } from '../data/transit';
 import {
   calculateGroupExperienceCost,
   checkOperatingHours,
@@ -26,7 +26,7 @@ import {
   GeminiPlanProposal
 } from '../agent/gemini';
 import { executeToolCall } from '../agent/tools';
-import { getPeshawarWeather } from '../services/weather';
+import { getPeshawarWeather, getPeshawarWeatherForDate } from '../services/weather';
 
 /**
  * Helper to build an ItineraryStop from an Experience
@@ -501,6 +501,44 @@ export async function assembleAndValidateItineraryAsync(
 }
 
 /**
+ * Optimizes a list of candidate experiences to minimize travel distance (Nearest Neighbor heuristic)
+ */
+export function orderExperiencesByProximity(experiences: Experience[]): Experience[] {
+  if (experiences.length <= 2) return experiences;
+
+  const result: Experience[] = [experiences[0]];
+  const remaining = experiences.slice(1);
+
+  while (remaining.length > 0) {
+    const current = result[result.length - 1];
+    let bestIndex = 0;
+    let minDistance = calculateDistanceKm(
+      current.location.lat,
+      current.location.lng,
+      remaining[0].location.lat,
+      remaining[0].location.lng
+    );
+
+    for (let i = 1; i < remaining.length; i++) {
+      const d = calculateDistanceKm(
+        current.location.lat,
+        current.location.lng,
+        remaining[i].location.lat,
+        remaining[i].location.lng
+      );
+      if (d < minDistance) {
+        minDistance = d;
+        bestIndex = i;
+      }
+    }
+
+    result.push(remaining.splice(bestIndex, 1)[0]);
+  }
+
+  return result;
+}
+
+/**
  * Curates personalized candidate sequence based on user interests, group composition, and constraints
  */
 export function curatePersonalizedSequence(
@@ -508,28 +546,32 @@ export function curatePersonalizedSequence(
   themeAngle: 'primary' | 'alternative',
   excludeIds: string[] = [],
   mustIncludeId?: string,
-  isRaining: boolean = false
+  isRaining: boolean = false,
+  selectedExperienceIds?: string[]
 ): { ids: string[]; theme: Itinerary['theme']; title: string; summary: string } {
   const interests = groupProfile.interests || [];
 
   // Filter accessible & open venues
   const eligible = PESHAWAR_EXPERIENCES.filter((exp) => {
-    if (excludeIds.includes(exp.id) && exp.id !== mustIncludeId) return false;
+    const isExplicitlyRequested =
+      exp.id === mustIncludeId || (selectedExperienceIds && selectedExperienceIds.includes(exp.id));
+
+    if (excludeIds.includes(exp.id) && !isExplicitlyRequested) return false;
 
     // Closed day
-    if (exp.timing.closedDays.includes(groupProfile.dayOfWeek)) return false;
+    if (exp.timing.closedDays.includes(groupProfile.dayOfWeek) && !isExplicitlyRequested) return false;
 
-    // Weather constraint: if active rain, filter out completely open outdoor stops unless pinned
-    if (isRaining && exp.location.indoorOutdoor === 'outdoor' && exp.id !== mustIncludeId) {
+    // Weather constraint: if active rain, filter out completely open outdoor stops unless requested
+    if (isRaining && exp.location.indoorOutdoor === 'outdoor' && !isExplicitlyRequested) {
       return false;
     }
 
     // Mobility constraint
-    if (groupProfile.mobilityConstraint) {
-      if (!exp.accessibility.elderlyFriendly && !exp.accessibility.wheelchairAccessible && exp.id !== mustIncludeId) {
+    if (groupProfile.mobilityConstraint && !isExplicitlyRequested) {
+      if (!exp.accessibility.elderlyFriendly && !exp.accessibility.wheelchairAccessible) {
         return false;
       }
-      if (exp.accessibility.physicalExertionLevel !== 'low' && exp.id !== mustIncludeId) {
+      if (exp.accessibility.physicalExertionLevel !== 'low') {
         return false;
       }
     }
@@ -537,19 +579,36 @@ export function curatePersonalizedSequence(
     return true;
   });
 
-  const injectPinned = (ids: string[]): string[] => {
-    if (!mustIncludeId) return ids;
-    if (ids.includes(mustIncludeId)) return ids;
-    const pinnedExp = PESHAWAR_EXPERIENCES.find((e) => e.id === mustIncludeId);
-    if (!pinnedExp) return ids;
-    const result = [...ids];
-    // Insert pinned experience at position 1 (second stop) for smooth morning flow
-    if (result.length >= 5) {
-      result[1] = mustIncludeId;
-    } else {
-      result.splice(1, 0, mustIncludeId);
+  // Collect all requested IDs
+  const requestedIds: string[] = [];
+  if (selectedExperienceIds && selectedExperienceIds.length > 0) {
+    selectedExperienceIds.forEach((id) => {
+      if (!requestedIds.includes(id)) requestedIds.push(id);
+    });
+  }
+  if (mustIncludeId && !requestedIds.includes(mustIncludeId)) {
+    requestedIds.push(mustIncludeId);
+  }
+
+  const requestedExps = requestedIds
+    .map((id) => PESHAWAR_EXPERIENCES.find((e) => e.id === id))
+    .filter((e): e is Experience => !!e);
+
+  const injectRequested = (baseSequenceIds: string[]): string[] => {
+    if (requestedExps.length === 0) return baseSequenceIds;
+
+    // Combine requested experiences with base sequence without duplicates
+    const combinedExps: Experience[] = [...requestedExps];
+    for (const id of baseSequenceIds) {
+      if (!combinedExps.some((e) => e.id === id)) {
+        const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === id);
+        if (exp) combinedExps.push(exp);
+      }
     }
-    return result;
+
+    // Order geographically for logical visiting order
+    const ordered = orderExperiencesByProximity(combinedExps);
+    return ordered.slice(0, Math.max(4, requestedExps.length)).map((e) => e.id);
   };
 
   // Determine dominant theme from interests
@@ -566,7 +625,7 @@ export function curatePersonalizedSequence(
         'exp_shahi_bagh'
       ].filter((id) => eligible.some((e) => e.id === id));
 
-      const finalIds = injectPinned(heritageSequence.length >= 4 ? heritageSequence : selectFallbackSequence(eligible, ['heritage'], mustIncludeId));
+      const finalIds = injectRequested(heritageSequence.length >= 4 ? heritageSequence : selectFallbackSequence(eligible, ['heritage'], mustIncludeId));
 
       return {
         ids: finalIds,
@@ -586,7 +645,7 @@ export function curatePersonalizedSequence(
         'exp_jans_deli'
       ].filter((id) => eligible.some((e) => e.id === id));
 
-      const finalIds = injectPinned(foodSequence.length >= 4 ? foodSequence : selectFallbackSequence(eligible, ['food', 'social'], mustIncludeId));
+      const finalIds = injectRequested(foodSequence.length >= 4 ? foodSequence : selectFallbackSequence(eligible, ['food', 'social'], mustIncludeId));
 
       return {
         ids: finalIds,
@@ -606,7 +665,7 @@ export function curatePersonalizedSequence(
         'exp_army_stadium_promenade'
       ].filter((id) => eligible.some((e) => e.id === id));
 
-      const finalIds = injectPinned(natureSequence.length >= 4 ? natureSequence : selectFallbackSequence(eligible, ['nature', 'recreation'], mustIncludeId));
+      const finalIds = injectRequested(natureSequence.length >= 4 ? natureSequence : selectFallbackSequence(eligible, ['nature', 'recreation'], mustIncludeId));
 
       return {
         ids: finalIds,
@@ -626,7 +685,7 @@ export function curatePersonalizedSequence(
         'exp_jans_deli'
       ].filter((id) => eligible.some((e) => e.id === id));
 
-      const finalIds = injectPinned(craftSequence.length >= 4 ? craftSequence : selectFallbackSequence(eligible, ['craft', 'social'], mustIncludeId));
+      const finalIds = injectRequested(craftSequence.length >= 4 ? craftSequence : selectFallbackSequence(eligible, ['craft', 'social'], mustIncludeId));
 
       return {
         ids: finalIds,
@@ -645,7 +704,7 @@ export function curatePersonalizedSequence(
       'exp_shahi_bagh'
     ].filter((id) => eligible.some((e) => e.id === id));
 
-    const finalIds = injectPinned(defaultSequence.length >= 4 ? defaultSequence : selectFallbackSequence(eligible, ['heritage'], mustIncludeId));
+    const finalIds = injectRequested(defaultSequence.length >= 4 ? defaultSequence : selectFallbackSequence(eligible, ['heritage'], mustIncludeId));
 
     return {
       ids: finalIds,
@@ -663,7 +722,7 @@ export function curatePersonalizedSequence(
       'exp_tatara_park'
     ].filter((id) => eligible.some((e) => e.id === id));
 
-    const finalIds = injectPinned(altSequence.length >= 4 ? altSequence : selectFallbackSequence(eligible, ['craft', 'nature', 'social'], mustIncludeId));
+    const finalIds = injectRequested(altSequence.length >= 4 ? altSequence : selectFallbackSequence(eligible, ['craft', 'nature', 'social'], mustIncludeId));
 
     return {
       ids: finalIds,
@@ -696,7 +755,8 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   const toolActivitySummary: string[] = [];
   const { client, status } = initializeGenAIClient();
   const allowBrt = request.allowBrt ?? true;
-  const weather = await getPeshawarWeather();
+  const visitDate = request.groupProfile?.plannedVisitDate;
+  const weather = await getPeshawarWeatherForDate(visitDate);
 
   // 1. Initial Tool Discovery Log
   const discoverTool = executeToolCall(
@@ -815,7 +875,14 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
 
   // If Gemini proposal was not available or could not be validated, use personalized deterministic curation
   if (!optionA) {
-    const seqA = curatePersonalizedSequence(request.groupProfile, 'primary', [], request.mustIncludeExperienceId, weather.isRaining);
+    const seqA = curatePersonalizedSequence(
+      request.groupProfile,
+      'primary',
+      [],
+      request.mustIncludeExperienceId,
+      weather.isRaining,
+      request.selectedExperienceIds
+    );
     optionA = await assembleAndValidateItineraryAsync(
       'itn_personalized_a',
       pinnedName ? `${seqA.title} (Anchored at ${pinnedName})` : seqA.title,
@@ -849,7 +916,8 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       'alternative',
       optionA?.stops.map((s) => s.experienceId) || [],
       request.mustIncludeExperienceId,
-      weather.isRaining
+      weather.isRaining,
+      request.selectedExperienceIds
     );
     optionB = await assembleAndValidateItineraryAsync(
       'itn_personalized_b',
@@ -879,6 +947,34 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   const options: Itinerary[] = [];
   if (optionA) options.push(optionA);
   if (optionB) options.push(optionB);
+
+  // Check if any explicitly selected destination was omitted from both options
+  let conflictMessage: string | undefined;
+  if (request.selectedExperienceIds && request.selectedExperienceIds.length > 0 && options.length > 0) {
+    const omittedIds = request.selectedExperienceIds.filter(
+      (id) => !options.some((opt) => opt.stops.some((s) => s.experienceId === id))
+    );
+    if (omittedIds.length > 0) {
+      const explanations = omittedIds.map((id) => {
+        const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === id);
+        const name = exp ? exp.name : id;
+        if (exp && exp.timing.closedDays.includes(request.groupProfile.dayOfWeek)) {
+          return `"${name}" is closed on ${request.groupProfile.dayOfWeek}s`;
+        }
+        if (
+          exp &&
+          request.groupProfile.mobilityConstraint &&
+          !exp.accessibility.elderlyFriendly &&
+          !exp.accessibility.wheelchairAccessible
+        ) {
+          return `"${name}" contains historical stairs and does not meet step-free accessibility requirements`;
+        }
+        return `"${name}" could not fit within the available hours (${request.groupProfile.startTime}–${request.groupProfile.endTime}) or budget limit of PKR ${request.groupProfile.budgetLimitPKR.toLocaleString()}`;
+      });
+      conflictMessage = `Note on requested destinations: ${explanations.join('; ')}. Feasible stops were scheduled to ensure realistic pacing and budget compliance.`;
+      toolActivitySummary.push(`[Planner Conflict] ${conflictMessage}`);
+    }
+  }
 
   // Compute accurate AI attribution based on actual usage of suggestions
   let finalEngine: AiEngineType = 'deterministic-fallback';
@@ -944,6 +1040,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       openingHoursChecked: true,
       accessibilityPassed: true
     },
+    message: conflictMessage,
     weatherContext: {
       temperatureC: weather.temperatureC,
       condition: weather.condition,

@@ -30,6 +30,11 @@ interface PlanProps {
   preselectedCategory?: ExperienceCategory;
   pinnedExperience?: Experience | null;
   onClearPinnedExperience?: () => void;
+  selectedExperiences?: Experience[];
+  onToggleSelectExperience?: (experience: Experience) => void;
+  onClearSelectedExperiences?: () => void;
+  onNavigateToExplore?: () => void;
+  initialPlanRequest?: PlanRequest | null;
 }
 
 interface InterestConfig {
@@ -119,42 +124,63 @@ export const Plan: React.FC<PlanProps> = ({
   onPlanComplete,
   preselectedCategory,
   pinnedExperience,
-  onClearPinnedExperience
+  onClearPinnedExperience,
+  selectedExperiences = [],
+  onToggleSelectExperience,
+  onClearSelectedExperiences,
+  onNavigateToExplore,
+  initialPlanRequest
 }) => {
-  // Group Composition
-  const [adults, setAdults] = useState<number>(2);
-  const [children, setChildren] = useState<number>(1);
-  const [seniors, setSeniors] = useState<number>(0);
-  const [mobilityConstraint, setMobilityConstraint] = useState<boolean>(false);
-
-  // Interests
-  const [selectedInterests, setSelectedInterests] = useState<ExperienceCategory[]>(
-    preselectedCategory ? [preselectedCategory, 'food'] : ['heritage', 'food']
+  // Group Composition - Restore from previous plan request if available
+  const [adults, setAdults] = useState<number>(initialPlanRequest?.groupProfile?.adults ?? 2);
+  const [children, setChildren] = useState<number>(initialPlanRequest?.groupProfile?.children ?? 1);
+  const [seniors, setSeniors] = useState<number>(initialPlanRequest?.groupProfile?.seniors ?? 0);
+  const [mobilityConstraint, setMobilityConstraint] = useState<boolean>(
+    initialPlanRequest?.groupProfile?.mobilityConstraint ?? false
   );
 
+  // Interests
+  const [selectedInterests, setSelectedInterests] = useState<ExperienceCategory[]>(() => {
+    if (initialPlanRequest?.groupProfile?.interests && initialPlanRequest.groupProfile.interests.length > 0) {
+      return initialPlanRequest.groupProfile.interests;
+    }
+    return preselectedCategory ? [preselectedCategory, 'food'] : ['heritage', 'food'];
+  });
+
   // Budget
-  const [budgetLimitPKR, setBudgetLimitPKR] = useState<number>(7500);
+  const [budgetLimitPKR, setBudgetLimitPKR] = useState<number>(
+    initialPlanRequest?.groupProfile?.budgetLimitPKR ?? 7500
+  );
 
   // Timing & Date
   const [visitDate, setVisitDate] = useState<string>(() => {
+    if (initialPlanRequest?.groupProfile?.plannedVisitDate) {
+      return initialPlanRequest.groupProfile.plannedVisitDate;
+    }
     const today = new Date();
     return today.toISOString().split('T')[0];
   });
-  const [startTime, setStartTime] = useState<string>('09:30');
-  const [endTime, setEndTime] = useState<string>('18:00');
+  const [startTime, setStartTime] = useState<string>(
+    initialPlanRequest?.groupProfile?.startTime ?? '09:30'
+  );
+  const [endTime, setEndTime] = useState<string>(
+    initialPlanRequest?.groupProfile?.endTime ?? '18:00'
+  );
 
   // Transit & Theme
-  const [allowBrt, setAllowBrt] = useState<boolean>(true);
-  const [preferredTheme, setPreferredTheme] = useState<'heritage' | 'food' | 'balanced'>('balanced');
+  const [allowBrt, setAllowBrt] = useState<boolean>(initialPlanRequest?.allowBrt ?? true);
+  const [preferredTheme, setPreferredTheme] = useState<'heritage' | 'food' | 'balanced'>(
+    initialPlanRequest?.preferredTheme ?? 'balanced'
+  );
 
   // Execution states
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorType, setErrorType] = useState<'budget' | 'network' | 'validation' | null>(null);
 
-  // Handle preselected category changes safely
+  // Handle preselected category changes safely (only if not restoring from a saved request)
   useEffect(() => {
-    if (preselectedCategory) {
+    if (preselectedCategory && !initialPlanRequest) {
       if (preselectedCategory === 'social') {
         setAdults(2);
         setChildren(0);
@@ -320,7 +346,8 @@ export const Plan: React.FC<PlanProps> = ({
       },
       preferredTheme,
       allowBrt,
-      mustIncludeExperienceId: pinnedExperience?.id
+      mustIncludeExperienceId: pinnedExperience?.id,
+      selectedExperienceIds: selectedExperiences.map((e) => e.id)
     };
 
     try {
@@ -378,8 +405,66 @@ export const Plan: React.FC<PlanProps> = ({
         <WeatherBadge mode="pill" targetDate={visitDate} />
       </div>
 
-      {/* Pinned Anchor Landmark Banner (from Explore Add to My Day) */}
-      {pinnedExperience && (
+      {/* Selected Destinations Section (from Explore or Pinned) */}
+      {selectedExperiences && selectedExperiences.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/70 border border-blue-200/90 text-stone-900 flex flex-col gap-3 shadow-2xs animate-fadeIn max-w-5xl mx-auto">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#1A73E8] bg-blue-100 px-2.5 py-1 rounded-md">
+                Selected Destinations ({selectedExperiences.length})
+              </span>
+              <span className="text-xs text-stone-600 hidden sm:inline">
+                Included in your itinerary in optimal travel order
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {onNavigateToExplore && (
+                <button
+                  type="button"
+                  onClick={onNavigateToExplore}
+                  className="text-xs font-semibold text-[#1A73E8] hover:underline cursor-pointer flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add more</span>
+                </button>
+              )}
+              {onClearSelectedExperiences && (
+                <button
+                  type="button"
+                  onClick={onClearSelectedExperiences}
+                  className="text-xs font-medium text-stone-500 hover:text-stone-800 cursor-pointer ml-2"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            {selectedExperiences.map((exp) => (
+              <span
+                key={exp.id}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs font-medium text-stone-800 shadow-2xs"
+              >
+                <span>{exp.name}</span>
+                {onToggleSelectExperience && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleSelectExperience(exp)}
+                    className="p-0.5 rounded-full hover:bg-stone-100 text-stone-400 hover:text-stone-700 cursor-pointer"
+                    aria-label={`Remove ${exp.name}`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Pinned Anchor Landmark Banner (legacy compatibility) */}
+      {pinnedExperience && (!selectedExperiences || !selectedExperiences.some((e) => e.id === pinnedExperience.id)) && (
         <div className="p-4 sm:p-5 rounded-2xl bg-[#FEF7E0] border border-[#FBBC04]/70 text-[#202124] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs animate-fadeIn max-w-5xl mx-auto">
           <div className="flex items-start sm:items-center gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-[#FBBC04] text-stone-900 flex items-center justify-center shrink-0 shadow-xs">

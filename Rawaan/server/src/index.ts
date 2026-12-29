@@ -1,6 +1,8 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
 import { detectAuthStatus } from './agent/gemini';
 import { experiencesRouter } from './routes/experiences';
 import { planRouter } from './routes/plan';
@@ -14,7 +16,7 @@ import { PESHAWAR_EXPERIENCES } from './data/experiences';
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT || 3001;
+const port = process.env.PORT || (process.env.NODE_ENV === 'production' ? 8080 : 3001);
 
 app.use(cors());
 app.use(express.json());
@@ -51,6 +53,25 @@ app.use('/api/transit', transitRouter);
 app.use('/api/weather', weatherRouter);
 app.use('/api/places', placesRouter);
 app.use('/api/test', verificationRouter);
+
+// Production Static Client Serving & SPA Fallback
+const candidateStaticPaths = [
+  path.resolve(__dirname, '../../client/dist'),
+  path.resolve(__dirname, '../client/dist'),
+  path.resolve(process.cwd(), 'client/dist'),
+  path.resolve(process.cwd(), '../client/dist')
+];
+const clientDistPath = candidateStaticPaths.find((p) => fs.existsSync(p));
+if (clientDistPath) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (req: Request, res: Response, next) => {
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+  console.log(`[Rawaan Server] Serving static client from: ${clientDistPath}`);
+}
 
 app.listen(port, () => {
   console.log(`[Rawaan Server] running on http://localhost:${port}`);

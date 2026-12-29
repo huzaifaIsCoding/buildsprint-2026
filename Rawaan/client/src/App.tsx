@@ -79,6 +79,16 @@ export default function App() {
       return null;
     }
   });
+  const [selectedExperiences, setSelectedExperiences] = useState<Experience[]>(() => {
+    try {
+      const saved = localStorage.getItem('rawaan_selected_experiences');
+      if (saved) return JSON.parse(saved);
+      const pinned = localStorage.getItem('rawaan_pinned_experience');
+      return pinned ? [JSON.parse(pinned)] : [];
+    } catch {
+      return [];
+    }
+  });
   const [preselectedCategory, setPreselectedCategory] = useState<ExperienceCategory | undefined>(undefined);
   const [exploreQuery, setExploreQuery] = useState<string | undefined>(undefined);
 
@@ -116,12 +126,12 @@ export default function App() {
   }, [journeySession]);
 
   useEffect(() => {
-    if (pinnedExperience) {
-      localStorage.setItem('rawaan_pinned_experience', JSON.stringify(pinnedExperience));
+    if (selectedExperiences && selectedExperiences.length > 0) {
+      localStorage.setItem('rawaan_selected_experiences', JSON.stringify(selectedExperiences));
     } else {
-      localStorage.removeItem('rawaan_pinned_experience');
+      localStorage.removeItem('rawaan_selected_experiences');
     }
-  }, [pinnedExperience]);
+  }, [selectedExperiences]);
 
   // Check health and connectivity
   useEffect(() => {
@@ -171,6 +181,7 @@ export default function App() {
         onSelectTab={handleSelectTab}
         serverStatusText={serverStatus}
         hasActivePlan={!!planResponse}
+        hasActiveJourney={!!journeySession}
       />
 
       {/* Main Page Workspace */}
@@ -183,8 +194,26 @@ export default function App() {
           <Explore
             initialQuery={exploreQuery}
             initialCategory={preselectedCategory}
+            selectedExperiences={selectedExperiences}
+            onToggleSelectExperience={(exp) => {
+              setSelectedExperiences((prev) => {
+                const exists = prev.some((e) => e.id === exp.id);
+                if (exists) {
+                  return prev.filter((e) => e.id !== exp.id);
+                } else {
+                  return [...prev, exp];
+                }
+              });
+            }}
+            onClearSelectedExperiences={() => setSelectedExperiences([])}
             onNavigateToPlan={() => handleSelectTab('plan')}
             onSelectExperienceForPlan={(exp) => {
+              setSelectedExperiences((prev) => {
+                if (!prev.some((e) => e.id === exp.id)) {
+                  return [...prev, exp];
+                }
+                return prev;
+              });
               setPinnedExperience(exp);
               setPreselectedCategory(exp.category);
               handleSelectTab('plan', exp.category);
@@ -194,8 +223,22 @@ export default function App() {
 
         {activeTab === 'plan' && (
           <Plan
+            initialPlanRequest={planRequest}
             preselectedCategory={preselectedCategory}
             pinnedExperience={pinnedExperience}
+            selectedExperiences={selectedExperiences}
+            onToggleSelectExperience={(exp) => {
+              setSelectedExperiences((prev) => {
+                const exists = prev.some((e) => e.id === exp.id);
+                if (exists) {
+                  return prev.filter((e) => e.id !== exp.id);
+                } else {
+                  return [...prev, exp];
+                }
+              });
+            }}
+            onClearSelectedExperiences={() => setSelectedExperiences([])}
+            onNavigateToExplore={() => handleSelectTab('explore')}
             onClearPinnedExperience={() => setPinnedExperience(null)}
             onPlanComplete={(res, req) => {
               if (res?.options && Array.isArray(res.options)) {
@@ -232,6 +275,12 @@ export default function App() {
               handleSelectTab('journey');
             }}
             onBackToPlan={() => handleSelectTab('plan')}
+            onUpdatePlanResponse={(updated) => {
+              setPlanResponse(updated);
+              try {
+                localStorage.setItem('rawaan_plan_response', JSON.stringify(updated));
+              } catch {}
+            }}
           />
         )}
 

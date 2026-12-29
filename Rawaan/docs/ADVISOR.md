@@ -5,6 +5,61 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ---
 
+## Stage 5 Final Implementation & Deployment Readiness Audit
+
+### 1. Multi-Destination Preference System (Explore & Plan)
+- **Advisor Finding:** Exploring travelers were restricted to pinning a single anchor destination which immediately redirected to Plan, bypassing further discovery and rigidly forcing the pinned spot into the first itinerary stop.
+- **Resolution:**
+  - Implemented multi-selection destination system in `Explore.tsx`: toggling destinations displays active "Selected" badges, rings, and count pill ("Plan with X selected") without auto-redirect.
+  - Selections persist across navigation and refreshes via `localStorage` (`rawaan_selected_experiences`).
+  - Rendered a compact "Selected Destinations" container inside `Plan.tsx` with individual removal tags, "Add more" (linking back to Explore), and "Clear all".
+  - Refactored deterministic sequence curation in `server/src/engine/planner.ts`: implemented `orderExperiencesByProximity` using nearest-neighbor heuristic rather than forcing the selected spot into stop #1.
+  - Added transparent conflict reporting (`conflictMessage`) when requested venues cannot fit constraints, ensuring no requested destination is silently dropped.
+
+### 2. Form & Questionnaire State Management
+- **Advisor Finding:** Returning to Plan via "Edit plan" reset all questionnaire inputs, causing travelers to lose their group counts, budget, dates, and interests.
+- **Resolution:**
+  - Preserved planning form state across navigation: `initialPlanRequest` in `App.tsx` captures previously submitted preferences.
+  - `Plan.tsx` hydrates its form state from `initialPlanRequest` whenever available, maintaining adult/child/senior counts, mobility constraints, budget, start/end times, and selected interests.
+  - Form validation clearly highlights invalid combinations (e.g. end time before start time, zero adult travelers, negative budgets).
+
+### 3. Plan Customization on Results
+- **Advisor Finding:** Travelers were unable to modify or fine-tune generated itineraries on Results prior to starting their journey without restarting the questionnaire.
+- **Resolution:**
+  - Added `POST /api/plan/customize` endpoint in Express backend to reassemble, validate, and recalculate modified itineraries with $\ge 4$ stops.
+  - Introduced a compact "Customize stops" modal on `Results.tsx` supporting destination removal (blocked if $\le 4$ stops), substitution with unselected catalog venues, addition of extra stops, and plan regeneration.
+  - Preserves existing valid plan if a customization request cannot be accommodated and displays clear explanations for rejections.
+
+### 4. Adaptive Replanning & Stale Proposal Guardrails
+- **Advisor Finding:** The replanning engine struggled with combined disruptions (e.g., rain plus venue closure), lacked controls for delay duration and unexpected expenses, and allowed stale proposals to be accepted after journey state had progressed.
+- **Resolution:**
+  - Expanded disruption modal presets to include rain, venue closures, traffic gridlock, offer expiration, combined disruptions, and manual stop skips/replacements.
+  - Added user inputs for affected destination, delay duration in minutes (`delayMinutes`), and unexpected expenses incurred (`unexpectedExpensePKR`).
+  - Guaranteed previously closed venues are never resurrected in subsequent replanning loops during the same journey.
+  - Implemented stale proposal protection: captures a snapshot of current stop index and spending when proposal is generated; rejects acceptance with an actionable warning if journey state changes while proposal was pending.
+  - Provided clean Everyday English comparison cards ("Keep current plan" vs "Use updated plan") showing removed/replaced stops, timing adjustments, and budget impact.
+
+### 5. Journey Lifecycle, Spending & Directions
+- **Advisor Finding:** Generating plans could cause unexpected journey state conflicts; "My journey" appeared in navigation prematurely; actual spending tracking lacked inline correction; turn-by-turn navigation links were absent.
+- **Resolution:**
+  - Guaranteed journeys only activate upon explicit "Start journey" click; "My journey" navbar item remains hidden until an active session exists.
+  - Completed destinations list supports inline editing (`Edit3`) to correct mislogged expenses, recalculating actual spending and remaining budget immediately.
+  - Added direct Google Maps turn-by-turn directions link (`https://www.google.com/maps/dir/?api=1&destination=...&destination_place_id=...`) to the active stop card.
+  - Concluding or restarting a journey requires explicit confirmation and cleanly purges session storage to prevent stale resurrection on page refresh.
+
+### 6. Cloud Run Production Containerization
+- **Advisor Finding:** The monorepo lacked single-container production packaging for stateless Google Cloud Run deployment.
+- **Resolution:**
+  - Created production multi-stage `Dockerfile` with Node 22 Alpine:
+    - Stage 1 (`builder`): builds React client (`client/dist`) and TypeScript Express server (`server/dist`).
+    - Stage 2 (`runner`): copies compiled assets, installs production dependencies only, exposes `PORT=8080`, runs `node server/dist/index.js`.
+  - Configured Express server (`server/src/index.ts`) to serve static client assets and provide SPA fallback routing for all non-API paths.
+  - Configured `.dockerignore` to exclude `.git`, `node_modules`, `.env*`, and temporary assets.
+  - Verified container build and local execution readiness.
+  - Automated test suite passed: **84 / 84 tests (100%)**.
+
+---
+
 ---
 
 ## Stage 4.14 Final Journey Polish & Transport Consistency Review

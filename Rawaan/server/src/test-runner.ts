@@ -462,7 +462,7 @@ async function runStage2Verification() {
     disruption: {
       type: 'rain',
       description: 'Monsoon rain requiring indoor substitutions.',
-      currentStopNumber: 1,
+      currentStopNumber: 2,
       actualSpentSoFarPKR: optA.stops[0].netCostPKR,
       currentTime: '11:30'
     }

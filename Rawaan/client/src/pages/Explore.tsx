@@ -27,6 +27,9 @@ interface ExploreProps {
   onNavigateToPlan: () => void;
   initialQuery?: string;
   initialCategory?: ExperienceCategory;
+  selectedExperiences?: Experience[];
+  onToggleSelectExperience?: (experience: Experience) => void;
+  onClearSelectedExperiences?: () => void;
 }
 
 const CATEGORIES: { id: ExperienceCategory | 'all'; label: string; accentClass: string }[] = [
@@ -54,7 +57,10 @@ export const Explore: React.FC<ExploreProps> = ({
   onSelectExperienceForPlan,
   onNavigateToPlan,
   initialQuery,
-  initialCategory
+  initialCategory,
+  selectedExperiences = [],
+  onToggleSelectExperience,
+  onClearSelectedExperiences
 }) => {
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [totalCount, setTotalCount] = useState<number>(32);
@@ -168,13 +174,15 @@ export const Explore: React.FC<ExploreProps> = ({
     activeAdvancedFilterCount > 0 ||
     Boolean(searchQuery.trim());
 
-  const handleAddToMyDay = (exp: Experience) => {
+  const handleToggleExperience = (exp: Experience) => {
     setAddedCardId(exp.id);
     setTimeout(() => {
       setAddedCardId(null);
     }, 1400);
 
-    if (onSelectExperienceForPlan) {
+    if (onToggleSelectExperience) {
+      onToggleSelectExperience(exp);
+    } else if (onSelectExperienceForPlan) {
       onSelectExperienceForPlan(exp);
     } else {
       onNavigateToPlan();
@@ -217,8 +225,30 @@ export const Explore: React.FC<ExploreProps> = ({
             Discover historic havelis, centuries-old tea houses, Gandharan antiquity, and lively food streets across Peshawar.
           </p>
         </div>
-        <div className="text-xs text-gray-600 font-medium bg-gray-100/80 px-3.5 py-1.5 rounded-full border border-gray-200/80 w-fit shrink-0 self-start sm:self-auto">
-          <span className="font-bold text-gray-950">{experiences.length}</span> spots matching • {totalCount} total
+        <div className="flex items-center gap-2">
+          {selectedExperiences.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={onNavigateToPlan}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer"
+              >
+                <span>Plan with {selectedExperiences.length} selected</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              {onClearSelectedExperiences && (
+                <button
+                  onClick={onClearSelectedExperiences}
+                  className="px-2.5 py-2 rounded-xl text-xs text-stone-500 hover:text-stone-800 hover:bg-gray-100 transition-colors cursor-pointer"
+                  title="Clear selected destinations"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
+          <div className="text-xs text-gray-600 font-medium bg-gray-100/80 px-3.5 py-2 rounded-xl border border-gray-200/80 w-fit shrink-0 self-start sm:self-auto">
+            <span className="font-bold text-gray-950">{experiences.length}</span> spots matching • {totalCount} total
+          </div>
         </div>
       </div>
 
@@ -517,6 +547,7 @@ export const Explore: React.FC<ExploreProps> = ({
               const imgMeta = getExperienceImageMeta(exp);
               const cleanName = getCleanDestinationName(exp);
               const cleanStory = getFriendlyStory(exp);
+              const isSelected = selectedExperiences.some((e) => e.id === exp.id);
               const isAdded = addedCardId === exp.id;
               const rating = exp.googlePlaceMetadata?.rating;
               const hasOffer = Boolean(exp.offers && exp.offers.length > 0);
@@ -524,7 +555,9 @@ export const Explore: React.FC<ExploreProps> = ({
               return (
                 <div
                   key={exp.id}
-                  className="group flex flex-col justify-between rounded-2xl bg-white border border-stone-200/90 hover:border-[#1A73E8]/60 shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden"
+                  className={`group flex flex-col justify-between rounded-2xl bg-white border ${
+                    isSelected ? 'border-[#1A73E8] ring-2 ring-[#1A73E8]/30 shadow-md' : 'border-stone-200/90 hover:border-[#1A73E8]/60 shadow-xs hover:shadow-lg'
+                  } transition-all duration-300 overflow-hidden`}
                 >
                   {/* Visual Photography Hero */}
                   <div
@@ -557,8 +590,14 @@ export const Explore: React.FC<ExploreProps> = ({
                       )}
                     </div>
 
-                    {/* Area Badge (Top Right) */}
-                    <div className="absolute top-3 right-3">
+                    {/* Selected Checkbox or Area Badge (Top Right) */}
+                    <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                      {isSelected && (
+                        <span className="px-2.5 py-1 rounded-full bg-[#1A73E8] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1">
+                          <Check className="w-3 h-3" />
+                          <span>Selected</span>
+                        </span>
+                      )}
                       <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-stone-900 text-[11px] font-medium shadow-2xs border border-white/40">
                         {exp.location.area.split(' (')[0]}
                       </span>
@@ -580,7 +619,7 @@ export const Explore: React.FC<ExploreProps> = ({
                     )}
                   </div>
 
-                  {/* Card Body - Focused & Simplified (No prices, hours, BRT, stay, or Urdu) */}
+                  {/* Card Body - Focused & Simplified */}
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-1.5 cursor-pointer" onClick={() => setActiveModalExp(exp)}>
                       <h3 className="font-bold text-base sm:text-lg text-stone-950 group-hover:text-[#1A73E8] transition-colors leading-snug">
@@ -591,7 +630,7 @@ export const Explore: React.FC<ExploreProps> = ({
                       </p>
                     </div>
 
-                    {/* Action Buttons: View Details & Add to My Day */}
+                    {/* Action Buttons: View Details & Select/Deselect */}
                     <div className="pt-2 border-t border-stone-100 flex items-center gap-2">
                       <button
                         onClick={() => setActiveModalExp(exp)}
@@ -602,16 +641,23 @@ export const Explore: React.FC<ExploreProps> = ({
                       </button>
 
                       <button
-                        onClick={() => handleAddToMyDay(exp)}
-                        title="Add to my day plan"
+                        onClick={() => handleToggleExperience(exp)}
+                        title={isSelected ? 'Remove from plan destinations' : 'Add to plan destinations'}
                         className={`px-3 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border ${
-                          isAdded
+                          isSelected
+                            ? 'bg-[#1A73E8] text-white border-[#1A73E8]'
+                            : isAdded
                             ? 'bg-emerald-50 text-[#0F9D58] border-emerald-300'
                             : 'bg-blue-50 hover:bg-[#1A73E8] text-[#1A73E8] hover:text-white border-blue-200 hover:border-[#1A73E8]'
                         }`}
-                        aria-label={`Add ${cleanName} to plan`}
+                        aria-label={`Select ${cleanName} for plan`}
                       >
-                        {isAdded ? (
+                        {isSelected ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Selected</span>
+                          </>
+                        ) : isAdded ? (
                           <>
                             <Check className="w-3.5 h-3.5 text-[#0F9D58]" />
                             <span>Added!</span>
@@ -619,7 +665,7 @@ export const Explore: React.FC<ExploreProps> = ({
                         ) : (
                           <>
                             <Plus className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Add</span>
+                            <span className="hidden sm:inline">Select</span>
                           </>
                         )}
                       </button>
@@ -661,8 +707,8 @@ export const Explore: React.FC<ExploreProps> = ({
         experience={activeModalExp}
         isOpen={!!activeModalExp}
         onClose={() => setActiveModalExp(null)}
-        onAddToMyDay={handleAddToMyDay}
-        isAlreadyAdded={false}
+        onAddToMyDay={handleToggleExperience}
+        isAlreadyAdded={activeModalExp ? selectedExperiences.some((e) => e.id === activeModalExp.id) : false}
       />
     </div>
   );

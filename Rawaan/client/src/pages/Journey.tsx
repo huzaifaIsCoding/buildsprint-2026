@@ -22,7 +22,9 @@ import {
   MoreVertical,
   LogOut,
   Bus,
-  Footprints
+  Footprints,
+  ExternalLink,
+  Edit3
 } from 'lucide-react';
 import {
   Itinerary,
@@ -186,9 +188,16 @@ export const Journey: React.FC<JourneyProps> = ({
   const [disruptionType, setDisruptionType] = useState<DisruptionType>('rain');
   const [selectedAffectedStopNumber, setSelectedAffectedStopNumber] = useState<number>(1);
   const [disruptionNote, setDisruptionNote] = useState<string>('');
+  const [delayMinutes, setDelayMinutes] = useState<number>(0);
+  const [unexpectedExpenseInput, setUnexpectedExpenseInput] = useState<string>('0');
   const [replanning, setReplanning] = useState<boolean>(false);
   const [replanError, setReplanError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<ReplanResponse | null>(null);
+  const [proposalSnapshot, setProposalSnapshot] = useState<{ stopIndex: number; spent: number } | null>(null);
+
+  // Spend editing for completed stops
+  const [editingSpendStopNumber, setEditingSpendStopNumber] = useState<number | null>(null);
+  const [editingSpendValue, setEditingSpendValue] = useState<string>('');
 
   // Discreet Journey Management menu and action modals
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
@@ -230,6 +239,7 @@ export const Journey: React.FC<JourneyProps> = ({
   // Clear proposal if session changes
   useEffect(() => {
     setProposal(null);
+    setProposalSnapshot(null);
     setReplanError(null);
   }, [session?.sessionId]);
 
@@ -242,16 +252,16 @@ export const Journey: React.FC<JourneyProps> = ({
         setDisruptionNote('Sudden rain shower making outdoor market stalls and walking corridors difficult.');
         break;
       case 'venue_closure':
-        setDisruptionNote(`${name} is temporarily closed.`);
+        setDisruptionNote(`${name} is closed.`);
         break;
       case 'traffic_congestion':
-        setDisruptionNote('Heavy traffic delay along main transit corridor.');
+        setDisruptionNote('Heavy road traffic delay along main transit corridor.');
         break;
       case 'expired_offer':
         setDisruptionNote('Promotional partner discount was unavailable at venue ticket counter.');
         break;
       case 'combined_rain_and_closure':
-        setDisruptionNote(`Heavy rain shower and ${name} is temporarily closed.`);
+        setDisruptionNote(`Heavy rain shower and ${name} is closed.`);
         break;
     }
   };
@@ -263,13 +273,19 @@ export const Journey: React.FC<JourneyProps> = ({
     const enteredAmount = parseFloat(spendInput);
     const defaultLegCost = currentStop.netCostPKR + (currentStop.transitFromPrevious?.estimatedCostPKR || 0);
     const stopExpense = isNaN(enteredAmount) || enteredAmount < 0 ? defaultLegCost : enteredAmount;
-    const newSpent = actualSpentSoFar + stopExpense;
+
+    const updatedSpendings = {
+      ...(session.stopSpendings || {}),
+      [currentStop.stopNumber]: stopExpense
+    };
+    const newSpent = Object.values(updatedSpendings).reduce((sum, val) => sum + val, 0);
     const nextIndex = currentStopIndex + 1;
 
     const updatedSession: JourneySession = {
       ...session,
       currentStopIndex: nextIndex,
-      actualSpentSoFar: newSpent
+      actualSpentSoFar: newSpent,
+      stopSpendings: updatedSpendings
     };
 
     if (onUpdateJourneySession) {
@@ -277,7 +293,31 @@ export const Journey: React.FC<JourneyProps> = ({
     }
   };
 
-  // Trigger Adaptive Replanning preserving BRT preference
+  // Edit recorded spend for a completed stop
+  const handleSaveEditedSpend = (stopNumber: number) => {
+    if (!session) return;
+    const parsed = parseFloat(editingSpendValue);
+    if (isNaN(parsed) || parsed < 0) {
+      setEditingSpendStopNumber(null);
+      return;
+    }
+    const updatedSpendings = {
+      ...(session.stopSpendings || {}),
+      [stopNumber]: parsed
+    };
+    const newSpent = Object.values(updatedSpendings).reduce((sum, val) => sum + val, 0);
+    const updatedSession: JourneySession = {
+      ...session,
+      actualSpentSoFar: newSpent,
+      stopSpendings: updatedSpendings
+    };
+    if (onUpdateJourneySession) {
+      onUpdateJourneySession(updatedSession);
+    }
+    setEditingSpendStopNumber(null);
+  };
+
+  // Trigger Adaptive Replanning preserving BRT preference and tracking closed destinations
   const handleTriggerReplan = async () => {
     if (!itinerary) return;
     setReplanning(true);
@@ -290,6 +330,28 @@ export const Journey: React.FC<JourneyProps> = ({
 
     const effectiveAllowBrt = itinerary.allowBrt ?? planRequest?.allowBrt ?? true;
 
+    // Track closed venue IDs persistently across the journey
+    const currentClosed = new Set<string>(session?.closedExperienceIds || []);
+    if (disruptionType === 'venue_closure' || disruptionType === 'combined_rain_and_closure') {
+      currentClosed.add(affectedStop.experienceId);
+    }
+    const closedIdsList = Array.from(currentClosed);
+
+    // Calculate effective current time accounting for any reported delay
+    let effectiveCurrentTime = currentStop?.arrivalTime || affectedStop.arrivalTime || '10:00';
+    const delay = parseInt(String(delayMinutes), 10);
+    if (!isNaN(delay) && delay > 0) {
+      const [hh, mm] = effectiveCurrentTime.split(':').map((v) => parseInt(v, 10));
+      const totalMin = hh * 60 + mm + delay;
+      const newH = Math.min(23, Math.floor(totalMin / 60));
+      const newM = totalMin % 60;
+      effectiveCurrentTime = `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
+    }
+
+    // Account for unexpected additional expense
+    const extraExp = parseFloat(unexpectedExpenseInput);
+    const effectiveSpentSoFar = actualSpentSoFar + (!isNaN(extraExp) && extraExp > 0 ? extraExp : 0);
+
     const replanRequest: ReplanRequest = {
       originalItinerary: itinerary,
       groupProfile: profile,
@@ -300,13 +362,14 @@ export const Journey: React.FC<JourneyProps> = ({
           disruptionNote.trim() ||
           (disruptionType === 'rain'
             ? 'Rain making outdoor activities difficult'
-            : `${affectedStop.experienceName} is temporarily closed`),
+            : `${affectedStop.experienceName} is closed`),
         affectedStopNumber: affectedStop.stopNumber,
         affectedExperienceId: affectedStop.experienceId,
+        affectedExperienceIds: closedIdsList,
         currentStopNumber: currentStopIndex + 1,
         completedStopCount: currentStopIndex,
-        actualSpentSoFarPKR: actualSpentSoFar,
-        currentTime: currentStop?.arrivalTime || affectedStop.arrivalTime || '10:00'
+        actualSpentSoFarPKR: effectiveSpentSoFar,
+        currentTime: effectiveCurrentTime
       }
     };
 
@@ -328,6 +391,7 @@ export const Journey: React.FC<JourneyProps> = ({
       }
 
       setProposal(data as ReplanResponse);
+      setProposalSnapshot({ stopIndex: currentStopIndex, spent: effectiveSpentSoFar });
       setIsReplanModalOpen(false);
       setReplanning(false);
     } catch (err: any) {
@@ -337,12 +401,31 @@ export const Journey: React.FC<JourneyProps> = ({
     }
   };
 
-  // Apply Revised Itinerary on User Approval
+  // Apply Revised Itinerary on User Approval (validating freshness)
   const handleAcceptProposal = () => {
     if (proposal && proposal.revisedItinerary && session) {
+      // Reject stale proposals if progress or spending changed
+      if (
+        proposalSnapshot &&
+        (proposalSnapshot.stopIndex !== currentStopIndex || proposalSnapshot.spent !== actualSpentSoFar)
+      ) {
+        setProposal(null);
+        setProposalSnapshot(null);
+        return;
+      }
+
+      // Maintain persistent closed destination IDs
+      const persistentClosed = Array.from(
+        new Set([
+          ...(session.closedExperienceIds || []),
+          ...(proposal.disruptionSummary.removedStops || []).map((s) => s.experienceId)
+        ])
+      );
+
       const updated: JourneySession = {
         ...session,
-        itinerary: proposal.revisedItinerary
+        itinerary: proposal.revisedItinerary,
+        closedExperienceIds: persistentClosed
       };
       if (onUpdateJourneySession) {
         onUpdateJourneySession(updated);
@@ -351,6 +434,7 @@ export const Journey: React.FC<JourneyProps> = ({
         onItineraryUpdate(proposal.revisedItinerary);
       }
       setProposal(null);
+      setProposalSnapshot(null);
     }
   };
 
@@ -578,146 +662,198 @@ export const Journey: React.FC<JourneyProps> = ({
       {/* 2. REVISED PLAN REVIEW CARD */}
       {proposal && proposal.revisedItinerary && (
         <div className="p-5 sm:p-6 rounded-3xl bg-white border-2 border-[#1A73E8] shadow-md space-y-4 relative overflow-hidden font-sans animate-fadeIn">
-          <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-3">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1A73E8]/10 text-[#1A73E8] text-[11px] font-bold uppercase tracking-wider font-sans">
-                <Sparkles className="w-3 h-3" />
-                <span>Proposed schedule update</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight font-sans">
-                Review your updated plan
-              </h2>
-              <p className="text-stone-600 text-xs sm:text-sm font-sans">{proposal.disruptionSummary.whyChanged}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setProposal(null)}
-              className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
-              aria-label="Keep original plan"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          {(() => {
+            const isProposalStale = Boolean(
+              proposalSnapshot &&
+              (proposalSnapshot.stopIndex !== currentStopIndex || proposalSnapshot.spent !== actualSpentSoFar)
+            );
 
-          {/* Core Changes Comparison Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {proposal.disruptionSummary.removedStops && proposal.disruptionSummary.removedStops.length > 0 && (
-              <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/80 space-y-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800">
-                  Removed destination
-                </span>
-                {proposal.disruptionSummary.removedStops.map((rem, i) => (
-                  <div key={i} className="space-y-0.5">
-                    <p className="font-extrabold text-stone-900 text-sm">{rem.experienceName}</p>
-                    <p className="text-xs text-rose-700 font-medium">{rem.reason || 'Closed or affected by conditions'}</p>
-                  </div>
-                ))}
-              </div>
-            )}
+            if (isProposalStale) {
+              return (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3 font-sans">
+                  <p className="leading-snug">
+                    <strong className="font-bold">Plan update outdated: </strong>
+                    Your journey progress or recorded spending changed since this update was calculated. Please request a new update.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProposal(null);
+                      setProposalSnapshot(null);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              );
+            }
 
-            {proposal.disruptionSummary.replacementStops && proposal.disruptionSummary.replacementStops.length > 0 && (
-              <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                  Added replacement
-                </span>
-                {proposal.disruptionSummary.replacementStops.map((rep, i) => {
-                  const repMeta = getExperienceImageMeta({
-                    id: rep.experienceId,
-                    name: rep.experienceName,
-                    category: rep.category
-                  });
-                  return (
-                    <div key={i} className="flex items-center gap-3">
-                      <div className="w-14 h-12 rounded-xl overflow-hidden bg-stone-900 shrink-0 relative">
-                        <img src={repMeta.url} alt={rep.experienceName} className="w-full h-full object-cover" />
-                      </div>
-                      <div className="space-y-0.5 flex-1 min-w-0">
-                        <p className="font-extrabold text-stone-900 text-sm truncate">{rep.experienceName}</p>
-                        <p className="text-xs text-stone-600 font-medium truncate">
-                          {rep.area} • {rep.timing || 'Alternative stop'}
-                        </p>
-                      </div>
+            const lastStop = proposal.revisedItinerary.stops[proposal.revisedItinerary.stops.length - 1];
+            const revisedFinishTime = lastStop?.departureTime || 'End of schedule';
+            const remainingBudgetAfterReplan = Math.max(
+              0,
+              budgetLimit - proposal.revisedItinerary.totalEstimatedCostPKR
+            );
+
+            return (
+              <>
+                <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-3">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1A73E8]/10 text-[#1A73E8] text-[11px] font-bold uppercase tracking-wider font-sans">
+                      <Sparkles className="w-3 h-3" />
+                      <span>Proposed schedule update</span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Timing Adjustments */}
-          {proposal.disruptionSummary.timingAdjustments && proposal.disruptionSummary.timingAdjustments.length > 0 && (
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1.5 text-xs font-sans">
-              <span className="font-bold text-stone-900">Upcoming schedule timing:</span>
-              <div className="space-y-1">
-                {proposal.disruptionSummary.timingAdjustments.map((t, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-stone-700">
-                    <span className="font-semibold text-stone-900">{t.experienceName}</span>
-                    <span className="text-stone-600">
-                      {t.revisedArrival} – {t.revisedDeparture}
-                    </span>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight font-sans">
+                      Review your updated plan
+                    </h2>
+                    <p className="text-stone-600 text-xs sm:text-sm font-sans">{proposal.disruptionSummary.whyChanged}</p>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProposal(null);
+                      setProposalSnapshot(null);
+                    }}
+                    className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+                    aria-label="Keep current plan"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
 
-          {/* Budget Confirmation */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-sans">
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-0.5">
-              <span className="text-stone-400 font-bold uppercase text-[10px]">Budget impact</span>
-              <p className="font-bold text-stone-900 text-sm">
-                Revised total: PKR {proposal.revisedItinerary.totalEstimatedCostPKR.toLocaleString()}
-              </p>
-              <p className="text-stone-500 text-[11px]">
-                Spent so far: PKR {actualSpentSoFar.toLocaleString()} (preserved)
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-0.5">
-              <span className="text-stone-400 font-bold uppercase text-[10px]">Preserved progress</span>
-              <p className="font-bold text-stone-900 text-sm">
-                {completedStops.length} visited stop(s) kept intact
-              </p>
-              <p className="text-stone-500 text-[11px]">No duplicate spending recorded</p>
-            </div>
-          </div>
+                {/* Core Changes Comparison Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {proposal.disruptionSummary.removedStops && proposal.disruptionSummary.removedStops.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/80 space-y-1.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800">
+                        Removed destination
+                      </span>
+                      {proposal.disruptionSummary.removedStops.map((rem, i) => (
+                        <div key={i} className="space-y-0.5">
+                          <p className="font-extrabold text-stone-900 text-sm">{rem.experienceName}</p>
+                          <p className="text-xs text-rose-700 font-medium">{rem.reason || 'Closed or affected by conditions'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-          <details className="text-xs text-stone-500 font-sans pt-1">
-            <summary className="cursor-pointer font-semibold text-stone-600 hover:text-stone-900 transition-colors inline-flex items-center gap-1">
-              <Info className="w-3.5 h-3.5" />
-              <span>Show validation & AI attribution</span>
-            </summary>
-            <div className="mt-2 p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
-              <AiAttributionBadge
-                attribution={proposal.aiAttribution}
-                toolActivitySummary={proposal.toolActivitySummary}
-              />
-              {proposal.disruptionSummary.changesSummary && proposal.disruptionSummary.changesSummary.length > 0 && (
-                <ul className="space-y-1 text-stone-600 pl-2 list-disc list-inside">
-                  {proposal.disruptionSummary.changesSummary.map((c, i) => (
-                    <li key={i}>{c}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </details>
+                  {proposal.disruptionSummary.replacementStops && proposal.disruptionSummary.replacementStops.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                        Added replacement
+                      </span>
+                      {proposal.disruptionSummary.replacementStops.map((rep, i) => {
+                        const repMeta = getExperienceImageMeta({
+                          id: rep.experienceId,
+                          name: rep.experienceName,
+                          category: rep.category
+                        });
+                        return (
+                          <div key={i} className="flex items-center gap-3">
+                            <div className="w-14 h-12 rounded-xl overflow-hidden bg-stone-900 shrink-0 relative">
+                              <img src={repMeta.url} alt={rep.experienceName} className="w-full h-full object-cover" />
+                            </div>
+                            <div className="space-y-0.5 flex-1 min-w-0">
+                              <p className="font-extrabold text-stone-900 text-sm truncate">{rep.experienceName}</p>
+                              <p className="text-xs text-stone-600 font-medium truncate">
+                                {rep.area} • {rep.timing || 'Alternative stop'}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-stone-100">
-            <button
-              type="button"
-              onClick={() => setProposal(null)}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50 transition-colors cursor-pointer font-sans"
-            >
-              Keep original plan
-            </button>
-            <button
-              type="button"
-              onClick={handleAcceptProposal}
-              className="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#0F9D58] hover:bg-[#0D8A4D] text-white font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 font-sans"
-            >
-              <Check className="w-4 h-4 stroke-[3]" />
-              <span>Use updated plan</span>
-            </button>
-          </div>
+                {/* Timing Adjustments */}
+                {proposal.disruptionSummary.timingAdjustments && proposal.disruptionSummary.timingAdjustments.length > 0 && (
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1.5 text-xs font-sans">
+                    <span className="font-bold text-stone-900">Upcoming schedule timing:</span>
+                    <div className="space-y-1">
+                      {proposal.disruptionSummary.timingAdjustments.map((t, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-stone-700">
+                          <span className="font-semibold text-stone-900">{t.experienceName}</span>
+                          <span className="text-stone-600">
+                            {t.revisedArrival} – {t.revisedDeparture}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Budget & Timing Confirmation Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-sans">
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-0.5">
+                    <span className="text-stone-400 font-bold uppercase text-[10px]">Updated estimated cost</span>
+                    <p className="font-bold text-stone-900 text-sm">
+                      PKR {proposal.revisedItinerary.totalEstimatedCostPKR.toLocaleString()}
+                    </p>
+                    <p className="text-stone-500 text-[11px]">
+                      Spent: PKR {actualSpentSoFar.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-0.5">
+                    <span className="text-stone-400 font-bold uppercase text-[10px]">Remaining budget</span>
+                    <p className="font-bold text-[#0F9D58] text-sm">
+                      PKR {remainingBudgetAfterReplan.toLocaleString()}
+                    </p>
+                    <p className="text-stone-500 text-[11px]">Limit: PKR {budgetLimit.toLocaleString()}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-0.5">
+                    <span className="text-stone-400 font-bold uppercase text-[10px]">Expected finishing time</span>
+                    <p className="font-bold text-stone-900 text-sm">{revisedFinishTime}</p>
+                    <p className="text-stone-500 text-[11px]">
+                      {completedStops.length} visited stop(s) kept intact
+                    </p>
+                  </div>
+                </div>
+
+                <details className="text-xs text-stone-500 font-sans pt-1">
+                  <summary className="cursor-pointer font-semibold text-stone-600 hover:text-stone-900 transition-colors inline-flex items-center gap-1">
+                    <Info className="w-3.5 h-3.5" />
+                    <span>Show validation & AI attribution</span>
+                  </summary>
+                  <div className="mt-2 p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
+                    <AiAttributionBadge
+                      attribution={proposal.aiAttribution}
+                      toolActivitySummary={proposal.toolActivitySummary}
+                    />
+                    {proposal.disruptionSummary.changesSummary && proposal.disruptionSummary.changesSummary.length > 0 && (
+                      <ul className="space-y-1 text-stone-600 pl-2 list-disc list-inside">
+                        {proposal.disruptionSummary.changesSummary.map((c, i) => (
+                          <li key={i}>{c}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </details>
+
+                <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-stone-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProposal(null);
+                      setProposalSnapshot(null);
+                    }}
+                    className="w-full sm:w-auto px-4 py-2 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50 transition-colors cursor-pointer font-sans"
+                  >
+                    Keep current plan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAcceptProposal}
+                    className="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#0F9D58] hover:bg-[#0D8A4D] text-white font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 font-sans"
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    <span>Use updated plan</span>
+                  </button>
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
 
@@ -821,7 +957,7 @@ export const Journey: React.FC<JourneyProps> = ({
                     )}
                   </div>
 
-                  <div>
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => handleOpenDestinationModal(currentStop.experienceId, currentStop)}
@@ -830,6 +966,17 @@ export const Journey: React.FC<JourneyProps> = ({
                       <span>View details & map</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
+
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(currentStop.experienceName + ', Peshawar')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-stone-600 hover:text-[#1A73E8] hover:underline inline-flex items-center gap-1 cursor-pointer font-sans"
+                      title="Open turn-by-turn directions in Google Maps"
+                    >
+                      <span>Directions (Google Maps)</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
                 </div>
               </div>
@@ -892,23 +1039,82 @@ export const Journey: React.FC<JourneyProps> = ({
 
               {showCompletedStops && (
                 <div className="pt-2 border-t border-stone-100 space-y-2">
-                  {completedStops.map((stop) => (
-                    <div
-                      key={stop.stopNumber}
-                      onClick={() => handleOpenDestinationModal(stop.experienceId, stop)}
-                      className="flex items-center justify-between p-2 rounded-lg bg-stone-50 border border-stone-200/70 text-xs cursor-pointer hover:bg-stone-100 transition-colors"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-5 h-5 rounded-full bg-emerald-100 text-[#0F9D58] flex items-center justify-center text-[10px] font-bold shrink-0">
-                          {stop.stopNumber}
-                        </span>
-                        <span className="font-bold text-stone-900 truncate">{stop.experienceName}</span>
+                  {completedStops.map((stop) => {
+                    const stopSpend =
+                      session?.stopSpendings?.[stop.stopNumber] ??
+                      (stop.netCostPKR + (stop.transitFromPrevious?.estimatedCostPKR || 0));
+                    const isEditingThisSpend = editingSpendStopNumber === stop.stopNumber;
+
+                    return (
+                      <div
+                        key={stop.stopNumber}
+                        onClick={() => handleOpenDestinationModal(stop.experienceId, stop)}
+                        className="flex items-center justify-between p-2 rounded-lg bg-stone-50 border border-stone-200/70 text-xs cursor-pointer hover:bg-stone-100 transition-colors gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 h-5 rounded-full bg-emerald-100 text-[#0F9D58] flex items-center justify-center text-[10px] font-bold shrink-0">
+                            {stop.stopNumber}
+                          </span>
+                          <span className="font-bold text-stone-900 truncate">{stop.experienceName}</span>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-stone-500 text-[11px] font-medium hidden sm:inline">
+                            Visited • {stop.departureTime}
+                          </span>
+
+                          {isEditingThisSpend ? (
+                            <div
+                              className="flex items-center gap-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <input
+                                type="number"
+                                min="0"
+                                value={editingSpendValue}
+                                onChange={(e) => setEditingSpendValue(e.target.value)}
+                                className="w-16 px-1.5 py-0.5 rounded border border-stone-300 bg-white text-xs font-bold outline-none focus:border-[#1A73E8]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSaveEditedSpend(stop.stopNumber)}
+                                className="px-1.5 py-0.5 bg-[#0F9D58] hover:bg-[#0D8A4D] text-white rounded text-[10px] font-bold cursor-pointer"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingSpendStopNumber(null)}
+                                className="p-0.5 text-stone-400 hover:text-stone-600 cursor-pointer"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div
+                              className="flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-stone-200"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <span className="text-stone-700 text-[11px] font-bold">
+                                PKR {stopSpend.toLocaleString()}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingSpendStopNumber(stop.stopNumber);
+                                  setEditingSpendValue(String(stopSpend));
+                                }}
+                                className="text-stone-400 hover:text-[#1A73E8] p-0.5 cursor-pointer"
+                                title="Edit recorded expense"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <span className="text-stone-500 text-[11px] shrink-0 font-medium">
-                        Visited • {stop.departureTime}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1129,6 +1335,12 @@ export const Journey: React.FC<JourneyProps> = ({
                     label: 'Multiple problems',
                     icon: AlertTriangle,
                     desc: 'Rain and a closed venue'
+                  },
+                  {
+                    type: 'venue_closure' as const,
+                    label: 'Skip or replace stop',
+                    icon: RefreshCw,
+                    desc: 'Swap with another place'
                   }
                 ].map((sc) => {
                   const Icon = sc.icon;
@@ -1172,6 +1384,52 @@ export const Journey: React.FC<JourneyProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+
+            {/* Delay & Extra Expense Inputs */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label htmlFor="delay-minutes-input" className="block text-xs font-bold text-stone-700">
+                  Delay duration (minutes):
+                </label>
+                <div className="relative">
+                  <input
+                    id="delay-minutes-input"
+                    type="number"
+                    min="0"
+                    max="300"
+                    step="5"
+                    value={delayMinutes || ''}
+                    onChange={(e) => setDelayMinutes(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    placeholder="0"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 text-xs font-medium outline-none focus:border-[#1A73E8] focus:ring-2 focus:ring-[#1A73E8]/20"
+                  />
+                  <span className="absolute right-3 top-2 text-[11px] font-semibold text-stone-400">
+                    min
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="extra-expense-input" className="block text-xs font-bold text-stone-700">
+                  Extra unexpected spending:
+                </label>
+                <div className="relative">
+                  <input
+                    id="extra-expense-input"
+                    type="number"
+                    min="0"
+                    step="50"
+                    value={unexpectedExpenseInput === '0' ? '' : unexpectedExpenseInput}
+                    onChange={(e) => setUnexpectedExpenseInput(e.target.value)}
+                    placeholder="0"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 text-xs font-medium outline-none focus:border-[#1A73E8] focus:ring-2 focus:ring-[#1A73E8]/20"
+                  />
+                  <span className="absolute right-3 top-2 text-[11px] font-semibold text-stone-400">
+                    PKR
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* Optional Note */}

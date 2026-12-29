@@ -214,7 +214,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               prevExp,
               allowBrt
             );
-            newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
+            newStop.status = 'upcoming';
 
             changesSummary.push(
               `Replaced outdoor stop "${stop.experienceName}" with weather-proof indoor destination "${replacementExp.name}" (${replacementExp.location.area}).`
@@ -237,7 +237,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             prevExp,
             allowBrt
           );
-          validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
+          validStop.status = 'upcoming';
           revisedUpcomingStops.push(validStop);
           prevExp = exp;
           runningTime = validStop.departureTime;
@@ -288,7 +288,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               prevExp,
               allowBrt
             );
-            newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
+            newStop.status = 'upcoming';
 
             changesSummary.push(
               `Replaced closed venue "${stop.experienceName}" with "${replacementExp.name}" (${replacementExp.location.area}).`
@@ -312,7 +312,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             prevExp,
             allowBrt
           );
-          validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
+          validStop.status = 'upcoming';
           revisedUpcomingStops.push(validStop);
           prevExp = exp;
           runningTime = validStop.departureTime;
@@ -364,7 +364,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
               prevExp,
               allowBrt
             );
-            newStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
+            newStop.status = 'upcoming';
 
             changesSummary.push(
               `Replaced affected stop "${stop.experienceName}" with indoor destination "${replacementExp.name}" (${replacementExp.location.area}).`
@@ -387,7 +387,7 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
             prevExp,
             allowBrt
           );
-          validStop.status = revisedUpcomingStops.length === 0 ? 'in_progress' : 'upcoming';
+          validStop.status = 'upcoming';
           revisedUpcomingStops.push(validStop);
           prevExp = exp;
           runningTime = validStop.departureTime;
@@ -463,17 +463,25 @@ export async function handleAdaptiveReplanning(request: ReplanRequest): Promise<
   // Combined stops
   let finalStops: ItineraryStop[] = [...completedStops, ...revisedUpcomingStops];
 
-  // Trim later upcoming stops if replanned itinerary exceeds requested end time
+  // Trim later upcoming stops if replanned itinerary exceeds requested end time or budget ceiling
   const profileEndMinutes = timeToMinutes(groupProfile.endTime);
+  const computeProjectedTotal = () =>
+    actualSpentSoFarPKR +
+    revisedUpcomingStops.reduce(
+      (sum, s) => sum + s.netCostPKR + (s.transitFromPrevious?.estimatedCostPKR || 0),
+      0
+    );
+
   while (
     revisedUpcomingStops.length > 1 &&
     finalStops.length > 0 &&
-    timeToMinutes(finalStops[finalStops.length - 1].departureTime) > profileEndMinutes
+    (timeToMinutes(finalStops[finalStops.length - 1].departureTime) > profileEndMinutes ||
+      computeProjectedTotal() > groupProfile.budgetLimitPKR)
   ) {
     const trimmed = revisedUpcomingStops.pop();
     if (trimmed) {
       changesSummary.push(
-        `Trimmed final stop "${trimmed.experienceName}" to ensure the group concludes their journey comfortably by ${groupProfile.endTime}.`
+        `Trimmed final stop "${trimmed.experienceName}" to ensure the group stays within their PKR ${groupProfile.budgetLimitPKR.toLocaleString()} budget and concludes comfortably by ${groupProfile.endTime}.`
       );
       finalStops = [...completedStops, ...revisedUpcomingStops];
     } else {

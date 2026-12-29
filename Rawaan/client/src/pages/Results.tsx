@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   CheckCircle2,
@@ -9,13 +9,20 @@ import {
   Route,
   Coins,
   CloudRain,
-  AlertCircle
+  AlertCircle,
+  Sliders,
+  X,
+  Trash2,
+  RotateCw,
+  Plus,
+  AlertTriangle
 } from 'lucide-react';
-import { Itinerary, PlanResponse, PlanRequest } from '../types';
+import { Itinerary, PlanResponse, PlanRequest, Experience } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
 import { DestinationTimelineCard, formatDuration } from '../components/itinerary/DestinationTimelineCard';
 import { DestinationModal } from '../components/common/DestinationModal';
-import { getExperienceByIdSync } from '../utils/experiences';
+import { getExperienceByIdSync, getAllExperiences } from '../utils/experiences';
+import { getExperienceImageMeta } from '../utils/experienceImages';
 import { sanitizePlanTitle } from '../utils/friendlyCopy';
 
 interface ResultsProps {
@@ -23,6 +30,7 @@ interface ResultsProps {
   planRequest?: PlanRequest | null;
   onSelectItineraryForJourney: (itinerary: Itinerary) => void;
   onBackToPlan: () => void;
+  onUpdatePlanResponse?: (updated: PlanResponse) => void;
 }
 
 /**
@@ -89,10 +97,26 @@ export const Results: React.FC<ResultsProps> = ({
   planResponse,
   planRequest,
   onSelectItineraryForJourney,
-  onBackToPlan
+  onBackToPlan,
+  onUpdatePlanResponse
 }) => {
   const [selectedOptionIndex, setSelectedOptionIndex] = useState<number>(0);
   const [selectedStopExpId, setSelectedStopExpId] = useState<string | null>(null);
+
+  // Customization state
+  const [catalog, setCatalog] = useState<Experience[]>([]);
+  const [isCustomizeOpen, setIsCustomizeOpen] = useState<boolean>(false);
+  const [customizing, setCustomizing] = useState<boolean>(false);
+  const [customizeError, setCustomizeError] = useState<string | null>(null);
+  const [customizeSuccess, setCustomizeSuccess] = useState<string | null>(null);
+  const [replacingStopNumber, setReplacingStopNumber] = useState<number | null>(null);
+  const [isAddOpen, setIsAddOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    getAllExperiences().then((map) => {
+      setCatalog(Array.from(map.values()));
+    }).catch(() => {});
+  }, []);
 
   if (!planResponse || !planResponse.options || planResponse.options.length === 0) {
     return (
@@ -141,6 +165,79 @@ export const Results: React.FC<ResultsProps> = ({
   const budgetLeft = activeItinerary.remainingBudgetPKR;
   const budgetPercent = budgetCeiling > 0 ? Math.min(100, Math.round((budgetSpent / budgetCeiling) * 100)) : 0;
 
+  // Execute plan customization via backend API
+  const executePlanCustomization = async (newExperienceIds: string[]) => {
+    setCustomizing(true);
+    setCustomizeError(null);
+    setCustomizeSuccess(null);
+
+    try {
+      const res = await fetch('/api/plan/customize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          originalItinerary: activeItinerary,
+          experienceIds: newExperienceIds,
+          groupProfile: planRequest?.groupProfile,
+          allowBrt: activeItinerary.allowBrt ?? planRequest?.allowBrt ?? true
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setCustomizeError(data.message || 'Could not validate this plan modification.');
+        setCustomizing(false);
+        return;
+      }
+
+      if (onUpdatePlanResponse && planResponse) {
+        const updatedOptions = [...planResponse.options];
+        updatedOptions[selectedOptionIndex] = data.itinerary;
+        const updatedPlanResponse: PlanResponse = {
+          ...planResponse,
+          options: updatedOptions
+        };
+        onUpdatePlanResponse(updatedPlanResponse);
+      }
+
+      setCustomizeSuccess('Schedule updated! Transit routes, timings, and costs recalculated.');
+      setReplacingStopNumber(null);
+      setIsAddOpen(false);
+    } catch (err: any) {
+      setCustomizeError('Network error connecting to planning service. Please try again.');
+    } finally {
+      setCustomizing(false);
+    }
+  };
+
+  const handleRemoveStop = (stopNumber: number) => {
+    const remaining = activeItinerary.stops
+      .filter((s) => s.stopNumber !== stopNumber)
+      .map((s) => s.experienceId);
+
+    if (remaining.length < 4) {
+      setCustomizeError('A complete Peshawar day plan requires at least 4 scheduled stops.');
+      return;
+    }
+    executePlanCustomization(remaining);
+  };
+
+  const handleReplaceStop = (stopNumber: number, newExpId: string) => {
+    const updated = activeItinerary.stops.map((s) =>
+      s.stopNumber === stopNumber ? newExpId : s.experienceId
+    );
+    executePlanCustomization(updated);
+  };
+
+  const handleAddStop = (newExpId: string) => {
+    const existingIds = activeItinerary.stops.map((s) => s.experienceId);
+    if (existingIds.includes(newExpId)) {
+      setCustomizeError('This destination is already in your schedule.');
+      return;
+    }
+    executePlanCustomization([...existingIds, newExpId]);
+  };
+
   return (
     <div className="space-y-8 sm:space-y-10 pb-24 lg:pb-16 font-sans">
       {/* Standardized Page Header */}
@@ -171,6 +268,14 @@ export const Results: React.FC<ResultsProps> = ({
             <strong className="font-semibold">Weather advisory: </strong>
             {planResponse.weatherContext.advisory || 'Rain forecasted on your trip date. Indoor havelis and museums have been prioritized.'}
           </p>
+        </div>
+      )}
+
+      {/* Selected Destinations Conflict Explanation Notice */}
+      {planResponse.message && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5 shadow-2xs font-sans">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+          <p className="leading-snug">{planResponse.message}</p>
         </div>
       )}
 
@@ -302,34 +407,52 @@ export const Results: React.FC<ResultsProps> = ({
                   </p>
                 </div>
 
-                {/* Truthful Accessibility Status (Distinguishes between checked and step-free satisfied) */}
-                {(() => {
-                  const inaccessibleStops = activeItinerary.stops.filter((s) => {
-                    if (s.isWheelchairAccessible !== undefined) return !s.isWheelchairAccessible;
-                    const exp = getExperienceByIdSync(s.experienceId);
-                    if (exp) return !exp.accessibility.wheelchairAccessible;
-                    return s.experienceId === 'exp_sethi_house' || s.experienceName.toLowerCase().includes('sethi');
-                  });
-                  const isTrulyStepFree =
-                    activeItinerary.isStepFree !== undefined
-                      ? activeItinerary.isStepFree
-                      : inaccessibleStops.length === 0;
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCustomizeOpen(true);
+                      setCustomizeError(null);
+                      setCustomizeSuccess(null);
+                      setReplacingStopNumber(null);
+                      setIsAddOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:border-[#1A73E8] hover:text-[#1A73E8] text-xs font-bold text-stone-700 transition-colors shadow-2xs cursor-pointer font-sans"
+                    title="Add, remove, or swap destinations"
+                  >
+                    <Sliders className="w-3.5 h-3.5 text-stone-500" />
+                    <span>Customize stops</span>
+                  </button>
 
-                  return isTrulyStepFree ? (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200/70 self-start sm:self-auto font-sans shadow-2xs">
-                      <Check className="w-3.5 h-3.5 text-[#0F9D58]" />
-                      <span>Step-free verified (all stops accessible)</span>
-                    </div>
-                  ) : (
-                    <div
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-900 text-xs font-semibold border border-amber-200/80 self-start sm:self-auto font-sans shadow-2xs"
-                      title={activeItinerary.accessibilitySummary || 'Contains historical steps or stairs'}
-                    >
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Accessibility checked • Historical stairs present</span>
-                    </div>
-                  );
-                })()}
+                  {/* Truthful Accessibility Status (Distinguishes between checked and step-free satisfied) */}
+                  {(() => {
+                    const inaccessibleStops = activeItinerary.stops.filter((s) => {
+                      if (s.isWheelchairAccessible !== undefined) return !s.isWheelchairAccessible;
+                      const exp = getExperienceByIdSync(s.experienceId);
+                      if (exp) return !exp.accessibility.wheelchairAccessible;
+                      return s.experienceId === 'exp_sethi_house' || s.experienceName.toLowerCase().includes('sethi');
+                    });
+                    const isTrulyStepFree =
+                      activeItinerary.isStepFree !== undefined
+                        ? activeItinerary.isStepFree
+                        : inaccessibleStops.length === 0;
+
+                    return isTrulyStepFree ? (
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200/70 self-start sm:self-auto font-sans shadow-2xs">
+                        <Check className="w-3.5 h-3.5 text-[#0F9D58]" />
+                        <span>Step-free verified (all stops accessible)</span>
+                      </div>
+                    ) : (
+                      <div
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-900 text-xs font-semibold border border-amber-200/80 self-start sm:self-auto font-sans shadow-2xs"
+                        title={activeItinerary.accessibilitySummary || 'Contains historical steps or stairs'}
+                      >
+                        <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Accessibility checked • Historical stairs present</span>
+                      </div>
+                    );
+                  })()}
+                </div>
               </div>
 
               {/* Simplified Photography-First Timeline (Clickable cards) */}
@@ -493,6 +616,249 @@ export const Results: React.FC<ResultsProps> = ({
         onClose={() => setSelectedStopExpId(null)}
         isAlreadyAdded={true}
       />
+
+      {/* =========================================================================
+          PLAN CUSTOMIZATION MODAL
+          Compact modal to remove, replace, or add stops and revalidate routes & budget
+          ========================================================================= */}
+      {isCustomizeOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans animate-fadeIn">
+          <div className="w-full max-w-xl rounded-3xl bg-white border border-stone-200 shadow-xl overflow-hidden space-y-4 p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-800 font-sans">
+                    Plan 0{selectedOptionIndex + 1}
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight font-sans">
+                    Customize your schedule
+                  </h3>
+                </div>
+                <p className="text-xs text-stone-500 font-sans">
+                  Add, remove, or swap destinations. Transit routes, timings, and costs will be verified automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCustomizeOpen(false)}
+                className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+                aria-label="Close customization"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Error Message */}
+            {customizeError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2 animate-fadeIn font-sans">
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold">Cannot update plan</p>
+                  <p className="mt-0.5 text-stone-700">{customizeError}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCustomizeError(null)}
+                  className="p-1 text-stone-400 hover:text-stone-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Success Message */}
+            {customizeSuccess && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 animate-fadeIn font-sans">
+                <Check className="w-4 h-4 text-[#0F9D58] shrink-0" />
+                <span className="font-medium">{customizeSuccess}</span>
+              </div>
+            )}
+
+            {/* Stops List */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold text-stone-700 uppercase tracking-wide font-sans">
+                Scheduled Stops ({activeItinerary.stops.length})
+              </label>
+
+              <div className="space-y-2">
+                {activeItinerary.stops.map((stop) => {
+                  const meta = getExperienceImageMeta({
+                    id: stop.experienceId,
+                    name: stop.experienceName,
+                    category: stop.category
+                  });
+                  const canRemove = activeItinerary.stops.length > 4;
+                  const isReplacingThis = replacingStopNumber === stop.stopNumber;
+
+                  // Unselected experiences in catalog suitable for swap
+                  const currentStopExpIds = activeItinerary.stops.map((s) => s.experienceId);
+                  const availableForSwap = catalog.filter((c) => !currentStopExpIds.includes(c.id));
+
+                  return (
+                    <div
+                      key={stop.stopNumber}
+                      className="p-3 rounded-2xl border border-stone-200 bg-stone-50/60 space-y-2 font-sans"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-6 h-6 rounded-full bg-stone-200 text-stone-800 text-xs font-bold flex items-center justify-center shrink-0">
+                            {stop.stopNumber}
+                          </span>
+                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-stone-900 shrink-0">
+                            <img src={meta.url} alt={stop.experienceName} className="w-full h-full object-cover" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-xs sm:text-sm text-stone-900 truncate">
+                              {stop.experienceName}
+                            </p>
+                            <p className="text-[11px] text-stone-500 truncate">
+                              {stop.area} • {stop.arrivalTime}–{stop.departureTime} • PKR {stop.netCostPKR.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={customizing}
+                            onClick={() => setReplacingStopNumber(isReplacingThis ? null : stop.stopNumber)}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                              isReplacingThis
+                                ? 'bg-[#1A73E8] text-white border-[#1A73E8]'
+                                : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-stone-50'
+                            }`}
+                            title="Swap with another destination"
+                          >
+                            <RotateCw className="w-3 h-3" />
+                            <span className="hidden sm:inline">Swap</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={customizing || !canRemove}
+                            onClick={() => handleRemoveStop(stop.stopNumber)}
+                            className={`p-1.5 rounded-lg border text-xs font-semibold transition-all ${
+                              canRemove
+                                ? 'bg-white text-rose-600 border-stone-200 hover:border-rose-300 hover:bg-rose-50 cursor-pointer'
+                                : 'bg-stone-100 text-stone-300 border-stone-200 cursor-not-allowed'
+                            }`}
+                            title={canRemove ? 'Remove this stop' : 'At least 4 stops required'}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Inline Swap Destination Selector */}
+                      {isReplacingThis && (
+                        <div className="pt-2 border-t border-stone-200/80 space-y-1.5 animate-fadeIn">
+                          <label className="block text-[11px] font-bold text-stone-600">
+                            Swap "{stop.experienceName}" with:
+                          </label>
+                          <select
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                handleReplaceStop(stop.stopNumber, e.target.value);
+                              }
+                            }}
+                            defaultValue=""
+                            disabled={customizing}
+                            className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 text-xs font-medium outline-none focus:border-[#1A73E8] focus:ring-2 focus:ring-[#1A73E8]/20"
+                          >
+                            <option value="" disabled>
+                              Select an alternative Peshawar landmark...
+                            </option>
+                            {availableForSwap.map((exp) => (
+                              <option key={exp.id} value={exp.id}>
+                                {exp.name} ({exp.location.area} • {exp.category})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Add Destination Section */}
+            <div className="pt-2 border-t border-stone-100 space-y-2">
+              {!isAddOpen ? (
+                <button
+                  type="button"
+                  disabled={customizing}
+                  onClick={() => setIsAddOpen(true)}
+                  className="w-full py-2.5 px-4 rounded-xl border border-dashed border-stone-300 hover:border-[#1A73E8] hover:text-[#1A73E8] text-stone-600 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 bg-stone-50/50"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add another destination</span>
+                </button>
+              ) : (
+                <div className="p-3 rounded-2xl border border-blue-200 bg-blue-50/50 space-y-2 animate-fadeIn font-sans">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-stone-800">
+                      Choose destination to add:
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setIsAddOpen(false)}
+                      className="text-stone-400 hover:text-stone-600 p-0.5"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <select
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        handleAddStop(e.target.value);
+                      }
+                    }}
+                    defaultValue=""
+                    disabled={customizing}
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 text-xs font-medium outline-none focus:border-[#1A73E8] focus:ring-2 focus:ring-[#1A73E8]/20"
+                  >
+                    <option value="" disabled>
+                      Select an experience to add...
+                    </option>
+                    {catalog
+                      .filter((c) => !activeItinerary.stops.some((s) => s.experienceId === c.id))
+                      .map((exp) => (
+                        <option key={exp.id} value={exp.id}>
+                          {exp.name} ({exp.location.area} • {exp.category})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Actions */}
+            <div className="flex items-center justify-between pt-3 border-t border-stone-100 font-sans">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomizeOpen(false);
+                  onBackToPlan();
+                }}
+                className="text-xs font-bold text-[#1A73E8] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3 h-3" />
+                <span>Regenerate with updated preferences</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsCustomizeOpen(false)}
+                className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition-colors cursor-pointer"
+              >
+                <span>Done</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* =========================================================================
           MOBILE STICKY ACTION BAR

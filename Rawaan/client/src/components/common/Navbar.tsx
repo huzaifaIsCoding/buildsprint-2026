@@ -8,11 +8,13 @@ interface NavbarProps {
   onSelectTab: (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey') => void;
   serverStatusText?: string;
   hasActivePlan?: boolean;
+  hasActiveJourney?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
-  onSelectTab
+  onSelectTab,
+  hasActiveJourney = false
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -92,23 +94,25 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </button>
 
-          <button
-            onClick={() => handleNavClick('journey')}
-            className={`relative px-4 py-2 text-sm font-semibold transition-colors cursor-pointer select-none group ${
-              activeTab === 'journey'
-                ? 'text-gray-950 font-bold'
-                : 'text-gray-600 hover:text-gray-950'
-            }`}
-          >
-            <span>My journey</span>
-            <span
-              className={`absolute bottom-0 left-2.5 right-2.5 h-[2.5px] rounded-full transition-all duration-200 ${
+          {(hasActiveJourney || activeTab === 'journey') && (
+            <button
+              onClick={() => handleNavClick('journey')}
+              className={`relative px-4 py-2 text-sm font-semibold transition-colors cursor-pointer select-none group ${
                 activeTab === 'journey'
-                  ? 'bg-[#1A73E8] opacity-100 scale-x-100'
-                  : 'bg-gray-300 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+                  ? 'text-gray-950 font-bold'
+                  : 'text-gray-600 hover:text-gray-950'
               }`}
-            />
-          </button>
+            >
+              <span>My journey</span>
+              <span
+                className={`absolute bottom-0 left-2.5 right-2.5 h-[2.5px] rounded-full transition-all duration-200 ${
+                  activeTab === 'journey'
+                    ? 'bg-[#1A73E8] opacity-100 scale-x-100'
+                    : 'bg-gray-300 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+                }`}
+              />
+            </button>
+          )}
         </nav>
 
         {/* Right Dynamic Weather - Right Anchored (Redundant CTA removed globally) */}
@@ -169,17 +173,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>Plan a day</span>
           </button>
 
-          <button
-            onClick={() => handleNavClick('journey')}
-            className={`w-full text-left px-4 py-2.5 rounded-xl text-base font-medium transition-colors flex items-center gap-3 ${
-              activeTab === 'journey'
-                ? 'bg-gray-100 text-gray-950 font-bold'
-                : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <MapPin className="w-4.5 h-4.5 text-gray-500" />
-            <span>My journey</span>
-          </button>
+          {(hasActiveJourney || activeTab === 'journey') && (
+            <button
+              onClick={() => handleNavClick('journey')}
+              className={`w-full text-left px-4 py-2.5 rounded-xl text-base font-medium transition-colors flex items-center gap-3 ${
+                activeTab === 'journey'
+                  ? 'bg-gray-100 text-gray-950 font-bold'
+                  : 'text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <MapPin className="w-4.5 h-4.5 text-gray-500" />
+              <span>My journey</span>
+            </button>
+          )}
         </div>
       )}
     </header>

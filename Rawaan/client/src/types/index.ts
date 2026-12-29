@@ -189,6 +189,7 @@ export interface PlanRequest {
   preferredTheme?: 'heritage' | 'food' | 'balanced';
   allowBrt?: boolean;
   mustIncludeExperienceId?: string;
+  selectedExperienceIds?: string[];
 }
 
 export type AiEngineType =
@@ -212,6 +213,8 @@ export interface JourneySession {
   currentStopIndex: number;
   actualSpentSoFar: number;
   startedAt: number;
+  closedExperienceIds?: string[];
+  stopSpendings?: Record<number, number>;
 }
 
 export interface PlanResponse {
