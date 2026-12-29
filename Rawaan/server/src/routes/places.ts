@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { getExperiencePlaceMetadata, getPlacePhotoMediaUri, VERIFIED_PESHAWAR_PLACE_REGISTRY } from '../services/places';
+import { getExperiencePlaceMetadata, getExperienceLivePhoto, VERIFIED_PESHAWAR_PLACE_REGISTRY } from '../services/places';
 
 export const placesRouter = Router();
 
@@ -12,24 +12,19 @@ placesRouter.get('/registry', (_req: Request, res: Response) => {
   });
 });
 
-// GET /api/places/:id/photo - Returns live photo media URI and attribution for experience
+// GET /api/places/:id/photo - Returns live photo media URI and attribution for experience (on-demand, uncached)
 placesRouter.get('/:id/photo', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const metadata = await getExperiencePlaceMetadata(id);
-    let photoUri = metadata.photoUri;
-
-    if (!photoUri && metadata.photoReference) {
-      photoUri = await getPlacePhotoMediaUri(metadata.photoReference);
-    }
+    const photoData = await getExperienceLivePhoto(id);
 
     res.json({
       success: true,
       experienceId: id,
-      placeId: metadata.placeId,
-      photoUri: photoUri || null,
-      photoAttribution: metadata.photoAttribution || null,
-      isLive: metadata.isLive
+      placeId: photoData.placeId,
+      photoUri: photoData.photoUri || null,
+      photoAttribution: photoData.photoAttribution || null,
+      isLive: photoData.isLive
     });
   } catch (err: any) {
     res.status(500).json({

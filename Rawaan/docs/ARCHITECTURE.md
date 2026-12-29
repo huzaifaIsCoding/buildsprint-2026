@@ -173,7 +173,7 @@ If $\text{Revised Total Cost} > \text{Budget Limit}$, the replanner strictly rej
 Transit duration between sequential itinerary stops is dynamically determined through an asynchronous telemetry pipeline:
 $$\text{Arrival Time}_{\text{Stop } i} = \text{Departure Time}_{\text{Stop } i-1} + \text{Transit Duration}(\text{Stop } i-1 \rightarrow \text{Stop } i)$$
 
-- **Google Routes API Integration (`ComputeRoutes`):** In both `buildItineraryStopAsync` (`planner.ts`) and `calculateArrivalWithTransitAsync` (`replanning.ts`), real-world driving durations and distances are queried from Google Routes Directions v2 API (`routes.googleapis.com/directions/v2:computeRoutes`) and cached in-memory for 1 hour.
+- **Google Routes API Integration (`ComputeRoutes`):** In both `buildItineraryStopAsync` (`planner.ts`) and `calculateArrivalWithTransitAsync` (`replanning.ts`), real-world driving durations and distances are queried dynamically on-demand from Google Routes Directions v2 API (`routes.googleapis.com/directions/v2:computeRoutes`). In strict compliance with Google Maps Platform Terms Section 3.2.3(a), route results are never cached or stored.
 - **TransPeshawar Zu BRT Model (July 2025 Revision):** 10 verified corridor stations with step-free accessibility. Fares strictly calculate as:
   $$\text{BRT Fare (PKR)} = \min(60, 30 + 5 \times \text{Zone Count})$$
 - **Strict Transport Preference & BRT Exclusion:**
@@ -289,12 +289,12 @@ In accordance with the approved visual reference (`rawaan-artwork/references/hom
   - WMO code interpreter maps conditions and flags precipitation. Generates contextual Peshawar cultural advisories.
   - Graceful fallback to seasonal model if network calls fail.
 - **Google Places API (New) & Ground Truth Registry (`server/src/services/places.ts`):**
-  - Curated `VERIFIED_PESHAWAR_PLACE_REGISTRY` mapping all 32 destinations to official Google Place IDs, verified business names, real street addresses, business operational status, ratings, and direct Google Maps query URLs.
-  - Google Places API (New) client with field masks (`id,displayName,formattedAddress,businessStatus,rating,userRatingCount,googleMapsUri`) and 24-hour caching (`CACHE_TTL_MS = 24 * 60 * 60 * 1000`).
+  - Curated `VERIFIED_PESHAWAR_PLACE_REGISTRY` mapping all 32 destinations to official Google Place IDs, verified business names, real street addresses, business operational status, ratings, and direct Google Maps query URLs. Place IDs are stored permanently per explicit Place ID caching exemption.
+  - Google Places API (New) client with field masks (`id,displayName,formattedAddress,businessStatus,rating,userRatingCount,photos`). Basic place attributes (ratings, address, business status) are cached in ephemeral memory with 24-hour TTL (strictly under 30 days). Photo references and CDN photo URLs are strictly never cached and are resolved dynamically on demand.
   - Seamless fallback to verified registry when Places API is disabled or unconfigured on Google Cloud.
   - Enriches `/api/experiences` and `/api/places/:id` responses with `GooglePlaceMetadata`.
 - **Google Routes API & Transit Telemetry (`server/src/services/routes.ts`, `server/src/data/transit.ts`):**
-  - Targets Google Routes API (`https://routes.googleapis.com/directions/v2:computeRoutes`) with 1-hour caching and field mask `routes.duration,routes.distanceMeters`.
+  - Targets Google Routes API (`https://routes.googleapis.com/directions/v2:computeRoutes`) dynamically on-demand with field mask `routes.duration,routes.distanceMeters`. Route directions, distances, and durations are never cached or stored per Google Maps Platform Terms Section 3.2.3(a).
   - Urban Peshawar calibrated road model fallback: 1.3x haversine road multiplier, 22 km/h drive speed (accounting for Old City and GT Road congestion), and 4.2 km/h walking speed.
   - TransPeshawar Zu BRT: 10 verified stations, 100% step-free wheelchair accessibility, TransPeshawar fare calculation.
   - Strict telemetry source tagging (`routingSource: 'zu-brt-verified' | 'google-routes-live' | 'modeled-estimate'`) preserved in data models and compactly presented via progressive disclosure and clean transit badges.

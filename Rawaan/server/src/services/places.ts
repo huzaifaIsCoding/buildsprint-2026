@@ -6,14 +6,21 @@ export interface PlaceDetailsCacheEntry {
 }
 
 /**
- * In-memory cache compliant with Google Maps Platform Terms of Service:
- * - Cache duration: 24 hours (strictly under the 30-day maximum allowed for Place IDs and attributes).
- * - Storage mechanism: Process memory only; no permanent database or disk storage of Place or Photo content.
- * - Attribution: Author attributions from authorAttributions are preserved and passed to clients.
+ * Google Maps Platform Terms of Service Compliance:
+ * - Place IDs: Stored indefinitely in accordance with Google Maps Platform Terms of Service
+ *   (Place IDs are explicitly exempt from caching restrictions).
+ * - Place Attributes: Temporary in-memory performance cache for basic place attributes
+ *   (displayName, formattedAddress, businessStatus, rating, userRatingCount) with a 24-hour TTL
+ *   (strictly within the permissible 30 consecutive calendar day limit).
+ * - Photo References & Photo URLs: NEVER cached. In accordance with Google Places API policies,
+ *   photo references (photo names) and photo media URLs are retrieved dynamically on-demand
+ *   and never stored in cache or persistent storage.
+ * - Routes Data: Strictly prohibited from caching (handled in routes.ts on-demand).
+ * - Author Attribution: Required photographer/contributor attributions are extracted and passed
+ *   to clients for mandatory display alongside any Place photo.
  */
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const placesCache = new Map<string, PlaceDetailsCacheEntry>();
-const photoMediaCache = new Map<string, { photoUri: string; expiresAt: number }>();
 
 /**
  * Curated, verified registry mapping Rawaan's 32 authentic Peshawar experiences
@@ -398,7 +405,9 @@ export async function getExperiencePlaceMetadata(experienceId: string): Promise<
             : registered.photoAttribution
         };
 
-        placesCache.set(experienceId, { data: liveMetadata, expiresAt: Date.now() + CACHE_TTL_MS });
+        // Cache only permissible place attributes; strictly omit photoReference and photoUri per GMP Terms
+        const { photoReference: _pr, photoUri: _pu, ...cacheableDetails } = liveMetadata;
+        placesCache.set(experienceId, { data: cacheableDetails as GooglePlaceMetadata, expiresAt: Date.now() + CACHE_TTL_MS });
         return liveMetadata;
       }
     } catch (err: any) {
@@ -423,14 +432,12 @@ export async function getExperiencePlaceMetadata(experienceId: string): Promise<
 /**
  * Resolves a Places Photo resource name (e.g. "places/.../photos/...") into a direct CDN media URI.
  * Uses skipHttpRedirect=true according to Google Places API (New) specifications.
- * Cached in-memory with a 24-hour TTL (complying with Google Maps Platform terms).
+ * 
+ * Google Maps Platform Compliance:
+ * Photo references and photo URLs are NEVER cached. They are fetched dynamically on-demand
+ * per request in strict accordance with Google Maps Platform policies.
  */
 export async function getPlacePhotoMediaUri(photoResourceName: string, apiKeyOverride?: string): Promise<string | undefined> {
-  const cached = photoMediaCache.get(photoResourceName);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.photoUri;
-  }
-
   const apiKey = apiKeyOverride || process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
   if (!apiKey) return undefined;
 
@@ -450,10 +457,6 @@ export async function getPlacePhotoMediaUri(photoResourceName: string, apiKeyOve
       if (res.ok) {
         const photoData = await res.json();
         if (photoData.photoUri) {
-          photoMediaCache.set(photoResourceName, {
-            photoUri: photoData.photoUri,
-            expiresAt: Date.now() + CACHE_TTL_MS
-          });
           return photoData.photoUri;
         }
       }
@@ -467,6 +470,78 @@ export async function getPlacePhotoMediaUri(photoResourceName: string, apiKeyOve
   }
 
   return undefined;
+}
+
+/**
+ * Retrieves fresh photo reference, media URI, and photographer attribution for an experience.
+ * Always fetches fresh directly on-demand without caching photo references or URLs.
+ */
+export async function getExperienceLivePhoto(experienceId: string): Promise<{
+  placeId: string;
+  photoUri?: string;
+  photoAttribution?: { name: string; authorName?: string; authorUri?: string };
+  isLive: boolean;
+}> {
+  const registered = VERIFIED_PESHAWAR_PLACE_REGISTRY[experienceId];
+  if (!registered) {
+    return { placeId: `ChIJ_peshawar_${experienceId}`, isLive: false };
+  }
+
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
+  if (!apiKey || apiKey.trim().length === 0) {
+    return {
+      placeId: registered.placeId,
+      photoAttribution: registered.photoAttribution,
+      isLive: false
+    };
+  }
+
+  try {
+    const url = `https://places.googleapis.com/v1/places/${registered.placeId}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    const res = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask': 'id,photos'
+      },
+      signal: controller.signal
+    });
+    clearTimeout(timeout);
+
+    if (res.ok) {
+      const data = await res.json();
+      const firstPhoto = data.photos && data.photos.length > 0 ? data.photos[0] : null;
+      let photoUri: string | undefined;
+
+      if (firstPhoto?.name) {
+        photoUri = await getPlacePhotoMediaUri(firstPhoto.name, apiKey);
+      }
+
+      return {
+        placeId: data.id || registered.placeId,
+        photoUri,
+        photoAttribution: firstPhoto?.authorAttributions?.[0]
+          ? {
+              name: firstPhoto.name,
+              authorName: firstPhoto.authorAttributions[0].displayName,
+              authorUri: firstPhoto.authorAttributions[0].uri
+            }
+          : registered.photoAttribution,
+        isLive: true
+      };
+    }
+  } catch (err: any) {
+    console.warn(`[Places Live Photo Notice for ${experienceId}]:`, err?.message || err);
+  }
+
+  return {
+    placeId: registered.placeId,
+    photoAttribution: registered.photoAttribution,
+    isLive: false
+  };
 }
 
 /**

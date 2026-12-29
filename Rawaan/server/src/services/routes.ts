@@ -8,8 +8,13 @@ export interface RouteResult {
   mode: 'DRIVE' | 'WALK';
 }
 
-const routesCache = new Map<string, { data: RouteResult; expiresAt: number }>();
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+/**
+ * Google Maps Platform Terms of Service Compliance Note:
+ * In strict compliance with Section 3.2.3(a) (No Caching or Storage of Google Maps Content):
+ * Route directions, distances, durations, and polylines returned from Google Routes API
+ * must NEVER be cached or stored in memory or on disk.
+ * All route computations are executed dynamically on-demand per request.
+ */
 
 // Haversine formula for distance in km
 function haversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -57,26 +62,19 @@ function calculateModeledRoute(
 
 /**
  * Computes road travel distance and estimated duration between two locations.
- * Queries Google Routes API when available, otherwise computes calibrated Peshawar road model.
+ * Queries Google Routes API on-demand when available, otherwise computes calibrated Peshawar road model.
+ * Does not cache route results per Google Maps Platform policies.
  */
 export async function computeRoute(
   origin: { lat: number; lng: number },
   destination: { lat: number; lng: number },
   mode: 'DRIVE' | 'WALK' = 'DRIVE'
 ): Promise<RouteResult> {
-  const cacheKey = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${destination.lat.toFixed(4)},${destination.lng.toFixed(4)}:${mode}`;
-  const cached = routesCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data;
-  }
-
   // Enforce explicit key isolation: only use dedicated Routes or Maps keys, never substitute unrelated GenAI keys
   const apiKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
 
   if (!apiKey || apiKey.trim().length === 0) {
-    const modeled = calculateModeledRoute(origin, destination, mode);
-    routesCache.set(cacheKey, { data: modeled, expiresAt: Date.now() + CACHE_TTL_MS });
-    return modeled;
+    return calculateModeledRoute(origin, destination, mode);
   }
 
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -118,7 +116,6 @@ export async function computeRoute(
             mode
           };
 
-          routesCache.set(cacheKey, { data: liveResult, expiresAt: Date.now() + CACHE_TTL_MS });
           return liveResult;
         }
       }
@@ -131,7 +128,5 @@ export async function computeRoute(
     }
   }
 
-  const modeled = calculateModeledRoute(origin, destination, mode);
-  routesCache.set(cacheKey, { data: modeled, expiresAt: Date.now() + CACHE_TTL_MS });
-  return modeled;
+  return calculateModeledRoute(origin, destination, mode);
 }

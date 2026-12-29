@@ -22,10 +22,10 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ### 2. Google Maps Platform Caching Compliance Verification
 - **Terms of Service Compliance:** Strictly honors Section 3.2.3(a) of the Google Maps Platform Terms of Service:
-  - No permanent database or disk storage of Google Places data, photo binaries, or route paths.
-  - Ephemeral in-memory caches only (`Map` data structures in Node.js process memory).
-  - Place Details & Photos cached with a 24-hour TTL (`24 * 60 * 60 * 1000` ms), well within Google's 30-calendar-day maximum caching allowance.
-  - Google Routes responses cached in-memory with a 1-hour TTL.
+  - Place IDs for all 32 curated Peshawar venues are stored permanently in accordance with Google's explicit Place ID caching exemption.
+  - Ephemeral in-memory performance cache for basic Place Details attributes (ratings, review count, address, operational status) with a 24-hour TTL (strictly under the 30-day maximum limit).
+  - Strictly zero caching of Google Places photo references (photo resource names) or signed CDN photo URLs (`photoUri`). All photo references and media URLs are retrieved dynamically on demand per Google Places API policies.
+  - Strictly zero caching or storage of Google Routes Directions v2 results (distances, durations, routes, polylines); every route calculation is performed dynamically on demand per Section 3.2.3(a).
   - Photographer author attributions (`authorAttributions`) faithfully passed through and displayed in the frontend UI.
 
 ### 3. Live Production AI Verification & Targeted Smoke Testing
@@ -106,7 +106,7 @@ This file captures critical technical trade-offs, architecture decisions, review
   - **Open-Meteo:** HTTP 200 OK live weather retrieval for Peshawar (`34.0151, 71.5249`) returning 9.7°C, Clear Sky, `isRaining: false`.
   - **Google Places API (New):** HTTP 200 OK for Sethi House (`ChIJz2xI2I_T2jgRPv0I2UisKzU`), resolving rating 4.5, 73 reviews, and OPERATIONAL status.
   - **Google Places Photos API (New):** HTTP 200 OK with `skipHttpRedirect=true`, fetching direct CDN photo media URI with photographer attribution preserved.
-  - **Google Maps Data Compliance:** In-memory caching with 24-hour TTL (`placesCache` and `photoMediaCache`), strictly satisfying Google's requirement of $<30$ days maximum caching. No permanent disk or database storage. Photographer attribution rendered in UI.
+  - **Google Maps Data Compliance:** Place IDs stored permanently per explicit exemption. In-memory ephemeral caching for basic place attributes with 24-hour TTL (`placesCache`), strictly satisfying Google's requirement of $<30$ days maximum caching. Zero caching of photo references or CDN photo URLs (`photoMediaCache` removed). Zero caching of Google Routes telemetry. Photographer attribution rendered in UI.
   - **Google Routes API:** HTTP 200 OK live `computeRoutes` returning 3.6 km in 13 minutes with field mask optimization.
   - **Vertex AI with ADC:** `@google/genai` v3.12.0 using `gemini-3.5-flash-lite`, successfully executing 5 tool calls with thought signatures preserved.
   - **TransPeshawar Zu BRT:** Validated official July 2025 distance-based fare tariff across all corridor zones.
