@@ -8,13 +8,15 @@ import {
   Check,
   Route,
   Coins,
-  CloudRain
+  CloudRain,
+  AlertCircle
 } from 'lucide-react';
 import { Itinerary, PlanResponse, PlanRequest } from '../types';
 import { AiAttributionBadge } from '../components/common/AiAttributionBadge';
 import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
-import { DestinationTimelineCard } from '../components/itinerary/DestinationTimelineCard';
+import { DestinationTimelineCard, formatDuration } from '../components/itinerary/DestinationTimelineCard';
 import { DestinationModal } from '../components/common/DestinationModal';
+import { getExperienceByIdSync } from '../utils/experiences';
 
 interface ResultsProps {
   planResponse?: PlanResponse | null;
@@ -24,23 +26,48 @@ interface ResultsProps {
 }
 
 /**
- * Short, clean, destination-based plan titles
+ * Short, clean, destination-based plan titles reflecting actual activities and transit
  */
 function getShortPlanTitle(itinerary: Itinerary, idx: number): string {
-  let title = itinerary.title
+  let rawTitle = itinerary.title
     .replace(/^Day Plan \d+:\s*/i, '')
     .replace(/^Plan \d+:\s*/i, '')
     .trim();
 
-  // If title is too generic or verbose, derive a punchy title
-  if (!title || title.length > 36) {
-    if (itinerary.theme === 'cultural_heritage') title = 'Old City & Heritage';
-    else if (itinerary.theme === 'culinary_and_social') title = 'Food & Chai Walk';
-    else if (itinerary.theme === 'family_comfort') title = 'Peshawar Leisure';
-    else if (itinerary.theme === 'compact_explorer') title = 'Peshawar Highlights';
-    else title = `Plan 0${idx + 1}`;
+  // If title is already punchy and authentic (and does not mislabel walks), use it
+  if (rawTitle && rawTitle.length <= 38 && !rawTitle.toLowerCase().includes('day plan')) {
+    return rawTitle;
   }
-  return title;
+
+  const stops = itinerary.stops || [];
+  const hasBrt = stops.some((s) => s.transitFromPrevious?.mode === 'brt');
+  const allWalking =
+    stops.length > 1 && stops.every((s) => !s.transitFromPrevious || s.transitFromPrevious.mode === 'walking');
+  const categories = stops.map((s) => s.category);
+  const hasFood = categories.includes('food');
+  const hasHeritage = categories.includes('heritage');
+  const hasCraft = categories.includes('craft');
+  const hasNature = categories.includes('nature') || categories.includes('recreation');
+
+  const transitSuffix = hasBrt ? ' via Zu BRT' : allWalking ? ' (Walk)' : '';
+
+  if (hasHeritage && hasFood) {
+    return `Heritage & Flavors${transitSuffix}`;
+  }
+  if (hasFood) {
+    return `Peshawar Food Trail${transitSuffix}`;
+  }
+  if (hasCraft) {
+    return `Artisans & Bazaars${transitSuffix}`;
+  }
+  if (hasNature) {
+    return `Gardens & Promenades${transitSuffix}`;
+  }
+  if (hasHeritage) {
+    return `Historic Walled City${transitSuffix}`;
+  }
+
+  return rawTitle.length <= 36 ? rawTitle : `Peshawar Plan 0${idx + 1}`;
 }
 
 /**
@@ -155,8 +182,6 @@ export const Results: React.FC<ResultsProps> = ({
         {options.map((opt, idx) => {
           const isSelected = selectedOptionIndex === idx;
           const themeTag = getThemeTag(opt.theme);
-          const durationHours = Math.floor(opt.totalDurationMinutes / 60);
-          const durationMins = opt.totalDurationMinutes % 60;
           const shortTitle = getShortPlanTitle(opt, idx);
           const shortSummary = getShortPlanSummary(opt);
 
@@ -165,10 +190,10 @@ export const Results: React.FC<ResultsProps> = ({
               key={opt.id}
               type="button"
               onClick={() => setSelectedOptionIndex(idx)}
-              className={`text-left p-5 sm:p-6 rounded-3xl transition-all duration-200 border cursor-pointer relative flex flex-col justify-between font-sans ${
+              className={`group text-left p-5 sm:p-6 rounded-3xl transition-all duration-200 border cursor-pointer relative flex flex-col justify-between font-sans select-none ${
                 isSelected
                   ? 'bg-white border-[#1A73E8] shadow-md ring-2 ring-[#1A73E8]/20'
-                  : 'bg-white/80 hover:bg-white border-stone-200/90 hover:border-stone-300 shadow-xs'
+                  : 'bg-stone-50/70 hover:bg-white border-stone-200/90 hover:border-[#1A73E8]/80 shadow-2xs hover:shadow-md hover:-translate-y-0.5'
               }`}
             >
               <div className="space-y-3 w-full">
@@ -184,20 +209,21 @@ export const Results: React.FC<ResultsProps> = ({
                   </div>
 
                   {isSelected ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#E8F0FE] text-[#1A73E8] font-sans">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#E8F0FE] text-[#1A73E8] font-sans ring-1 ring-[#1A73E8]/20 shadow-2xs">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Selected</span>
+                      <span>Active schedule</span>
                     </span>
                   ) : (
-                    <span className="text-xs font-semibold text-stone-400 group-hover:text-stone-700 font-sans">
-                      Select plan
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-stone-700 border border-stone-300 group-hover:bg-[#1A73E8] group-hover:text-white group-hover:border-[#1A73E8] transition-all font-sans shadow-2xs">
+                      <span>View this plan</span>
+                      <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                   )}
                 </div>
 
                 {/* Plan Name & Summary */}
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-stone-900 font-sans tracking-tight">
+                  <h3 className="text-lg sm:text-xl font-bold text-stone-900 font-sans tracking-tight group-hover:text-[#1A73E8] transition-colors">
                     {shortTitle}
                   </h3>
                   <p className="text-xs sm:text-sm text-stone-600 line-clamp-2 mt-1 leading-relaxed font-sans">
@@ -223,9 +249,24 @@ export const Results: React.FC<ResultsProps> = ({
                 <div>
                   <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider block font-sans">Duration</span>
                   <span className="font-extrabold text-stone-900 text-base sm:text-lg font-sans">
-                    {durationHours}h {durationMins > 0 ? `${durationMins}m` : ''}
+                    {formatDuration(opt.totalDurationMinutes)}
                   </span>
                 </div>
+              </div>
+
+              {/* Bottom selection feedback */}
+              <div className="mt-3 pt-2 text-[11px] flex items-center justify-between border-t border-stone-100/70 w-full font-sans">
+                {isSelected ? (
+                  <>
+                    <span className="font-bold text-[#1A73E8]">Currently viewing schedule below</span>
+                    <span className="w-2 h-2 rounded-full bg-[#1A73E8] animate-pulse" />
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium text-stone-500 group-hover:text-[#1A73E8] transition-colors">Click to switch to this plan</span>
+                    <span className="font-bold text-stone-400 group-hover:text-[#1A73E8] transition-colors">Switch view →</span>
+                  </>
+                )}
               </div>
             </button>
           );
@@ -255,17 +296,38 @@ export const Results: React.FC<ResultsProps> = ({
                     </h2>
                   </div>
                   <p className="text-xs sm:text-sm text-stone-500 mt-0.5 font-sans">
-                    {activeItinerary.stops.length} stops across Peshawar • {Math.floor(activeItinerary.totalDurationMinutes / 60)} hours total
+                    {activeItinerary.stops.length} stops across Peshawar • {formatDuration(activeItinerary.totalDurationMinutes)} total
                   </p>
                 </div>
 
-                {/* Important schedule context / accessibility badge */}
-                {activeItinerary.accessibilityVerified && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-medium border border-emerald-200/60 self-start sm:self-auto font-sans">
-                    <Check className="w-3.5 h-3.5 text-[#0F9D58]" />
-                    <span>Step-free routes checked</span>
-                  </div>
-                )}
+                {/* Truthful Accessibility Status (Distinguishes between checked and step-free satisfied) */}
+                {(() => {
+                  const inaccessibleStops = activeItinerary.stops.filter((s) => {
+                    if (s.isWheelchairAccessible !== undefined) return !s.isWheelchairAccessible;
+                    const exp = getExperienceByIdSync(s.experienceId);
+                    if (exp) return !exp.accessibility.wheelchairAccessible;
+                    return s.experienceId === 'exp_sethi_house' || s.experienceName.toLowerCase().includes('sethi');
+                  });
+                  const isTrulyStepFree =
+                    activeItinerary.isStepFree !== undefined
+                      ? activeItinerary.isStepFree
+                      : inaccessibleStops.length === 0;
+
+                  return isTrulyStepFree ? (
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200/70 self-start sm:self-auto font-sans shadow-2xs">
+                      <Check className="w-3.5 h-3.5 text-[#0F9D58]" />
+                      <span>Step-free verified (all stops accessible)</span>
+                    </div>
+                  ) : (
+                    <div
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-900 text-xs font-semibold border border-amber-200/80 self-start sm:self-auto font-sans shadow-2xs"
+                      title={activeItinerary.accessibilitySummary || 'Contains historical steps or stairs'}
+                    >
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Accessibility checked • Historical stairs present</span>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Simplified Photography-First Timeline (Clickable cards) */}
@@ -298,6 +360,16 @@ export const Results: React.FC<ResultsProps> = ({
                         toolActivitySummary={toolActivitySummary}
                       />
                     </div>
+
+                    {/* Accessibility Verification Summary */}
+                    {activeItinerary.accessibilitySummary && (
+                      <div className="space-y-1">
+                        <p className="font-bold text-stone-800">Accessibility evaluation:</p>
+                        <p className="text-stone-600 leading-relaxed">
+                          {activeItinerary.accessibilitySummary}
+                        </p>
+                      </div>
+                    )}
 
                     {/* Curator Notes */}
                     {activeItinerary.curatorNote && (
@@ -383,7 +455,7 @@ export const Results: React.FC<ResultsProps> = ({
               <div className="flex items-center justify-between">
                 <span>Total time:</span>
                 <span className="font-semibold text-stone-900 font-sans">
-                  {Math.floor(activeItinerary.totalDurationMinutes / 60)}h {activeItinerary.totalDurationMinutes % 60}m
+                  {formatDuration(activeItinerary.totalDurationMinutes)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -395,7 +467,7 @@ export const Results: React.FC<ResultsProps> = ({
             </div>
 
             {/* Prominent Primary Action: Start Journey */}
-            <div className="pt-2 space-y-2">
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => onSelectItineraryForJourney(activeItinerary)}
@@ -403,14 +475,6 @@ export const Results: React.FC<ResultsProps> = ({
               >
                 <span>Start journey</span>
                 <ArrowRight className="w-5 h-5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onBackToPlan}
-                className="w-full py-2 text-xs text-stone-500 hover:text-[#1A73E8] font-semibold text-center transition-colors cursor-pointer font-sans"
-              >
-                Edit plan
               </button>
             </div>
           </div>

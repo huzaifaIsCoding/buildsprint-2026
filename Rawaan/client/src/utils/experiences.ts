@@ -73,3 +73,11 @@ export async function getExperienceById(id: string): Promise<Experience | null> 
 
   return null;
 }
+
+/**
+ * Synchronous lookup from memory cache if already prefetched.
+ */
+export function getExperienceByIdSync(id: string): Experience | null {
+  if (!id) return null;
+  return experienceCache.get(id) || null;
+}

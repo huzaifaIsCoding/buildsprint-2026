@@ -179,7 +179,7 @@ export function calculateTransitOptions(
     if (isFeasibleWalk) {
       options.push({
         mode: 'walking',
-        modeName: 'Heritage Pedestrian Walk',
+        modeName: 'Walking',
         distanceKm: roadDistanceKm,
         durationMinutes: Math.max(5, walkMinutes),
         estimatedCostPKR: 0,
@@ -192,15 +192,15 @@ export function calculateTransitOptions(
     }
   }
 
-  // 2. Zu Peshawar BRT Option
+  // 2. Zu Peshawar BRT Option (Only feasible when boarding and alighting stations are distinct)
   const originStation = findNearestBrtStation(origin.lat, origin.lng);
   const destStation = findNearestBrtStation(destination.lat, destination.lng);
 
   const walkToOriginBrt = calculateDistanceKm(origin.lat, origin.lng, originStation.lat, originStation.lng);
   const walkFromDestBrt = calculateDistanceKm(destination.lat, destination.lng, destStation.lat, destStation.lng);
 
-  // BRT makes sense if travel distance is over 1.5 km or crosses clusters
-  if (roadDistanceKm >= 1.2 || origin.area !== destination.area) {
+  // BRT makes sense if stations are distinct AND distance is over 1.2 km or crosses clusters
+  if (originStation.id !== destStation.id && (roadDistanceKm >= 1.2 || origin.area !== destination.area)) {
     const zonesTraveled = Math.abs(destStation.zone - originStation.zone);
     const brtRideMinutes = Math.max(10, zonesTraveled * 4 + 6);
     const accessMinutes = Math.round((walkToOriginBrt + walkFromDestBrt) * 12) + 5; // buffer for boarding
@@ -218,7 +218,7 @@ export function calculateTransitOptions(
 
     options.push({
       mode: 'brt',
-      modeName: 'Zu Peshawar BRT (Rapid Transit)',
+      modeName: 'Zu BRT',
       distanceKm: roadDistanceKm,
       durationMinutes: totalBrtTime,
       estimatedCostPKR: totalGroupFare,
@@ -238,7 +238,7 @@ export function calculateTransitOptions(
 
   options.push({
     mode: 'ride_hailing',
-    modeName: 'Door-to-Door Ride / Family Rickshaw',
+    modeName: 'Rickshaw',
     distanceKm: roadDistanceKm,
     durationMinutes: directRideMinutes,
     estimatedCostPKR: rideCost,
@@ -280,7 +280,7 @@ export async function calculateTransitOptionsAsync(
     if (isFeasibleWalk) {
       options.push({
         mode: 'walking',
-        modeName: 'Heritage Pedestrian Walk',
+        modeName: 'Walking',
         distanceKm: walkRoute.distanceKm,
         durationMinutes: Math.max(5, walkMinutes),
         estimatedCostPKR: 0,
@@ -293,13 +293,13 @@ export async function calculateTransitOptionsAsync(
     }
   }
 
-  // 2. Zu Peshawar BRT Option
+  // 2. Zu Peshawar BRT Option (Only feasible when boarding and alighting stations are distinct)
   const originStation = findNearestBrtStation(origin.lat, origin.lng);
   const destStation = findNearestBrtStation(destination.lat, destination.lng);
   const walkToOriginBrt = calculateDistanceKm(origin.lat, origin.lng, originStation.lat, originStation.lng);
   const walkFromDestBrt = calculateDistanceKm(destination.lat, destination.lng, destStation.lat, destStation.lng);
 
-  if (roadDistanceKm >= 1.2 || origin.area !== destination.area) {
+  if (originStation.id !== destStation.id && (roadDistanceKm >= 1.2 || origin.area !== destination.area)) {
     const zonesTraveled = Math.abs(destStation.zone - originStation.zone);
     const brtRideMinutes = Math.max(10, zonesTraveled * 4 + 6);
     const accessMinutes = Math.round((walkToOriginBrt + walkFromDestBrt) * 12) + 5;
@@ -317,7 +317,7 @@ export async function calculateTransitOptionsAsync(
 
     options.push({
       mode: 'brt',
-      modeName: 'Zu Peshawar BRT (Rapid Transit)',
+      modeName: 'Zu BRT',
       distanceKm: roadDistanceKm,
       durationMinutes: totalBrtTime,
       estimatedCostPKR: totalGroupFare,
@@ -336,7 +336,7 @@ export async function calculateTransitOptionsAsync(
 
   options.push({
     mode: 'ride_hailing',
-    modeName: 'Door-to-Door Ride / Family Rickshaw',
+    modeName: 'Rickshaw',
     distanceKm: roadDistanceKm,
     durationMinutes: driveRoute.durationMinutes,
     estimatedCostPKR: rideCost,

@@ -773,6 +773,41 @@ In Stage 4.10, Rawaan executed a rapid, surgical UX refinement targeting cogniti
    - Verified across desktop (`1280x900`) and mobile (`375x812`) viewports with updated screenshots saved to `docs/screenshots/refined-desktop-results.png` and `docs/screenshots/refined-mobile-results.png`.
    - Client build verified clean in 3.69s with zero errors.
 
+---
+
+## Stage 4.11 Strategic Review: Targeted Corrections & Routing Integrity
+
+### 1. Advisor Assessment & Alignment
+In Stage 4.11, Rawaan addressed critical visual corrections and underlying data inconsistencies identified during product review, ensuring uncompromising truth in advertising and mathematical integrity:
+
+1. **Accessibility Truthfulness (Checked vs Satisfied)**:
+   - **Problem:** Plans containing Sethi House (a multi-story 19th-century haveli with steep basement stairs) previously showed a green checkmark stating *"Step-free routes checked"*, giving users the false impression the entire route was wheelchair/stroller accessible.
+   - **Resolution:** Added `isStepFree` to `Itinerary` and `isWheelchairAccessible` to `ItineraryStop`. When accessibility is requested, the system verifies accessibility constraints; when physical barriers (e.g. historical stairs) exist, the UI displays an informative amber badge: *"Accessibility checked • Historical stairs present"* alongside specific venue notes. When all venues are genuinely step-free, it displays green *"Step-free verified"*.
+2. **Zu BRT Station Routing Integrity**:
+   - **Problem:** In certain multi-stop plans within the same cluster (e.g. Saddar or Old City), transit legs occasionally showed identical boarding and alighting stations (e.g. `Malik Saad Shaheed Station → Malik Saad Shaheed Station`).
+   - **Resolution:** Corrected at source in `server/src/data/transit.ts` (`calculateTransitOptions` and `calculateTransitOptionsAsync`). A Zu BRT transit option is only generated if `originStation.id !== destStation.id`. Short intra-cluster hops default appropriately to Walking or Rickshaw, preserving authentic travel durations and fare math.
+3. **Dynamic, Accurate Plan Titles**:
+   - **Problem:** Plan 01 was previously displaying static fallback titles like *"Food & Chai Walk"* even when the itinerary was focused on heritage havelis, museums, and Zu BRT transit.
+   - **Resolution:** Implemented `getShortPlanTitle` which inspects the actual stop composition and primary transit modes (e.g., *"Heritage & Flavors via Zu BRT"* or *"Bazaars & Artisans Walk"*).
+4. **Interactive Comparison Cards & Duplicate Link Removal**:
+   - Transformed the unselected plan card into a visibly selectable interactive element with hover elevation, border accents, a *"View this plan"* badge, and a click-to-switch footer.
+   - Removed duplicate *"Edit plan"* link beneath the sticky sidebar *"Start journey"* CTA.
+5. **Transit Labels, Duration Formatting & Category Badges**:
+   - Normalized transit labels to crisp, concise terms: `Zu BRT`, `Walking`, and `Rickshaw`.
+   - Durations are formatted into readable hours and minutes across headers, timeline stops, and transit legs.
+   - Removed redundant category tags from individual destination cards to maintain photographic focus.
+6. **Navbar Weather Polish & Periodic Refresh**:
+   - Enhanced the navbar weather pill with subtle active rings, DevFest gradient accents, live status indicator, and manual refresh with animation.
+   - Set a 10-minute cache TTL and background timer in `useWeather.ts` to keep forecasts up to date without redundant fetches.
+7. **Simulated Offer & Modeled Operational Disclaimers**:
+   - Clearly disclaimed demo partner offers (*"Simulated Partner Offer (Demo)"*) and venue hours (*"Estimated operational details (modeled for demonstration)"*), upholding ethical AI and data transparency.
+
+### 2. Verification Artifacts & Build Health
+- Both client and server compile cleanly with 0 TypeScript or lint errors.
+- Visual inspection via Playwright confirmed responsive parity across desktop (1280x900) and mobile (375x812).
+- Fresh screenshots captured and saved to `docs/screenshots/05-desktop-results.png`, `docs/screenshots/05-mobile-results.png`, `docs/screenshots/refined-desktop-results.png`, and `docs/screenshots/refined-mobile-results.png`.
+
+
 
 
 

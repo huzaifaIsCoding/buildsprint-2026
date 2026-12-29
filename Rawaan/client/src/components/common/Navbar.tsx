@@ -80,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={() => handleNavClick('plan')}
             className={`relative px-4 py-2 text-sm font-semibold transition-colors cursor-pointer select-none group ${
-              activeTab === 'plan'
+              activeTab === 'plan' || activeTab === 'results'
                 ? 'text-gray-950 font-bold'
                 : 'text-gray-600 hover:text-gray-950'
             }`}
@@ -88,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>Plan a day</span>
             <span
               className={`absolute bottom-0 left-2.5 right-2.5 h-[2.5px] rounded-full transition-all duration-200 ${
-                activeTab === 'plan'
+                activeTab === 'plan' || activeTab === 'results'
                   ? 'bg-[#1A73E8] opacity-100 scale-x-100'
                   : 'bg-gray-300 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
               }`}
@@ -172,7 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={() => handleNavClick('plan')}
             className={`w-full text-left px-4 py-2.5 rounded-xl text-base font-medium transition-colors flex items-center gap-3 ${
-              activeTab === 'plan'
+              activeTab === 'plan' || activeTab === 'results'
                 ? 'bg-gray-100 text-gray-950 font-bold'
                 : 'text-gray-700 hover:bg-gray-50'
             }`}

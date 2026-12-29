@@ -20,6 +20,8 @@
 | **Stage 4.7** | **Targeted Plan Page Refinement** | **Completed** | Effortless travel questionnaire layout (5 natural questions: Who's coming?, What do you enjoy?, What's your budget?, When are you going?, Make it your own), removed preset cards and verification pill, removed full footer from Plan, desktop live trip summary sidebar + mobile sticky planning bar, manual budget input + slider, colorful interest cards, truthful engine loading feedback, Playwright verified |
 | **Stage 4.8** | **Plan Page Polish & Controls Refinement** | **Completed** | Simplified interest cards (concise descriptions, uniform min-height, colorful icons), comma-formatted budget input without native stepper arrows, optional compact travel style pills, simplified trip summary, visit-date synchronized weather badge, removed redundant navbar CTA, strict categorized error handling, desktop & mobile Playwright verified |
 | **Stage 4.9** | **Targeted Results Page Refinement** | **Completed** | Transformed technical AI report into welcoming travel planning experience: side-by-side day plan comparison cards highlighting key differentiators, selected plan schedule display, photography-first timeline with clean transit connectors, desktop sticky trip/budget summary + mobile action bar, progressive disclosure for AI attribution & checks, full footer removed on Results, Playwright verified |
+| **Stage 4.10** | **Results Simplification & Navbar Weather** | **Completed** | Clutter removal, simplified clickable destination cards, shared destination details modal, dynamic navbar weather pill & popover with singleton cache, unified Plus Jakarta Sans typography, Playwright verified |
+| **Stage 4.11** | **Targeted Results & Routing Corrections** | **Completed** | Navbar "Plan a day" active highlighting on Results, elevated weather pill styling with 10-min TTL refresh, interactive selectable unselected plan cards, removed duplicate edit link, concise transit labels (Zu BRT, Walking, Rickshaw), accurate duration formatting (hr & min), honest accessibility distinction (checked vs satisfied), BRT identical station root-cause fix, dynamic destination-aware plan titles, demo offer labels, Playwright verified |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -721,6 +723,42 @@
    - Inspected desktop (`1280x900`) and mobile (`375x812`) viewports.
    - Verified weather popover toggle, destination modal opening and closing, plan switching (Plan 01 ↔ Plan 02), and "Start journey" navigation to `/journey`.
    - Updated screenshots saved to `docs/screenshots/refined-desktop-results.png`, `docs/screenshots/refined-mobile-results.png`, and `docs/screenshots/05-desktop-results.png`.
+
+---
+
+## Stage 4.11: Targeted Results & Routing Corrections
+
+### Key Refinements Completed:
+1. **Navbar Navigation & Active State Alignment (`client/src/components/common/Navbar.tsx`)**:
+   - Highlighted *"Plan a day"* tab with active border and indicator bar when viewing the Results page (`activeTab === 'plan' || activeTab === 'results'`) on both desktop navigation and the mobile slide-out drawer.
+2. **Elevated Weather Pill Styling & Periodic Cache Invalidation (`client/src/components/common/NavbarWeather.tsx`, `client/src/utils/useWeather.ts`)**:
+   - Redesigned weather pill with subtle borders, active ring highlights when open, and responsive hover scaling.
+   - Elevated popover dropdown with DevFest accent bar, live badge indicator, manual refresh action with spin animation, and metric cards for humidity and wind speed.
+   - Implemented a 10-minute cache TTL (`WEATHER_CACHE_TTL_MS = 600000`) and background interval timer in `useWeather.ts` to ensure periodic updates while preventing duplicate in-flight network requests.
+3. **Interactive Selectable Plan Cards (`client/src/pages/Results.tsx`)**:
+   - Made unselected comparison cards clearly actionable with interactive visual feedback: hover lift, border highlight, a prominent *"View this plan"* CTA badge, and a bottom *"Click to switch to this plan"* prompt.
+4. **Duplicate Link Removal**:
+   - Removed the redundant *"Edit plan"* text link below the prominent *"Start journey"* button in the desktop sticky summary sidebar, leaving a single clear "Edit preferences" secondary action.
+5. **Concise Transit Labels & Accurate Duration Formatting (`client/src/components/itinerary/DestinationTimelineCard.tsx`, `server/src/data/transit.ts`)**:
+   - Shortened transit mode names to concise, standard terms: `Zu BRT`, `Walking`, and `Rickshaw`.
+   - Formatted all schedule durations consistently into readable hours and minutes (e.g. `5 hr 18 min total`, `1 hr 20 min`, `45 min`).
+   - Removed redundant category badges (`HERITAGE`, `FOOD`, etc.) from destination cards.
+6. **Accessibility Truthfulness: Checked vs Satisfied (`server/src/engine/planner.ts`, `client/src/pages/Results.tsx`)**:
+   - Investigated why "Step-free routes checked" was displayed on routes containing inaccessible havelis such as Sethi House.
+   - Added `isStepFree` to `Itinerary` and `isWheelchairAccessible` / `isElderlyFriendly` to `ItineraryStop`. Evaluated whether all stops in a route satisfy step-free criteria.
+   - Results page now truthfully distinguishes between accessibility checks running vs step-free criteria being satisfied: displays amber badge *"Accessibility checked • Historical stairs present"* with exact notes when stairs are present, and green *"Step-free verified"* only when all stops are fully accessible.
+7. **Zu BRT Identical Boarding/Alighting Root-Cause Fix (`server/src/data/transit.ts`)**:
+   - Corrected BRT routing generator condition at the source: `if (originStation.id !== destStation.id && (roadDistanceKm >= 1.2 || origin.area !== destination.area))`.
+   - Prevents identical boarding and alighting stations for close intra-cluster stops, calculating realistic fares, durations, and routes without masking data.
+8. **Context-Aware Dynamic Plan Titles (`client/src/pages/Results.tsx`)**:
+   - Replaced misleading static titles (such as "Food & Chai Walk" on heritage/BRT plans) with a dynamic title generator `getShortPlanTitle` inspecting actual stop categories and transit modes (e.g. *"Heritage & Flavors via Zu BRT"*).
+9. **Simulated & Estimated Data Transparency (`client/src/components/common/DestinationModal.tsx`)**:
+   - Clearly labeled simulated promotional offers with *"Simulated Partner Offer (Demo)"* and operational details with *"Estimated operational details (modeled for demonstration)"*.
+10. **Playwright Visual Verification & Deliverables**:
+    - Inspected desktop (`1280x900`) and mobile (`375x812`) viewports using Playwright.
+    - Verified proper duration formatting, concise transit pills, amber accessibility notice, interactive plan card switching, and active navbar indicators.
+    - Updated screenshots saved to `docs/screenshots/05-desktop-results.png`, `docs/screenshots/05-mobile-results.png`, `docs/screenshots/refined-desktop-results.png`, and `docs/screenshots/refined-mobile-results.png`.
+
 
 
 

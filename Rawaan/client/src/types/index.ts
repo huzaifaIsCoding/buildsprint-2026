@@ -149,6 +149,8 @@ export interface ItineraryStop {
   netCostPKR: number;
   indoorOutdoor: IndoorOutdoorType;
   accessibilityNotes: string;
+  isWheelchairAccessible?: boolean;
+  isElderlyFriendly?: boolean;
   activityDescription: string;
   insiderTip: string;
   transitFromPrevious?: TransitOption;
@@ -170,6 +172,7 @@ export interface Itinerary {
   remainingBudgetPKR: number;
   totalDurationMinutes: number;
   accessibilityVerified: boolean;
+  isStepFree?: boolean;
   accessibilitySummary: string;
   tradeOffs: {
     pros: string[];

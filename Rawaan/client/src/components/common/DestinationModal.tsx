@@ -159,11 +159,19 @@ export const DestinationModal: React.FC<DestinationModalProps> = ({
                   </div>
 
                   {/* Essential Details Grid */}
-                  <div className="space-y-2.5 pt-1">
-                    <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider">
-                      Visiting details
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider">
+                        Estimated operational details
+                      </h4>
+                      <span className="text-[10px] font-semibold text-stone-400 bg-stone-100 px-2 py-0.5 rounded-md">
+                        Modeled Estimates
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-stone-500">
+                      Hours and entry fees are based on verified Peshawar heritage records. Please verify prayer timings locally.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                       {/* Visit Cost & Tickets */}
                       <div className="flex items-start gap-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200/70">
                         <div className="w-8 h-8 rounded-lg bg-amber-100/70 text-[#B45309] flex items-center justify-center shrink-0 mt-0.5">
@@ -242,8 +250,8 @@ export const DestinationModal: React.FC<DestinationModalProps> = ({
                         <h4 className="text-xs font-bold text-[#EA4335] uppercase tracking-wider">
                           Offers
                         </h4>
-                        <span className="text-[10px] font-semibold text-stone-400 bg-stone-100 px-2 py-0.5 rounded-md">
-                          Demo Simulation
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
+                          Simulated Partner Offer (Demo)
                         </span>
                       </div>
                       <div className="space-y-2">

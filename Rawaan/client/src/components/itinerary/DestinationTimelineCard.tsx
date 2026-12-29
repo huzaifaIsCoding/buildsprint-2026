@@ -10,6 +10,33 @@ export interface DestinationTimelineCardProps {
   showTransit?: boolean;
 }
 
+/**
+ * Clean everyday duration formatter (e.g. 90m -> 1 hr 30 min, 45m -> 45 min)
+ */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} hr`;
+  return `${h} hr ${m} min`;
+}
+
+/**
+ * Shorten transport labels to Zu BRT, Walking and Rickshaw
+ */
+function getShortTransportLabel(mode?: string, modeName?: string): string {
+  if (mode === 'brt' || modeName?.toLowerCase().includes('brt')) return 'Zu BRT';
+  if (mode === 'walking' || modeName?.toLowerCase().includes('walk')) return 'Walking';
+  if (
+    mode === 'ride_hailing' ||
+    modeName?.toLowerCase().includes('rickshaw') ||
+    modeName?.toLowerCase().includes('ride')
+  ) {
+    return 'Rickshaw';
+  }
+  return modeName || 'Transit';
+}
+
 export const DestinationTimelineCard: React.FC<DestinationTimelineCardProps> = ({
   stop,
   stopIndex,
@@ -21,6 +48,10 @@ export const DestinationTimelineCard: React.FC<DestinationTimelineCardProps> = (
     name: stop.experienceName,
     category: stop.category
   });
+
+  const transitLabel = stop.transitFromPrevious
+    ? getShortTransportLabel(stop.transitFromPrevious.mode, stop.transitFromPrevious.modeName)
+    : '';
 
   return (
     <div className="space-y-3 font-sans">
@@ -36,10 +67,10 @@ export const DestinationTimelineCard: React.FC<DestinationTimelineCardProps> = (
               <Bus className="w-3.5 h-3.5 text-[#1A73E8]" />
             )}
             <span className="font-semibold text-stone-900 font-sans">
-              {stop.transitFromPrevious.modeName}
+              {transitLabel}
             </span>
             <span className="text-stone-300">•</span>
-            <span className="font-sans">{stop.transitFromPrevious.durationMinutes} min</span>
+            <span className="font-sans">{formatDuration(stop.transitFromPrevious.durationMinutes)}</span>
             <span className="text-stone-300">•</span>
             {stop.transitFromPrevious.estimatedCostPKR > 0 ? (
               <span className="font-semibold text-stone-900 font-sans">
@@ -99,20 +130,14 @@ export const DestinationTimelineCard: React.FC<DestinationTimelineCardProps> = (
             <div className="flex items-center gap-1.5 text-xs text-stone-600 bg-stone-50 px-2 py-0.5 rounded-lg border border-stone-200/60 font-sans self-start sm:self-auto">
               <Clock className="w-3 h-3 text-stone-400" />
               <span className="font-bold text-stone-900">{stop.arrivalTime} – {stop.departureTime}</span>
-              <span className="text-stone-400">({stop.durationMinutes}m)</span>
+              <span className="text-stone-400">({formatDuration(stop.durationMinutes)})</span>
             </div>
           </div>
 
-          {/* Neighborhood & Category */}
-          <div className="flex items-center gap-2 text-xs text-stone-500 font-sans">
-            <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-semibold uppercase text-[10px]">
-              {stop.category}
-            </span>
-            <span className="text-stone-300">•</span>
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-stone-400" />
-              <span>{stop.area}</span>
-            </span>
+          {/* Neighborhood */}
+          <div className="flex items-center gap-1.5 text-xs text-stone-500 font-sans">
+            <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            <span className="font-medium text-stone-600">{stop.area}</span>
           </div>
 
           {/* Cost Row & Click prompt */}

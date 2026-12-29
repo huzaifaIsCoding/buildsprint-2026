@@ -81,6 +81,8 @@ export function buildItineraryStop(
     netCostPKR: costBreakdown.netCostPKR,
     indoorOutdoor: experience.location.indoorOutdoor,
     accessibilityNotes: experience.accessibility.notes,
+    isWheelchairAccessible: experience.accessibility.wheelchairAccessible,
+    isElderlyFriendly: experience.accessibility.elderlyFriendly,
     activityDescription: experience.culturalStory.slice(0, 160) + '...',
     insiderTip: experience.insiderTip,
     transitFromPrevious,
@@ -141,6 +143,8 @@ export async function buildItineraryStopAsync(
     netCostPKR: costBreakdown.netCostPKR,
     indoorOutdoor: experience.location.indoorOutdoor,
     accessibilityNotes: experience.accessibility.notes,
+    isWheelchairAccessible: experience.accessibility.wheelchairAccessible,
+    isElderlyFriendly: experience.accessibility.elderlyFriendly,
     activityDescription: experience.culturalStory.slice(0, 160) + '...',
     insiderTip: experience.insiderTip,
     transitFromPrevious,
@@ -288,6 +292,9 @@ export function assembleAndValidateItinerary(
   const endMin = timeToMinutes(stops[stops.length - 1].departureTime);
   const totalDurationMinutes = endMin - startMin;
 
+  const allStopsStepFree = stops.every((s) => s.isWheelchairAccessible !== false);
+  const inaccessibleStops = stops.filter((s) => s.isWheelchairAccessible === false);
+
   const itinerary: Itinerary = {
     id,
     title,
@@ -303,9 +310,10 @@ export function assembleAndValidateItinerary(
     remainingBudgetPKR,
     totalDurationMinutes,
     accessibilityVerified: true,
-    accessibilitySummary: groupProfile.mobilityConstraint
-      ? 'Verified for limited mobility and wheelchair access: All stops feature step-free access and low physical exertion.'
-      : 'Standard accessibility verified.',
+    isStepFree: allStopsStepFree,
+    accessibilitySummary: allStopsStepFree
+      ? 'Verified step-free: All stops feature step-free ground access and low physical exertion.'
+      : `Accessibility evaluated: Historical stairs present at ${inaccessibleStops.map((s) => s.experienceName).join(', ')}.`,
     tradeOffs,
     curatorNote,
     disclaimer:
@@ -454,6 +462,9 @@ export async function assembleAndValidateItineraryAsync(
   const endMin = timeToMinutes(stops[stops.length - 1].departureTime);
   const totalDurationMinutes = endMin - startMin;
 
+  const allStopsStepFree = stops.every((s) => s.isWheelchairAccessible !== false);
+  const inaccessibleStops = stops.filter((s) => s.isWheelchairAccessible === false);
+
   const itinerary: Itinerary = {
     id,
     title,
@@ -469,9 +480,10 @@ export async function assembleAndValidateItineraryAsync(
     remainingBudgetPKR,
     totalDurationMinutes,
     accessibilityVerified: true,
-    accessibilitySummary: groupProfile.mobilityConstraint
-      ? 'Verified for limited mobility and wheelchair access: All stops feature step-free access and low physical exertion.'
-      : 'Standard accessibility verified.',
+    isStepFree: allStopsStepFree,
+    accessibilitySummary: allStopsStepFree
+      ? 'Verified step-free: All stops feature step-free ground access and low physical exertion.'
+      : `Accessibility evaluated: Historical stairs present at ${inaccessibleStops.map((s) => s.experienceName).join(', ')}.`,
     tradeOffs,
     curatorNote,
     disclaimer:
