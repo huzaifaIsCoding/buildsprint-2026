@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, X, Home as HomeIcon, Compass, Calendar, MapPin, ArrowRight } from 'lucide-react';
+import { Menu, X, Home as HomeIcon, Compass, Calendar, MapPin } from 'lucide-react';
 import { RawaanBrandmark } from './CulturalGraphics';
 import { NavbarWeather } from './NavbarWeather';
 
@@ -114,18 +114,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </nav>
 
-        {/* Right CTA Button & Dynamic Weather - Right Anchored (CTA hidden on Plan and Results pages) */}
+        {/* Right Dynamic Weather - Right Anchored (Redundant CTA removed globally) */}
         <div className="hidden md:flex items-center gap-3 z-10 min-w-[140px] justify-end">
           <NavbarWeather />
-          {activeTab !== 'plan' && activeTab !== 'results' && (
-            <button
-              onClick={() => handleNavClick('plan')}
-              className="px-4.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap active:scale-[0.98] inline-flex items-center gap-1.5 font-sans"
-            >
-              <span>Plan my day</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
 
         {/* Mobile Header: Dynamic Weather + Hamburger Toggle */}
@@ -192,18 +183,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             <MapPin className="w-4.5 h-4.5 text-gray-500" />
             <span>My journey</span>
           </button>
-
-          {activeTab !== 'plan' && activeTab !== 'results' && (
-            <div className="pt-2 border-t border-gray-100">
-              <button
-                onClick={() => handleNavClick('plan')}
-                className="w-full text-center px-4 py-3 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-base transition-colors flex items-center justify-center gap-2"
-              >
-                <span>Plan my day</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
         </div>
       )}
     </header>

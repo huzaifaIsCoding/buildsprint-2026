@@ -22,6 +22,7 @@
 | **Stage 4.9** | **Targeted Results Page Refinement** | **Completed** | Transformed technical AI report into welcoming travel planning experience: side-by-side day plan comparison cards highlighting key differentiators, selected plan schedule display, photography-first timeline with clean transit connectors, desktop sticky trip/budget summary + mobile action bar, progressive disclosure for AI attribution & checks, full footer removed on Results, Playwright verified |
 | **Stage 4.10** | **Results Simplification & Navbar Weather** | **Completed** | Clutter removal, simplified clickable destination cards, shared destination details modal, dynamic navbar weather pill & popover with singleton cache, unified Plus Jakarta Sans typography, Playwright verified |
 | **Stage 4.11** | **Targeted Results & Routing Corrections** | **Completed** | Navbar "Plan a day" active highlighting on Results, elevated weather pill styling with 10-min TTL refresh, interactive selectable unselected plan cards, removed duplicate edit link, concise transit labels (Zu BRT, Walking, Rickshaw), accurate duration formatting (hr & min), honest accessibility distinction (checked vs satisfied), BRT identical station root-cause fix, dynamic destination-aware plan titles, demo offer labels, Playwright verified |
+| **Stage 4.12** | **My Journey Travel Companion Redesign** | **Completed** | Simple intuitive travel companion: prominent current stop hero card with actual spend logging, compact clickable timeline reusing DestinationTimelineCard & DestinationModal, simplified budget tracker & progress bar, warm "Something changed?" AI replanning card + modal with everyday English scenarios, clear revised plan review with cost/time impact, welcoming empty and completed states, global navbar CTA cleanup, Playwright verified |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -758,6 +759,50 @@
     - Inspected desktop (`1280x900`) and mobile (`375x812`) viewports using Playwright.
     - Verified proper duration formatting, concise transit pills, amber accessibility notice, interactive plan card switching, and active navbar indicators.
     - Updated screenshots saved to `docs/screenshots/05-desktop-results.png`, `docs/screenshots/05-mobile-results.png`, `docs/screenshots/refined-desktop-results.png`, and `docs/screenshots/refined-mobile-results.png`.
+
+---
+
+## Stage 4.12: My Journey Complete Travel Companion Redesign
+
+### Key Refinements Completed:
+1. **Primary Focus on Current Destination (`client/src/pages/Journey.tsx`)**:
+   - Transformed the current stop into a prominent hero card at the top of the journey schedule.
+   - Includes authentic photography, author attribution pill, scheduled visit timings with duration, neighborhood, planned group cost, and concise activity highlights.
+   - Integrated an inline spending input (pre-filled with the stop's estimated cost) and a prominent `"Complete stop & next"` button, allowing travelers to accurately log real spending stop-by-stop.
+2. **Simplified Journey Timeline with Component Reuse**:
+   - Reused `DestinationTimelineCard` and `DestinationModal` across the journey view.
+   - Clearly distinguishes between **Visited** (green check badge, visited pill), **Current stop** (blue badge, active pulse ring), and **Upcoming** destinations.
+   - Kept cards compact and clickable: clicking any stop immediately launches the shared `DestinationModal` with complete historical stories, facilities, and Google Maps directions.
+   - Avoided unnecessary completion buttons on future stops.
+   - Preserved all transit legs (`Zu BRT`, `Walking`, `Rickshaw` with duration, fare, and station information).
+3. **Streamlined Budget Tracking**:
+   - Two-column responsive desktop layout with sticky right sidebar.
+   - Clean financial summary: actual spent so far, remaining budget, and an intuitive progress bar that updates dynamically with every completed stop.
+4. **Welcoming AI Replanning ("Something changed?")**:
+   - Replaced the bulky dark replanning section with a warm, friendly card styled in Rawaan's cultural editorial aesthetic.
+   - Clean modal dialog featuring everyday English disruption scenarios:
+     - 🌧️ **Heavy rain** (`rain`) — "Switch to sheltered indoor spots"
+     - 🚪 **Venue closed** (`venue_closure`) — "Replace a closed landmark"
+     - 🚗 **Heavy traffic delay** (`traffic_congestion`) — "Adjust route to avoid traffic jams"
+     - 🎟️ **Offer unavailable** (`expired_offer`) — "Recalculate budget if voucher was rejected"
+     - 🌧️🚪 **Rain + closed venue** (`combined_rain_and_closure`) — "Handle rain and a closed stop together"
+   - Context-aware badge distinguishing live detected rain in Peshawar from traveler-reported situations.
+   - Clear revised plan review card showing why the plan changed, cost impact (`+PKR` / `-PKR`), time adjustment, and bulleted substitution list with explicit accept/decline controls.
+   - Preserves completed stops, actual spending, and journey progress during revisions.
+5. **Welcoming Journey States & Persistence**:
+   - **Empty State:** When visiting `/journey` without an active session, renders a warm greeting (*"Ready to explore Peshawar?"*), clear CTAs to plan a day or explore spots, and a *"Preview sample journey"* option for instant review.
+   - **Completed State:** Once all stops are visited, displays an accomplishment card celebrating the completed journey with a full budget and stop recap.
+   - **State Persistence:** Journey sessions remain persisted in `localStorage` across page reloads.
+   - Moved restart/reset controls into a secondary header action with a safety confirmation dialog.
+6. **Global Navbar Cleanup & Footer Suppression**:
+   - Removed the redundant *"Plan my day"* CTA button from the navbar globally across desktop and mobile menus, keeping navigation clean and centered.
+   - Suppressed the full footer on the Journey page in `App.tsx` (`activeTab !== 'journey'`), prioritizing mobile usability and preventing visual clutter.
+   - Removed duplicate weather indicators from the Journey body (relocated to the global navbar).
+7. **Playwright Visual Verification**:
+   - Inspected desktop (`1280x900`) and mobile (`375x812`) viewports.
+   - Verified empty state, sample journey loading, stop completion with spend logging, details modal launch, replanning modal execution, and revised plan review.
+   - Screenshots captured and saved to `docs/screenshots/06-desktop-journey.png`, `docs/screenshots/07-desktop-replan-proposal.png`, `docs/screenshots/08-mobile-journey.png`, `docs/screenshots/refined-desktop-journey.png`, `docs/screenshots/refined-desktop-journey-replan.png`, and `docs/screenshots/refined-mobile-journey.png`.
+
 
 
 

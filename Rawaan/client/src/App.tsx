@@ -232,8 +232,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Editorial Footer (Compact for Explore, Full for Home; omitted on Plan and Results) */}
-      {activeTab !== 'plan' && activeTab !== 'results' && (
+      {/* Editorial Footer (Compact for Explore, Full for Home; omitted on Plan, Results, and Journey) */}
+      {activeTab !== 'plan' && activeTab !== 'results' && activeTab !== 'journey' && (
         <Footer onNavigate={handleSelectTab} variant={activeTab === 'explore' ? 'compact' : 'full'} />
       )}
     </div>

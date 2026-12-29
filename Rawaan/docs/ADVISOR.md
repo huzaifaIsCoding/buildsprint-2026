@@ -807,6 +807,39 @@ In Stage 4.11, Rawaan addressed critical visual corrections and underlying data 
 - Visual inspection via Playwright confirmed responsive parity across desktop (1280x900) and mobile (375x812).
 - Fresh screenshots captured and saved to `docs/screenshots/05-desktop-results.png`, `docs/screenshots/05-mobile-results.png`, `docs/screenshots/refined-desktop-results.png`, and `docs/screenshots/refined-mobile-results.png`.
 
+---
+
+## Stage 4.12 Strategic Review: My Journey Complete Travel Companion Redesign
+
+### 1. Advisor Assessment & Alignment
+In Stage 4.12, Rawaan delivered its final major UI/UX refinement, transforming the Journey view from a technical monitoring dashboard into an effortless personal travel companion:
+
+1. **Active Travel Context & Immediate Actionability**:
+   - Rather than forcing an active traveler to decipher dense tables or engineering panels, the current destination is elevated into a prominent, welcoming hero card at the top.
+   - Travelers can record real expenditure at each stop with an inline input pre-filled with the estimated cost, keeping financial math and budget cushions continuously truthful.
+2. **Component Reusability & Timeline Clarity**:
+   - Seamlessly reused `DestinationTimelineCard` and `DestinationModal` across the journey timeline.
+   - Stops cleanly show visited, active, and upcoming states. Unnecessary completion buttons on future stops were eliminated, preventing accidental clicks while on the move.
+   - Clicking any stop opens the shared `DestinationModal` with rich historical context, facilities, Google Places ratings, and directions.
+3. **Budget Tracking & Progress Visualization**:
+   - Two-column responsive desktop layout (schedule on the left, sticky traveler assistant on the right).
+   - Replaced complex financial widgets with three essential metrics: Amount Spent, Budget Left, and a colorful visual progress bar.
+4. **Humanized AI Replanning ("Something changed?")**:
+   - Replaced the bulky dark-themed replanning lab with a warm, friendly card styled in Rawaan's cultural editorial aesthetic.
+   - Disruption options are presented in simple, everyday English (heavy rain, venue closed, traffic delays, offer issues, combined rain & closure), with clear badges distinguishing live weather conditions from traveler reports.
+   - The revised plan review presents transparent trade-offs: reason for change, cost impact, timing adjustments, and exact destination substitutions, backed by explicit accept/decline choices.
+   - During replanning, completed stops, actual spending, and journey progress are strictly preserved.
+5. **Polished State Handling & Global Cleanliness**:
+   - Implemented welcoming empty states (with a convenient sample preview option) and an accomplishment-celebrating completion state.
+   - Removed the redundant "Plan my day" CTA from the navbar globally across desktop and mobile, ensuring pure and balanced navigation.
+   - Suppressed the full footer on Journey in `App.tsx` to keep the traveling experience focused and unobstructed.
+
+### 2. Verification Artifacts & Build Health
+- Both client and server compile with 0 TypeScript or lint errors.
+- Visual inspection via Playwright confirmed responsive layout quality across desktop (1280x900) and mobile (375x812).
+- Fresh screenshots captured and saved to `docs/screenshots/06-desktop-journey.png`, `docs/screenshots/07-desktop-replan-proposal.png`, `docs/screenshots/08-mobile-journey.png`, `docs/screenshots/refined-desktop-journey.png`, `docs/screenshots/refined-desktop-journey-replan.png`, and `docs/screenshots/refined-mobile-journey.png`.
+
+
 
 
 
