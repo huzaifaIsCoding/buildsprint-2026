@@ -518,13 +518,13 @@ export const Plan: React.FC<PlanProps> = ({
                     role="switch"
                     aria-checked={mobilityConstraint}
                     onClick={() => setMobilityConstraint(!mobilityConstraint)}
-                    className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+                    className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 p-0.5 ${
                       mobilityConstraint ? 'bg-[#0F9D58]' : 'bg-stone-300'
                     }`}
                   >
                     <span
-                      className={`w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform absolute top-0.5 ${
-                        mobilityConstraint ? 'translate-x-5.5' : 'translate-x-0.5'
+                      className={`w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform block ${
+                        mobilityConstraint ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
                   </button>
@@ -801,13 +801,13 @@ export const Plan: React.FC<PlanProps> = ({
                     role="switch"
                     aria-checked={allowBrt}
                     onClick={() => setAllowBrt(!allowBrt)}
-                    className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+                    className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 p-0.5 ${
                       allowBrt ? 'bg-[#0F9D58]' : 'bg-stone-300'
                     }`}
                   >
                     <span
-                      className={`w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform absolute top-0.5 ${
-                        allowBrt ? 'translate-x-5.5' : 'translate-x-0.5'
+                      className={`w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform block ${
+                        allowBrt ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
                   </button>
