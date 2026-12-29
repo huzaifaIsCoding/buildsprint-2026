@@ -77,26 +77,40 @@ npm run dev:client    # Starts Vite dev server at http://localhost:5173
 
 ### Testing & Verification
 ```bash
-# Run comprehensive automated verification suite (87 tests)
-cd server && npm test
+# Run comprehensive automated verification suite (87 deterministic tests)
+npm test
+
+# Run live acceptance test suite against real Google APIs & Open-Meteo
+npm run test:live
 
 # Build client and server production bundles
 npm run build
 ```
+
+### Environment Configuration (`server/.env`)
+Copy `server/.env.example` to `server/.env` and configure your credentials:
 ```env
 PORT=3001
-GEMINI_API_KEY=your_gemini_api_key_or_vertex_adc
-GOOGLE_GENAI_USE_VERTEXAI=false
-GOOGLE_CLOUD_PROJECT=your-project-id
-GOOGLE_CLOUD_LOCATION=us-central1
+# Option A: Gemini Developer API Key (Google AI Studio)
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL_ID=gemini-3.5-flash-lite
+
+# Option B: Google Cloud Vertex AI (Application Default Credentials)
+# GOOGLE_GENAI_USE_VERTEXAI=true
+# GOOGLE_CLOUD_PROJECT=your-project-id
+# GOOGLE_CLOUD_LOCATION=global
+
+# Google Maps Platform APIs (Server-Side Only)
+GOOGLE_PLACES_API_KEY=your_google_places_api_key
+GOOGLE_ROUTES_API_KEY=your_google_routes_api_key
 ```
 
 ---
 
 ## 4. Stage Roadmap
 
-1. **Stage 1: Project Foundation (Current)** — Architecture, docs, stack scaffolding, build verification, and Git baseline.
-2. **Stage 2: Core Functionality & AI** — Structured Peshawar local dataset, Gemini function calling tools, deterministic itinerary generator & constraint validator.
-3. **Stage 3: UI/UX & Visual Identity** — Peshawar cultural design language, responsive multi-page layout, micro-interactions, and visual storytelling.
-4. **Stage 4: Integration & Refinement** — Disruption engine, live itinerary tracking, budget burndown, and end-to-end testing with Playwright.
-5. **Stage 5: Deployment & Hackathon Submission** — Containerization via Dockerfile, Google Cloud Run deployment, video walkthrough, and submission assets.
+1. **Stage 1: Project Foundation (Completed)** — Architecture, docs, stack scaffolding, build verification, and Git baseline.
+2. **Stage 2: Core Functionality & AI (Completed)** — Structured Peshawar local dataset, Gemini function calling tools, deterministic itinerary generator & constraint validator.
+3. **Stage 3: UI/UX & Visual Identity (Completed)** — Peshawar cultural design language, responsive multi-page layout, micro-interactions, and visual storytelling.
+4. **Stage 4: Real Data Integration & Functional Completion (Completed)** — Live Google Places (New), Google Routes directions v2, Open-Meteo live weather, TransPeshawar Zu BRT July 2025 fare schedule, Gemini 3.5 multi-turn tool calling with thought signature preservation, and 87/87 verification pass.
+5. **Stage 5: Deployment & Hackathon Submission (Pending)** — Containerization via Dockerfile, Google Cloud Run deployment, video walkthrough, and submission assets.

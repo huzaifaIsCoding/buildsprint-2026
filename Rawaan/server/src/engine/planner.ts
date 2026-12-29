@@ -1,5 +1,5 @@
 import { PESHAWAR_EXPERIENCES } from '../data/experiences';
-import { calculateTransitOptions, selectBestTransit } from '../data/transit';
+import { calculateTransitOptions, calculateTransitOptionsAsync, selectBestTransit } from '../data/transit';
 import {
   calculateGroupExperienceCost,
   checkOperatingHours,
@@ -48,6 +48,66 @@ export function buildItineraryStop(
   let transitFromPrevious;
   if (previousExperience) {
     const transitOptions = calculateTransitOptions(
+      {
+        lat: previousExperience.location.lat,
+        lng: previousExperience.location.lng,
+        area: previousExperience.location.area,
+        name: previousExperience.name
+      },
+      {
+        lat: experience.location.lat,
+        lng: experience.location.lng,
+        area: experience.location.area,
+        name: experience.name
+      },
+      groupProfile
+    );
+    transitFromPrevious = selectBestTransit(transitOptions, groupProfile, preferBrt);
+  }
+
+  return {
+    stopNumber,
+    experienceId: experience.id,
+    experienceName: experience.name,
+    urduName: experience.urduName,
+    category: experience.category,
+    area: experience.location.area,
+    arrivalTime,
+    departureTime,
+    durationMinutes,
+    baseCostPKR: costBreakdown.baseActivityCostPKR,
+    entryFeesPKR: costBreakdown.entryFeesPKR,
+    appliedOffer: costBreakdown.appliedOffer,
+    netCostPKR: costBreakdown.netCostPKR,
+    indoorOutdoor: experience.location.indoorOutdoor,
+    accessibilityNotes: experience.accessibility.notes,
+    activityDescription: experience.culturalStory.slice(0, 160) + '...',
+    insiderTip: experience.insiderTip,
+    transitFromPrevious,
+    status: 'upcoming'
+  };
+}
+
+/**
+ * Async version of buildItineraryStop that computes live transit telemetry via Google Routes API when available.
+ */
+export async function buildItineraryStopAsync(
+  stopNumber: number,
+  experience: Experience,
+  arrivalTime: string,
+  durationMinutes: number,
+  groupProfile: GroupProfile,
+  previousExperience?: Experience,
+  preferBrt: boolean = true
+): Promise<ItineraryStop> {
+  const departureMinutes = timeToMinutes(arrivalTime) + durationMinutes;
+  const departureTime = minutesToTime(departureMinutes);
+
+  const costBreakdown = calculateGroupExperienceCost(experience, groupProfile, arrivalTime);
+
+  let transitFromPrevious;
+  if (previousExperience) {
+    const transitOptions = await calculateTransitOptionsAsync(
       {
         lat: previousExperience.location.lat,
         lng: previousExperience.location.lng,
@@ -220,6 +280,172 @@ export function assembleAndValidateItinerary(
   const remainingBudgetPKR = groupProfile.budgetLimitPKR - totalEstimatedCostPKR;
 
   // Check budget ceiling
+  if (totalEstimatedCostPKR > groupProfile.budgetLimitPKR) {
+    return null;
+  }
+
+  const startMin = timeToMinutes(stops[0].arrivalTime);
+  const endMin = timeToMinutes(stops[stops.length - 1].departureTime);
+  const totalDurationMinutes = endMin - startMin;
+
+  const itinerary: Itinerary = {
+    id,
+    title,
+    theme,
+    summary,
+    pacingNote,
+    stops,
+    totalActivitiesCostPKR,
+    totalTransitCostPKR,
+    totalEstimatedCostPKR,
+    totalSavingsPKR,
+    budgetCeilingPKR: groupProfile.budgetLimitPKR,
+    remainingBudgetPKR,
+    totalDurationMinutes,
+    accessibilityVerified: true,
+    accessibilitySummary: groupProfile.mobilityConstraint
+      ? 'Verified for limited mobility and wheelchair access: All stops feature step-free access and low physical exertion.'
+      : 'Standard accessibility verified.',
+    tradeOffs,
+    curatorNote,
+    disclaimer:
+      'Peshawar cultural context is authentic. Venue operating hours, ticket prices, and promotional offers are simulated model parameters for Rawaan itinerary planning.'
+  };
+
+  const validation = validateItinerary(itinerary, groupProfile);
+  if (!validation.isValid) {
+    return null;
+  }
+
+  return itinerary;
+}
+
+/**
+ * Async version of assembleAndValidateItinerary that computes live transit telemetry via Google Routes API.
+ */
+export async function assembleAndValidateItineraryAsync(
+  id: string,
+  title: string,
+  theme: Itinerary['theme'],
+  summary: string,
+  pacingNote: string,
+  experienceIds: string[],
+  groupProfile: GroupProfile,
+  allowBrt: boolean,
+  tradeOffs: Itinerary['tradeOffs'],
+  curatorNote: string,
+  toolSummaries: string[]
+): Promise<Itinerary | null> {
+  const stops: ItineraryStop[] = [];
+  let currentTime = groupProfile.startTime || '10:00';
+  let prevExp: Experience | undefined = undefined;
+  const maxEndTimeMinutes = timeToMinutes(groupProfile.endTime || '18:00');
+
+  for (let i = 0; i < experienceIds.length; i++) {
+    const expId = experienceIds[i];
+    const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === expId);
+    if (!exp) continue;
+
+    // 1. If previous stop exists, calculate real transit duration to compute accurate arrival time
+    let calculatedTransitDuration = 0;
+    if (prevExp) {
+      const transitOptions = await calculateTransitOptionsAsync(
+        {
+          lat: prevExp.location.lat,
+          lng: prevExp.location.lng,
+          area: prevExp.location.area,
+          name: prevExp.name
+        },
+        {
+          lat: exp.location.lat,
+          lng: exp.location.lng,
+          area: exp.location.area,
+          name: exp.name
+        },
+        groupProfile
+      );
+      const transit = selectBestTransit(transitOptions, groupProfile, allowBrt);
+      calculatedTransitDuration = transit.durationMinutes;
+
+      // Real transit duration added to previous departure
+      const prevDepartureMinutes = timeToMinutes(stops[stops.length - 1].departureTime);
+      const arrivalMin = prevDepartureMinutes + calculatedTransitDuration;
+      currentTime = minutesToTime(arrivalMin);
+    }
+
+    const durationMinutes = exp.timing.typicalDurationMinutes;
+    const departureMin = timeToMinutes(currentTime) + durationMinutes;
+
+    // 2. Check time ceiling: stop departure cannot exceed requested end time
+    if (departureMin > maxEndTimeMinutes) {
+      if (stops.length >= 4) {
+        break;
+      }
+      continue;
+    }
+
+    // 3. Check venue availability using deterministic tool
+    const availTool = executeToolCall(
+      'checkVenueAvailability',
+      {
+        experienceId: exp.id,
+        arrivalTime: currentTime,
+        durationMinutes,
+        dayOfWeek: groupProfile.dayOfWeek
+      },
+      groupProfile
+    );
+    toolSummaries.push(`[Tool] ${availTool.summary}`);
+
+    if (!availTool.result.available) {
+      continue;
+    }
+
+    // 4. Build stop with real live transit
+    const stopNumber = stops.length + 1;
+    const stop = await buildItineraryStopAsync(
+      stopNumber,
+      exp,
+      currentTime,
+      durationMinutes,
+      groupProfile,
+      prevExp,
+      allowBrt
+    );
+
+    if (stop.transitFromPrevious) {
+      toolSummaries.push(
+        `[Tool] Calculated transit from "${prevExp?.name}" to "${exp.name}": ${stop.transitFromPrevious.modeName} (${stop.transitFromPrevious.distanceKm} km, ~${stop.transitFromPrevious.durationMinutes} min, PKR ${stop.transitFromPrevious.estimatedCostPKR}, source: ${stop.transitFromPrevious.routingSource || 'live'})`
+      );
+    }
+
+    if (stop.appliedOffer) {
+      toolSummaries.push(
+        `[Tool] Applied offer at "${exp.name}": ${stop.appliedOffer.explanation}`
+      );
+    }
+
+    stops.push(stop);
+    prevExp = exp;
+  }
+
+  if (stops.length < 4) {
+    return null;
+  }
+
+  let totalActivitiesCostPKR = 0;
+  let totalTransitCostPKR = 0;
+  let totalSavingsPKR = 0;
+
+  stops.forEach((s) => {
+    totalActivitiesCostPKR += s.netCostPKR;
+    if (s.appliedOffer) totalSavingsPKR += s.appliedOffer.discountPKR;
+    if (s.transitFromPrevious) totalTransitCostPKR += s.transitFromPrevious.estimatedCostPKR;
+  });
+
+  const totalEstimatedCostPKR = totalActivitiesCostPKR + totalTransitCostPKR;
+  const remainingBudgetPKR = groupProfile.budgetLimitPKR - totalEstimatedCostPKR;
+
   if (totalEstimatedCostPKR > groupProfile.budgetLimitPKR) {
     return null;
   }
@@ -473,6 +699,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
 
   let geminiProposal: GeminiPlanProposal | undefined;
   let geminiCallSucceeded = false;
+  let activeGeminiModel: string = status.model;
 
   // 2. Try Gemini Live Function Calling if Google Cloud credentials exist
   if (client && status.credentialsDetected) {
@@ -490,6 +717,9 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       if (geminiResult.liveSuccess && geminiResult.proposal) {
         geminiProposal = geminiResult.proposal;
         geminiCallSucceeded = true;
+        if (geminiResult.activeModel) {
+          activeGeminiModel = geminiResult.activeModel;
+        }
       }
     } catch (err: any) {
       console.warn('[Gemini Live Calling Error/Fallback]:', err?.message || err);
@@ -505,7 +735,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
 
   if (geminiProposal && geminiCallSucceeded) {
     // Genuinely use Gemini's tool-grounded suggestions, validated by deterministic math
-    const validatedA = assembleAndValidateItinerary(
+    const validatedA = await assembleAndValidateItineraryAsync(
       'itn_gemini_opt_a',
       geminiProposal.optionA.title,
       geminiProposal.optionA.theme,
@@ -532,7 +762,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       );
     }
 
-    const validatedB = assembleAndValidateItinerary(
+    const validatedB = await assembleAndValidateItineraryAsync(
       'itn_gemini_opt_b',
       geminiProposal.optionB.title,
       geminiProposal.optionB.theme,
@@ -564,7 +794,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   if (!optionA) {
     const seqA = curatePersonalizedSequence(request.groupProfile, 'primary', [], request.mustIncludeExperienceId, weather.isRaining);
     const pinnedName = request.mustIncludeExperienceId ? PESHAWAR_EXPERIENCES.find(e => e.id === request.mustIncludeExperienceId)?.name : undefined;
-    optionA = assembleAndValidateItinerary(
+    optionA = await assembleAndValidateItineraryAsync(
       'itn_personalized_a',
       pinnedName ? `${seqA.title} (Anchored at ${pinnedName})` : seqA.title,
       seqA.theme,
@@ -599,7 +829,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       request.mustIncludeExperienceId,
       weather.isRaining
     );
-    optionB = assembleAndValidateItinerary(
+    optionB = await assembleAndValidateItineraryAsync(
       'itn_personalized_b',
       seqB.title,
       seqB.theme,
@@ -637,13 +867,13 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
   if (optionAFromGemini && optionBFromGemini) {
     finalEngine = 'gemini-vertex';
     finalLiveIntegration = true;
-    finalStatusMessage = `Both itineraries generated via live Gemini 2.5 Flash function calling and verified by deterministic validation (Model: ${status.model}).`;
+    finalStatusMessage = `Both itineraries generated via live Gemini function calling and verified by deterministic validation (Model: ${activeGeminiModel}).`;
   } else if (optionAFromGemini || optionBFromGemini) {
     finalEngine = 'mixed-gemini-deterministic';
     finalLiveIntegration = true;
     const aiOpt = optionAFromGemini ? 'Option 1' : 'Option 2';
     const detOpt = optionAFromGemini ? 'Option 2' : 'Option 1';
-    finalStatusMessage = `Hybrid curation: ${aiOpt} generated by live Gemini function calling; ${detOpt} curated via deterministic fallback engine.`;
+    finalStatusMessage = `Hybrid curation: ${aiOpt} generated by live Gemini (${activeGeminiModel}) function calling; ${detOpt} curated via deterministic fallback engine.`;
   } else if (geminiCallSucceeded) {
     finalEngine = 'deterministic-fallback';
     finalLiveIntegration = false;
@@ -656,7 +886,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
 
   const aiAttribution: AiAttribution = {
     engine: finalEngine,
-    model: status.model,
+    model: activeGeminiModel,
     liveIntegration: finalLiveIntegration,
     credentialsDetected: status.credentialsDetected,
     statusMessage: finalStatusMessage,

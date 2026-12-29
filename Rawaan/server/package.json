@@ -8,6 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "test": "tsx src/test-runner.ts",
     "test:verify": "tsx src/test-runner.ts",
+    "test:live": "tsx src/live-acceptance.ts",
     "start": "node dist/index.js"
   },
   "dependencies": {

@@ -37,9 +37,11 @@ Rawaan is architected as a lightweight, performant TypeScript monorepo designed 
 │   - Promotional offer eligibility on planned visit date│
 ├────────────────────────────────────────────────────────┤
 │     Gemini Agent Platform Layer (@google/genai)        │
-│   - Model: gemini-2.5-flash                            │
-│   - Auth: Application Default Credentials (ADC) /      │
-│           Vertex AI on Google Cloud (Location: global) │
+│   - Model: gemini-3.5-flash-lite (primary)             │
+│            with fallback chain (gemini-3.5-flash, etc.)│
+│   - Auth: Google Cloud Vertex AI (ADC) or              │
+│           server-side Gemini Developer API             │
+│   - Thought Signature preservation for multi-turn loops│
 │   - Structured Tool Declarations:                      │
 │       * discoverExperiences(category, area, cost, etc.)│
 │       * checkVenueAvailability(id, time, day, duration)│
@@ -166,16 +168,31 @@ $$\text{Revised Total Cost} = \text{Actual Completed Spending} + \sum_{\text{upc
 
 If $\text{Revised Total Cost} > \text{Budget Limit}$, the replanner strictly rejects the proposal (`success: false`) and alerts the traveler rather than returning a plan that violates constraints.
 
-## 4. Calculated Transit Timelines
-Transit is dynamically estimated between stops using the Zu Peshawar BRT model or door-to-door ride-hailing:
+## 4. Calculated Transit Timelines & Live Routes Telemetry
+Transit duration between sequential itinerary stops is dynamically determined through an asynchronous telemetry pipeline:
 $$\text{Arrival Time}_{\text{Stop } i} = \text{Departure Time}_{\text{Stop } i-1} + \text{Transit Duration}(\text{Stop } i-1 \rightarrow \text{Stop } i)$$
 
-## 5. Google Cloud Server-Side Agent Platform Authentication
-- Authenticates with official `@google/genai` SDK using `vertexai: true`.
-- Project resolved from `GOOGLE_CLOUD_PROJECT`.
-- Location configured to `global` (`GOOGLE_CLOUD_LOCATION=global`).
-- Credentials provided ambiently via Google Cloud Application Default Credentials (ADC) or `GOOGLE_APPLICATION_CREDENTIALS`.
-- No client-side or developer API-key fallback.
+- **Google Routes API Integration (`ComputeRoutes`):** In both `buildItineraryStopAsync` (`planner.ts`) and `calculateArrivalWithTransitAsync` (`replanning.ts`), real-world driving durations and distances are queried from Google Routes Directions v2 API (`routes.googleapis.com/directions/v2:computeRoutes`) and cached in-memory for 1 hour.
+- **TransPeshawar Zu BRT Model (July 2025 Revision):** 10 verified corridor stations with step-free accessibility. Fares strictly calculate as:
+  $$\text{BRT Fare (PKR)} = \min(60, 30 + 5 \times \text{Zone Count})$$
+- **Truthful Telemetry Tagging:** Each transit segment explicitly tags its data provenance: `'zu-brt-verified'`, `'google-routes-live'`, or `'modeled-estimate'`.
+
+## 5. Google Cloud Server-Side Agent Platform & Gemini Architecture
+- **Model Lifecycle & Selection:**
+  - Migrated away from deprecated `gemini-2.5-flash`.
+  - Configured primary model to **`gemini-3.5-flash-lite`** with automated fallback chain:
+    `['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite']`.
+- **Gemini 3.x Thought Signature Protocol Preservation:**
+  - In Gemini 3 thinking models (`gemini-3.5-flash-lite`, `gemini-3-flash-preview`), function calls emitted by the model include a cryptographic `thoughtSignature` token.
+  - If SDK serialization strips this signature when returning conversation history on turn 2, the API rejects the request with `400 INVALID_ARGUMENT: Function call is missing a thought_signature in functionCall parts`.
+  - Implemented direct REST caller (`generateContentWithFallback`) that preserves raw candidate parts verbatim and passes tool executions under `role: 'user'` with part `{ functionResponse: { name, response: { result } } }`.
+- **Dual Server-Side Authentication:**
+  - **Option 1 (Google Cloud Vertex AI):** Server-side Application Default Credentials (ADC) or service account key file (`roles/aiplatform.user`) targeting `global` or regional endpoint (`GOOGLE_GENAI_USE_VERTEXAI=true`).
+  - **Option 2 (Gemini Developer API):** Server-side scoped `GEMINI_API_KEY`.
+  - Client-side code never receives API keys or secrets.
+- **Truthful AI Attribution:**
+  - When Gemini tools and proposals are accepted post-validation, reports `engine: 'gemini-vertex'` or `'mixed-gemini-deterministic'`.
+  - If Gemini suggestions fail constraint validation or if live APIs are unconfigured, falls back to deterministic authority with `engine: 'deterministic-fallback'`, transparently communicating reasons.
 
 ## 6. Independent Development-Time Image Generation Architecture (Stage 3A)
 To establish an autonomous creative direction workflow without dependency on rate-limited chat subagents:

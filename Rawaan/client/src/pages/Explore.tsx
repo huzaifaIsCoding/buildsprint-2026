@@ -592,9 +592,16 @@ export const Explore: React.FC<ExploreProps> = ({
                         <span>Google Places Verified Registry</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4EA] text-[#0F9D58] border border-[#0F9D58]/20">
-                          {activeModalExp.googlePlaceMetadata.businessStatus}
-                        </span>
+                        {activeModalExp.googlePlaceMetadata.isLive && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 border border-green-200">
+                            Live API
+                          </span>
+                        )}
+                        {activeModalExp.googlePlaceMetadata.businessStatus && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4EA] text-[#0F9D58] border border-[#0F9D58]/20">
+                            {activeModalExp.googlePlaceMetadata.businessStatus}
+                          </span>
+                        )}
                         {activeModalExp.googlePlaceMetadata.rating && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                             <Star className="w-3 h-3 fill-amber-500 text-amber-500" />

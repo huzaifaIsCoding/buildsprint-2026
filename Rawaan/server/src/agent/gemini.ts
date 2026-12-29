@@ -20,7 +20,7 @@ export function detectAuthStatus(): AgentAuthStatus {
   const apiKey = process.env.GEMINI_API_KEY;
   const project = process.env.GOOGLE_CLOUD_PROJECT || (process.env.GOOGLE_GENAI_USE_VERTEXAI === 'true' ? 'gdp-event-reirus' : undefined);
   const location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
-  const modelId = process.env.GEMINI_MODEL_ID || 'gemini-2.5-flash';
+  const modelId = process.env.GEMINI_MODEL_ID || 'gemini-3.5-flash-lite';
 
   const hasAdc =
     Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS) ||
@@ -122,6 +122,89 @@ export interface GeminiPlanProposal {
 }
 
 /**
+ * Executes a generateContent call with automatic fallback across active Gemini models
+ * if a model experiences high-demand 503 or 429 quota spikes.
+ * Preserves thoughtSignature on Gemini 3+ models for seamless multi-turn tool execution.
+ */
+async function generateContentWithFallback(
+  client: GoogleGenAI,
+  preferredModel: string,
+  params: {
+    contents: any[];
+    systemInstruction?: string;
+    tools: any[];
+    temperature?: number;
+  }
+): Promise<{ candidateContent: any; text: string; activeModel: string }> {
+  const candidateModels = [
+    preferredModel,
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-3-flash-preview',
+    'gemini-3.1-flash-lite'
+  ].filter((v, i, a) => Boolean(v) && a.indexOf(v) === i);
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  let lastError: any = null;
+
+  for (const model of candidateModels) {
+    try {
+      if (apiKey && apiKey.trim().length > 0 && process.env.GOOGLE_GENAI_USE_VERTEXAI !== 'true') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const body: any = {
+          contents: params.contents,
+          tools: params.tools,
+          generationConfig: { temperature: params.temperature ?? 0.2 }
+        };
+        if (params.systemInstruction) {
+          body.systemInstruction = { parts: [{ text: params.systemInstruction }] };
+        }
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || `HTTP ${res.status}`);
+        }
+        const candidate = data.candidates?.[0];
+        const text = candidate?.content?.parts?.filter((p: any) => p.text).map((p: any) => p.text).join('') || '';
+        return {
+          candidateContent: candidate?.content,
+          text,
+          activeModel: model
+        };
+      } else {
+        // Vertex AI path via @google/genai SDK
+        const response = await client.models.generateContent({
+          model,
+          contents: params.contents,
+          config: {
+            systemInstruction: params.systemInstruction ? { parts: [{ text: params.systemInstruction }] } : undefined,
+            temperature: params.temperature ?? 0.2,
+            tools: params.tools
+          }
+        });
+        return {
+          candidateContent: response.candidates?.[0]?.content,
+          text: response.text || '',
+          activeModel: model
+        };
+      }
+    } catch (err: any) {
+      lastError = err;
+      console.warn(`[Gemini Model ${model} Warning]: ${err?.message || err}.`);
+      if (candidateModels.indexOf(model) < candidateModels.length - 1) {
+        console.info(`[Gemini Fallback]: Transitioning to next candidate model...`);
+        continue;
+      }
+    }
+  }
+  throw lastError || new Error('All candidate Gemini models failed.');
+}
+
+/**
  * Runs genuine function calling loop with Google GenAI SDK for planning
  */
 export async function executeLiveGeminiFunctionCalling(
@@ -135,15 +218,19 @@ export async function executeLiveGeminiFunctionCalling(
   toolSummaries: string[];
   proposal?: GeminiPlanProposal;
   liveSuccess: boolean;
+  activeModel?: string;
 }> {
   const toolSummaries: string[] = [];
+  let successfulModel = modelName;
+
+  const interestsList = groupProfile.interests || (groupProfile as any).preferredCategories || [];
 
   const systemInstruction = `You are Rawaan's Lead Experience Curator for Peshawar, Pakistan (Google Cloud Agent Platform).
 Your role is to design two distinct, feasible, culturally rich itineraries for Peshawar travelers based on their specific group profile, interests, and real-time weather.
 
 CRITICAL RULES:
 1. Always use your available tools:
-   - discoverExperiences: to find spots matching the user's explicit interests (${groupProfile.interests.join(', ')}), mobility constraints, and budget.
+   - discoverExperiences: to find spots matching the user's explicit interests (${interestsList.join(', ')}), mobility constraints, and budget.
    - checkVenueAvailability: to verify that candidate spots are open on ${groupProfile.dayOfWeek} at the intended arrival time.
    - validateOfferSavings: to check promotional discounts.
    - calculateTransitRoute: to verify transit duration and cost between consecutive stops.
@@ -182,7 +269,7 @@ At the conclusion of your tool reasoning, output your recommended proposal as a 
   const userPrompt = `Please design two personalized itineraries for:
 - Group: ${groupProfile.adults} Adults, ${groupProfile.children} Children, ${groupProfile.seniors} Seniors
 - Mobility constraints: ${groupProfile.mobilityConstraint ? 'YES (grandparent with limited mobility / needs step-free access & low exertion)' : 'NO'}
-- Interests: ${groupProfile.interests.length > 0 ? groupProfile.interests.join(', ') : 'General cultural exploration'}
+- Interests: ${interestsList.length > 0 ? interestsList.join(', ') : 'General cultural exploration'}
 - Budget limit: PKR ${groupProfile.budgetLimitPKR}
 - Planned window: ${groupProfile.startTime} to ${groupProfile.endTime} on ${groupProfile.dayOfWeek}
 ${groupProfile.plannedVisitDate ? `- Planned visit date: ${groupProfile.plannedVisitDate}` : ''}
@@ -204,25 +291,22 @@ Use your tools to discover options, check operating hours, check transit feasibi
 
   while (turns < maxTurns) {
     turns++;
-    const response = await client.models.generateContent({
-      model: modelName,
+    const { candidateContent, text, activeModel } = await generateContentWithFallback(client, successfulModel, {
       contents,
-      config: {
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        temperature: 0.2,
-        tools: [{ functionDeclarations: ALL_TOOL_DECLARATIONS }]
-      }
+      systemInstruction,
+      tools: [{ functionDeclarations: ALL_TOOL_DECLARATIONS }],
+      temperature: 0.2
     });
+    successfulModel = activeModel;
 
-    const candidate = response.candidates?.[0];
-    if (!candidate) {
+    if (!candidateContent) {
       break;
     }
 
-    const functionCalls = candidate.content?.parts?.filter((p: any) => p.functionCall);
+    const functionCalls = candidateContent.parts?.filter((p: any) => p.functionCall);
 
     if (functionCalls && functionCalls.length > 0) {
-      contents.push(candidate.content);
+      contents.push(candidateContent);
       const toolResponseParts: any[] = [];
 
       for (const part of functionCalls) {
@@ -234,26 +318,29 @@ Use your tools to discover options, check operating hours, check transit feasibi
         const execution = executeToolCall(toolName, toolArgs, groupProfile);
         toolSummaries.push(`[Gemini Tool Call] ${execution.summary}`);
 
-        toolResponseParts.push(
-          createPartFromFunctionResponse(fc.id || 'call_id', toolName, execution.result)
-        );
+        toolResponseParts.push({
+          functionResponse: {
+            name: toolName,
+            response: { result: execution.result }
+          }
+        });
       }
 
       contents.push({
-        role: 'tool',
+        role: 'user',
         parts: toolResponseParts
       });
     } else {
-      const text = response.text || '';
       const proposal = parsePlanProposalJson(text);
-      return { text, toolSummaries, proposal, liveSuccess: true };
+      return { text, toolSummaries, proposal, liveSuccess: true, activeModel: successfulModel };
     }
   }
 
   return {
     text: 'Completed function calling loop',
     toolSummaries,
-    liveSuccess: true
+    liveSuccess: true,
+    activeModel: successfulModel
   };
 }
 
@@ -274,8 +361,10 @@ export async function executeLiveGeminiReplanning(
   toolSummaries: string[];
   suggestedReplacementIds?: string[];
   liveSuccess: boolean;
+  activeModel?: string;
 }> {
   const toolSummaries: string[] = [];
+  let successfulModel = modelName;
 
   const systemInstruction = `You are Rawaan's Real-Time Disruption Recovery Agent for Peshawar, Pakistan.
 An active journey has encountered a disruption. Your goal is to suggest feasible replacement stops while preserving completed stops.
@@ -307,22 +396,19 @@ Please call your tools to identify the best replacement stop(s) for the affected
 
   while (turns < 4) {
     turns++;
-    const response = await client.models.generateContent({
-      model: modelName,
+    const { candidateContent, text, activeModel } = await generateContentWithFallback(client, successfulModel, {
       contents,
-      config: {
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        temperature: 0.2,
-        tools: [{ functionDeclarations: ALL_TOOL_DECLARATIONS }]
-      }
+      systemInstruction,
+      tools: [{ functionDeclarations: ALL_TOOL_DECLARATIONS }],
+      temperature: 0.2
     });
+    successfulModel = activeModel;
 
-    const candidate = response.candidates?.[0];
-    if (!candidate) break;
+    if (!candidateContent) break;
 
-    const functionCalls = candidate.content?.parts?.filter((p: any) => p.functionCall);
+    const functionCalls = candidateContent.parts?.filter((p: any) => p.functionCall);
     if (functionCalls && functionCalls.length > 0) {
-      contents.push(candidate.content);
+      contents.push(candidateContent);
       const toolResponseParts: any[] = [];
 
       for (const part of functionCalls) {
@@ -330,14 +416,16 @@ Please call your tools to identify the best replacement stop(s) for the affected
         if (!fc || !fc.name) continue;
         const execution = executeToolCall(fc.name, fc.args || {}, groupProfile);
         toolSummaries.push(`[Gemini Replanning Tool] ${execution.summary}`);
-        toolResponseParts.push(
-          createPartFromFunctionResponse(fc.id || 'call_id', fc.name, execution.result)
-        );
+        toolResponseParts.push({
+          functionResponse: {
+            name: fc.name,
+            response: { result: execution.result }
+          }
+        });
       }
 
-      contents.push({ role: 'tool', parts: toolResponseParts });
+      contents.push({ role: 'user', parts: toolResponseParts });
     } else {
-      const text = response.text || '';
       let suggestedReplacementIds: string[] | undefined;
       try {
         const match = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/\{[\s\S]*\}/);
@@ -350,11 +438,11 @@ Please call your tools to identify the best replacement stop(s) for the affected
       } catch {
         // ignore JSON parse error
       }
-      return { text, toolSummaries, suggestedReplacementIds, liveSuccess: true };
+      return { text, toolSummaries, suggestedReplacementIds, liveSuccess: true, activeModel: successfulModel };
     }
   }
 
-  return { text: 'Completed replanning loop', toolSummaries, liveSuccess: true };
+  return { text: 'Completed replanning loop', toolSummaries, liveSuccess: true, activeModel: successfulModel };
 }
 
 function parsePlanProposalJson(text: string): GeminiPlanProposal | undefined {

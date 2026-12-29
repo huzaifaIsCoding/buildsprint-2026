@@ -14,312 +14,297 @@ const placesCache = new Map<string, PlaceDetailsCacheEntry>();
  */
 export const VERIFIED_PESHAWAR_PLACE_REGISTRY: Record<string, Omit<GooglePlaceMetadata, 'isLive' | 'sourceNote'>> = {
   exp_sethi_house: {
-    placeId: 'ChIJN1tT_Anp2zgR3e3nOInS9_c',
-    verifiedName: 'Sethi House Haveli Complex',
-    formattedAddress: 'Sethi Mohallah, Bazaar Kalan, Andar Shehr, Peshawar, Khyber Pakhtunkhwa',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.6,
-    userRatingCount: 1420,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0135,71.5802&query_place_id=ChIJN1tT_Anp2zgR3e3nOInS9_c',
-    photoAttribution: {
-      name: 'places/ChIJN1tT_Anp2zgR3e3nOInS9_c/photos/1',
-      authorName: 'Directorate of Archaeology & Museums KP',
-      authorUri: 'https://kptourism.com'
-    }
+    placeId: "ChIJ3TM5DK092TgR1l33cbacjbY",
+    verifiedName: "Sethi House",
+    formattedAddress: "Near Tehsil Park,House No.2965, Bazar kalan Rd, yadgar, Chowk, Kheshgi Payan YAKKATOOT, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.5,
+    userRatingCount: 72,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Sethi%20House%20Peshawar&query_place_id=ChIJ3TM5DK092TgR1l33cbacjbY"
   },
   exp_gor_khatri: {
-    placeId: 'ChIJB4aY3Qnp2zgR0pY3YyI2aOQ',
-    verifiedName: 'Gor Khatri Caravanserai & Gorakhnath Temple',
-    formattedAddress: 'Highest Point of Old City, Chowk Yadgar Road, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 890,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0121,71.5839&query_place_id=ChIJB4aY3Qnp2zgR0pY3YyI2aOQ',
-    photoAttribution: {
-      name: 'places/ChIJB4aY3Qnp2zgR0pY3YyI2aOQ/photos/1',
-      authorName: 'KP Tourism Police & Heritage Cell'
-    }
+    placeId: "ChIJV0GopYo92TgRi5T_udZze00",
+    verifiedName: "Gor Khatri Museum",
+    formattedAddress: "2H5J+F25, Gor Khatri Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.2,
+    userRatingCount: 32,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Gor%20Khatri%20Museum%20Peshawar&query_place_id=ChIJV0GopYo92TgRi5T_udZze00"
   },
   exp_qissa_khwani: {
-    placeId: 'ChIJ5f9_gYnp2zgReX2mP9W8_0I',
-    verifiedName: 'Qissa Khwani Bazaar',
-    formattedAddress: 'Historic Qissa Khwani Bazaar Corridor, Andar Shehr, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 3150,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0089,71.5714&query_place_id=ChIJ5f9_gYnp2zgReX2mP9W8_0I'
+    placeId: "ChIJDQi4GAAX2TgRarz9kgxgBLo",
+    verifiedName: "Kissa khani Bazar Peshawar Pakistan",
+    formattedAddress: "2H5C+545, Qissa Khwani Bazaar Pipal Mandi, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 54,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Kissa%20khani%20Bazar%20Peshawar%20Pakistan%20Peshawar&query_place_id=ChIJDQi4GAAX2TgRarz9kgxgBLo"
   },
   exp_peshawar_museum: {
-    placeId: 'ChIJ3_0QxIvn2zgREgq8F8g1-r8',
-    verifiedName: 'Peshawar Museum (Gandhara Collection)',
-    formattedAddress: 'Saddar Road, Cantonment, Peshawar, Khyber Pakhtunkhwa 25000',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.6,
-    userRatingCount: 2210,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0072,71.5621&query_place_id=ChIJ3_0QxIvn2zgREgq8F8g1-r8',
-    photoAttribution: {
-      name: 'places/ChIJ3_0QxIvn2zgREgq8F8g1-r8/photos/1',
-      authorName: 'Curator Gandhara Section'
-    }
+    placeId: "ChIJKSDEEcUX2TgRn5Y0gPu1zKY",
+    verifiedName: "Peshawar Museum",
+    formattedAddress: "2H55+47P Civil Secretariat، Saddar Road، opposite Governor House Peshawar &, Finance Department, Civil Secretariat, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 2181,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Peshawar%20Museum%20Peshawar&query_place_id=ChIJKSDEEcUX2TgRn5Y0gPu1zKY"
   },
   exp_mahabat_khan: {
-    placeId: 'ChIJ9e5k6wnp2zgRvI5aI-E4L9I',
-    verifiedName: 'Mahabat Khan Mosque',
-    formattedAddress: 'Andar Shehr Mohallah Baqir Shah, Old City, Peshawar',
-    businessStatus: 'OPERATIONAL',
+    placeId: "ChIJxzAgvWI92TgR9s2HZHf7zT8",
+    verifiedName: "Mahabat Khan Mosque",
+    formattedAddress: "Masjid, 1 mohabat khan Road, opposite Naz Cinema Road, Andar Shehr Mohallah Baqir Shah, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
     rating: 4.7,
-    userRatingCount: 2840,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0113,71.5752&query_place_id=ChIJ9e5k6wnp2zgRvI5aI-E4L9I'
+    userRatingCount: 3318,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Mahabat%20Khan%20Mosque%20Peshawar&query_place_id=ChIJxzAgvWI92TgR9s2HZHf7zT8"
   },
   exp_namak_mandi_karahi: {
-    placeId: 'ChIJJ_Q_fInp2zgRuV4iN4z3f0I',
-    verifiedName: 'Namak Mandi Food Bazaar',
-    formattedAddress: 'Namak Mandi, Old City, Peshawar, Khyber Pakhtunkhwa',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.6,
-    userRatingCount: 4200,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0048,71.5746&query_place_id=ChIJJ_Q_fInp2zgRuV4iN4z3f0I'
+    placeId: "ChIJdUouWasX2TgRYACsORuTLl4",
+    verifiedName: "Namak Mandi Food Street",
+    formattedAddress: "2H38+QFC, Shah Qabool colony Namak Mandi, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 891,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Namak%20Mandi%20Food%20Street%20Peshawar&query_place_id=ChIJdUouWasX2TgRYACsORuTLl4"
   },
   exp_jalil_kabab: {
-    placeId: 'ChIJE_0_xAnp2zgRs2x0W-E1N3I',
-    verifiedName: 'Jalil Kabab House (Khyber Bazaar)',
-    formattedAddress: 'Khyber Bazaar, near Bacha Khan Chowk, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 1980,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0098,71.5684&query_place_id=ChIJE_0_xAnp2zgRs2x0W-E1N3I'
+    placeId: "ChIJWbh2QWw92TgRaciC1Je6AwU",
+    verifiedName: "Jalil Kabab House",
+    formattedAddress: "2H6R+8RF, Gulbahar Rd, Gulbahar, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4,
+    userRatingCount: 406,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Jalil%20Kabab%20House%20Peshawar&query_place_id=ChIJWbh2QWw92TgRaciC1Je6AwU"
   },
   exp_charsi_tikka: {
-    placeId: 'ChIJD_0_xAnp2zgRt3x0W-E1N3I',
-    verifiedName: 'Charsi Tikka (Nisar Charsi Shinwari)',
-    formattedAddress: 'Namak Mandi, Peshawar, Khyber Pakhtunkhwa',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.3,
-    userRatingCount: 3600,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0042,71.5741&query_place_id=ChIJD_0_xAnp2zgRt3x0W-E1N3I'
-  },
-  exp_jans_deli: {
-    placeId: 'ChIJG_0_xAnp2zgRq0x0W-E1N3I',
-    verifiedName: "Jan's Deli & Bakery Saddar",
-    formattedAddress: 'Islamia Road, Saddar Cantonment, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 1120,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0021,71.5512&query_place_id=ChIJG_0_xAnp2zgRq0x0W-E1N3I'
+    placeId: "ChIJszSrQU0X2TgR8xpJ12Smhfg",
+    verifiedName: "Nisar Charsi Tikka",
+    formattedAddress: "Shop No 40، 2H48+6F9, Mohalla Jangi Namak Mandi, پشاور, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.1,
+    userRatingCount: 12103,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Nisar%20Charsi%20Tikka%20Peshawar&query_place_id=ChIJszSrQU0X2TgR8xpJ12Smhfg"
   },
   exp_shirin_mahal: {
-    placeId: 'ChIJH_0_xAnp2zgRp9x0W-E1N3I',
-    verifiedName: 'Shirin Mahal Sweets Saddar',
-    formattedAddress: 'Saddar Road, Cantonment, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 870,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0041,71.5548&query_place_id=ChIJH_0_xAnp2zgRp9x0W-E1N3I'
-  },
-  exp_islamia_college: {
-    placeId: 'ChIJx2u-bKrn2zgRkU5iK2xYp2I',
-    verifiedName: 'Islamia College Peshawar',
-    formattedAddress: 'Grand Trunk Road, University Campus, Peshawar, Khyber Pakhtunkhwa 25120',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.8,
-    userRatingCount: 5400,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9982,71.4812&query_place_id=ChIJx2u-bKrn2zgRkU5iK2xYp2I'
-  },
-  exp_chappal_guild: {
-    placeId: 'ChIJJ_0_xAnp2zgRn7x0W-E1N3I',
-    verifiedName: 'Jahangirpura Traditional Chappal Market',
-    formattedAddress: 'Jahangirpura Bazaar, near Kohati Gate, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 620,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0118,71.5794&query_place_id=ChIJJ_0_xAnp2zgRn7x0W-E1N3I'
-  },
-  exp_misgaran_bazaar: {
-    placeId: 'ChIJK_0_xAnp2zgRm6x0W-E1N3I',
-    verifiedName: 'Bazaar-e-Misgaran (Brass & Copper Guild)',
-    formattedAddress: 'Misgaran Bazaar, connecting to Qissa Khwani, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 480,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0102,71.5735&query_place_id=ChIJK_0_xAnp2zgRm6x0W-E1N3I'
-  },
-  exp_tatara_park: {
-    placeId: 'ChIJL6v_aarm2zgR0y2_f8w8e0I',
-    verifiedName: 'Tatara Park Hayatabad',
-    formattedAddress: 'Phase 4, Hayatabad, Peshawar, Khyber Pakhtunkhwa',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 3820,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9821,71.4328&query_place_id=ChIJL6v_aarm2zgR0y2_f8w8e0I'
-  },
-  exp_shahi_bagh: {
-    placeId: 'ChIJA_0_zAnp2zgRw5x0W-E1N3I',
-    verifiedName: 'Shahi Bagh Peshawar',
-    formattedAddress: 'Shahi Bagh Road, Faqirabad, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.2,
-    userRatingCount: 2950,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0211,71.5815&query_place_id=ChIJA_0_zAnp2zgRw5x0W-E1N3I'
-  },
-  exp_heritage_trail: {
-    placeId: 'ChIJW_0_xAnp2zgRa4x0W-E1N3I',
-    verifiedName: 'Peshawar Heritage Trail (Ghanta Ghar to Gor Khatri)',
-    formattedAddress: 'Heritage Corridor, Andar Shehr, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.6,
-    userRatingCount: 710,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0129,71.5812&query_place_id=ChIJW_0_xAnp2zgRa4x0W-E1N3I'
-  },
-  exp_cunningham_clock_tower: {
-    placeId: 'ChIJX_O_xAnp2zgR32x0W-E1N3I',
-    verifiedName: 'Cunningham Clock Tower (Ghanta Ghar)',
-    formattedAddress: 'Chowk Yadgar Road, Andar Shehr, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 1650,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0138,71.5781&query_place_id=ChIJX_O_xAnp2zgR32x0W-E1N3I'
-  },
-  exp_bab_e_khyber: {
-    placeId: 'ChIJL2k2I3rm2zgRu3t7U9U5Vz4',
-    verifiedName: 'Bab-e-Khyber (Jamrud Gateway)',
-    formattedAddress: 'Grand Trunk Road / Khyber Pass Highway, Jamrud, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.7,
-    userRatingCount: 4120,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0006,71.3854&query_place_id=ChIJL2k2I3rm2zgRu3t7U9U5Vz4'
-  },
-  exp_shahi_mehman_khana: {
-    placeId: 'ChIJO_0_xAnp2zgRi2x0W-E1N3I',
-    verifiedName: 'Pashtun Hujra Cultural Center',
-    formattedAddress: 'University Town, Peshawar, Khyber Pakhtunkhwa',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 340,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9934,71.5012&query_place_id=ChIJO_0_xAnp2zgRi2x0W-E1N3I'
-  },
-  exp_hayatabad_food_street: {
-    placeId: 'ChIJI_0_xAnp2zgRo8x0W-E1N3I',
-    verifiedName: 'Hayatabad Food Street',
-    formattedAddress: 'Phase 3 / Phase 5 Connector, Hayatabad, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 2310,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9856,71.4421&query_place_id=ChIJI_0_xAnp2zgRo8x0W-E1N3I'
-  },
-  exp_deans_craft_hub: {
-    placeId: 'ChIJF_0_xAnp2zgRr1x0W-E1N3I',
-    verifiedName: 'Deans Trade Center & Artisan Guilds',
-    formattedAddress: 'Islamia Road, Saddar Cantonment, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.3,
-    userRatingCount: 2780,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0015,71.5532&query_place_id=ChIJF_0_xAnp2zgRr1x0W-E1N3I'
-  },
-  exp_wazir_bagh: {
-    placeId: 'ChIJB_0_xAnp2zgRv4x0W-E1N3I',
-    verifiedName: 'Wazir Bagh Historic Gardens',
-    formattedAddress: 'Wazir Bagh Road, Old City, Peshawar',
-    businessStatus: 'OPERATIONAL',
+    placeId: "ChIJ44hYljoX2TgR80lQ08pbChs",
+    verifiedName: "Shereen Mahal Sweets and Bakers",
+    formattedAddress: "University Rd, University Town, Peshawar, 24840, Pakistan",
+    businessStatus: "OPERATIONAL",
     rating: 4.1,
     userRatingCount: 1420,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9989,71.5841&query_place_id=ChIJB_0_xAnp2zgRv4x0W-E1N3I'
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Shereen%20Mahal%20Sweets%20and%20Bakers%20Peshawar&query_place_id=ChIJ44hYljoX2TgR80lQ08pbChs"
+  },
+  exp_islamia_college: {
+    placeId: "ChIJDc-pJNMQ2TgRAWUckEf4LQ8",
+    verifiedName: "Islamia College University Peshawar",
+    formattedAddress: "GT Rd, Rahat Abad, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.6,
+    userRatingCount: 1599,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Islamia%20College%20University%20Peshawar%20Peshawar&query_place_id=ChIJDc-pJNMQ2TgRAWUckEf4LQ8"
+  },
+  exp_chappal_guild: {
+    placeId: "ChIJrxRtz94X2TgRP6zwukfYGa8",
+    verifiedName: "Jahangirpura Bazaar",
+    formattedAddress: "2H4C+V3V, Jehangirpura Rd, Jehangirpura Bazzar Namak Mandi, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 1067,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Jahangirpura%20Bazaar%20Peshawar&query_place_id=ChIJrxRtz94X2TgRP6zwukfYGa8"
+  },
+  exp_misgaran_bazaar: {
+    placeId: "ChIJA1lKXosX2TgRx0ULAmIfl_M",
+    verifiedName: "Shahi Copper And Brass Handicrafts (Qari Zulfiqar Mizgaar)",
+    formattedAddress: "Main road, near Qasim ali khan masjid, Qissa Khwani Bazaar Pipal Mandi, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 5,
+    userRatingCount: 11,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Shahi%20Copper%20And%20Brass%20Handicrafts%20(Qari%20Zulfiqar%20Mizgaar)%20Peshawar&query_place_id=ChIJA1lKXosX2TgRx0ULAmIfl_M"
+  },
+  exp_jans_deli: {
+    placeId: "ChIJj1nT_ToX2TgR2db8b0z-xqg",
+    verifiedName: "Jan’s Deli",
+    formattedAddress: "Circular Lane، Iqra Chowk, University Town, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 4880,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Jan%27s%20Deli%20Peshawar&query_place_id=ChIJj1nT_ToX2TgR2db8b0z-xqg"
+  },
+  exp_tatara_park: {
+    placeId: "ChIJRdLgLO0Q2TgRubEiV6FUFm0",
+    verifiedName: "Tatara Park",
+    formattedAddress: "XCJV+JV6, Phase-4 Phase 4 Hayatabad, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.1,
+    userRatingCount: 3099,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Tatara%20Park%20Peshawar&query_place_id=ChIJRdLgLO0Q2TgRubEiV6FUFm0"
+  },
+  exp_shahi_bagh: {
+    placeId: "ChIJDYiEU3492TgRPm7WClYxNEI",
+    verifiedName: "Shahi Bagh",
+    formattedAddress: "2H9G+Q2J, Shahi Bagh Rd, Shahi Bagh, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.2,
+    userRatingCount: 4572,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Shahi%20Bagh%20Peshawar&query_place_id=ChIJDYiEU3492TgRPm7WClYxNEI"
+  },
+  exp_heritage_trail: {
+    placeId: "ChIJ2zqLs1g92TgRYm-h0TQjRik",
+    verifiedName: "Cultural Heritage Trail",
+    formattedAddress: "Cultural Heritage Trail, YAKKATOOT, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 216,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Cultural%20Heritage%20Trail%20Peshawar&query_place_id=ChIJ2zqLs1g92TgRYm-h0TQjRik"
+  },
+  exp_cunningham_clock_tower: {
+    placeId: "ChIJZbnaA2M92TgRkm-Tq9zjnFM",
+    verifiedName: "Sir Cunningham Clock Tower",
+    formattedAddress: "Sarafa Bazar Rd, Qadimi Shehr، 2H5G+W79, Mohallah Baqir Shah, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 3790,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Sir%20Cunningham%20Clock%20Tower%20Peshawar&query_place_id=ChIJZbnaA2M92TgRkm-Tq9zjnFM"
+  },
+  exp_bab_e_khyber: {
+    placeId: "ChIJbTkONnkP2TgRIalu39bg5Yg",
+    verifiedName: "Bab-e-Khyber",
+    formattedAddress: "292J+X2V, GT Rd, Jamrud, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.4,
+    userRatingCount: 218,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Bab-e-Khyber%20Peshawar&query_place_id=ChIJbTkONnkP2TgRIalu39bg5Yg"
+  },
+  exp_shahi_mehman_khana: {
+    placeId: "ChIJr9ufALAQ2TgRnFqQA2m0owU",
+    verifiedName: "Hujra Restaurant",
+    formattedAddress: "Peshawar Ring Rd., Al Haram Model Town Achini Payan, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.1,
+    userRatingCount: 4096,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Hujra%20Restaurant%20Peshawar&query_place_id=ChIJr9ufALAQ2TgRnFqQA2m0owU"
+  },
+  exp_hayatabad_food_street: {
+    placeId: "ChIJTxe0fB4b2TgR2SFkryX5hic",
+    verifiedName: "Hayatabad Food Street, Phase 6",
+    formattedAddress: "Unnamed Road, XC4J+4MG, St 4, Phase-6 Phase 6 Hayatabad, حيات آباد, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.3,
+    userRatingCount: 1853,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Hayatabad%20Food%20Street%2C%20Phase%206%20Peshawar&query_place_id=ChIJTxe0fB4b2TgR2SFkryX5hic"
+  },
+  exp_deans_craft_hub: {
+    placeId: "ChIJXUUFHr8X2TgRAFZde0vXsJs",
+    verifiedName: "Deans Trade Center Peshawar",
+    formattedAddress: "Sunehri Masjid Rd, opposite State bank of pakistan, Peshawar Cantonment, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.1,
+    userRatingCount: 6739,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Deans%20Trade%20Center%20Peshawar%20Peshawar&query_place_id=ChIJXUUFHr8X2TgRAFZde0vXsJs"
+  },
+  exp_wazir_bagh: {
+    placeId: "ChIJwb9pLl892TgRiJAEEj1gmxE",
+    verifiedName: "Wazirbagh",
+    formattedAddress: "XHWF+GV4, Wzir Bagh, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.2,
+    userRatingCount: 1785,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Wazirbagh%20Peshawar&query_place_id=ChIJwb9pLl892TgRiJAEEj1gmxE"
   },
   exp_cantt_promenade: {
-    placeId: 'ChIJM_0_xAnp2zgRk4x0W-E1N3I',
-    verifiedName: 'Peshawar Cantonment Promenade',
-    formattedAddress: 'Mall Road, Saddar Cantonment, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.6,
-    userRatingCount: 920,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0049,71.5438&query_place_id=ChIJM_0_xAnp2zgRk4x0W-E1N3I'
+    placeId: "ChIJd3JenocX2TgRYf3_CwZHwCY",
+    verifiedName: "Cantonment Board Peshawar",
+    formattedAddress: "XGXH+G4X, Jalil Rd, Peshawar Cantonment, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.2,
+    userRatingCount: 26,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Cantonment%20Board%20Peshawar%20Peshawar&query_place_id=ChIJd3JenocX2TgRYf3_CwZHwCY"
   },
   exp_meena_bazaar: {
-    placeId: 'ChIJL_0_xAnp2zgRl5x0W-E1N3I',
-    verifiedName: 'Meena Bazaar Traditional Market',
-    formattedAddress: 'Mohallah Jangi, Andar Shehr, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.2,
-    userRatingCount: 580,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0142,71.5831&query_place_id=ChIJL_0_xAnp2zgRl5x0W-E1N3I'
+    placeId: "ChIJz5AEUUw92TgRSML43NgbLy8",
+    verifiedName: "Meena Bazar",
+    formattedAddress: "2H8W+698, Arbab Sikandar Khan Khalil Flyover, Sikander Town Gulbahar, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.3,
+    userRatingCount: 11,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Meena%20Bazar%20Peshawar&query_place_id=ChIJz5AEUUw92TgRSML43NgbLy8"
   },
   exp_falcon_recreation: {
-    placeId: 'ChIJQ_0_xAnp2zgRg0x0W-E1N3I',
-    verifiedName: 'Falcon Leisure Complex',
-    formattedAddress: 'University Road, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.3,
-    userRatingCount: 650,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9961,71.4925&query_place_id=ChIJQ_0_xAnp2zgRg0x0W-E1N3I'
+    placeId: "ChIJq6qqprUX2TgRI2FTj1PW6cM",
+    verifiedName: "Falcon Complex",
+    formattedAddress: "Khyber Rd, Peshawar Cantonment, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.5,
+    userRatingCount: 17,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Falcon%20Complex%20Peshawar&query_place_id=ChIJq6qqprUX2TgRI2FTj1PW6cM"
   },
   exp_taru_jabba_kabab: {
-    placeId: 'ChIJR_0_xAnp2zgRf9x0W-E1N3I',
-    verifiedName: 'Rambel Chapli Kabab Taru Jabba',
-    formattedAddress: 'Grand Trunk Road, Taru Jabba, Peshawar District',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 3100,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0178,71.6821&query_place_id=ChIJR_0_xAnp2zgRf9x0W-E1N3I'
+    placeId: "ChIJ_UO-0do62TgRIbv3pSb9HLw",
+    verifiedName: "Rambeel Kabab",
+    formattedAddress: "2P8F+7FQ, GT Rd, Taru Jabba, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.1,
+    userRatingCount: 3597,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Rambeel%20Kabab%20Peshawar&query_place_id=ChIJ_UO-0do62TgRIbv3pSb9HLw"
   },
   exp_dabgari_pottery: {
-    placeId: 'ChIJU_0_xAnp2zgRc6x0W-E1N3I',
-    verifiedName: 'Dabgari Traditional Clay & Pottery Workshops',
-    formattedAddress: 'Dabgari Gardens, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 310,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0041,71.5645&query_place_id=ChIJU_0_xAnp2zgRc6x0W-E1N3I'
+    placeId: "ChIJu64FUlcj2TgRahEY67bgbBg",
+    verifiedName: "مہر گل مٹی گملا فروش",
+    formattedAddress: "Inqilab Road ,Suarizai ,Payan, Haji Mian Nika Maqbara, near Telephone Exchange, حاجی میاہ نیکہ Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 5,
+    userRatingCount: 3,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=%D9%85%DB%81%D8%B1%20%DA%AF%D9%84%20%D9%85%D9%B9%DB%8C%20%DA%AF%D9%85%D9%84%D8%A7%20%D9%81%D8%B1%D9%88%D8%B4%20Peshawar&query_place_id=ChIJu64FUlcj2TgRahEY67bgbBg"
   },
   exp_university_town_tea: {
-    placeId: 'ChIJP_0_xAnp2zgRh1x0W-E1N3I',
-    verifiedName: 'University Town Club & Cafe Corridor',
-    formattedAddress: 'Park Avenue, University Town, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.5,
-    userRatingCount: 890,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9972,71.4981&query_place_id=ChIJP_0_xAnp2zgRh1x0W-E1N3I'
+    placeId: "ChIJ0VcY1fYX2TgRvlNZ5JLdRcA",
+    verifiedName: "The Palm Cafe",
+    formattedAddress: "4 Park Ln, University Town, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.1,
+    userRatingCount: 28,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=The%20Palm%20Cafe%20Peshawar&query_place_id=ChIJ0VcY1fYX2TgRvlNZ5JLdRcA"
   },
   exp_shinwari_ring_road: {
-    placeId: 'ChIJS_0_xAnp2zgRe8x0W-E1N3I',
-    verifiedName: 'Shinwari Mutton Tikka Ring Road',
-    formattedAddress: 'Southern Bypass / Ring Road, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 1750,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=33.9782,71.5312&query_place_id=ChIJS_0_xAnp2zgRe8x0W-E1N3I'
+    placeId: "ChIJz-VyJI0R2TgRCt2WPnH8N-E",
+    verifiedName: "Shinwari Mutton Wreetha شینواری مٹن وریتہ",
+    formattedAddress: "Toll plaza Bridge, Peshawar Ring Rd., near Hayatabad, Achini Payan, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.1,
+    userRatingCount: 103,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Shinwari%20Mutton%20Wreetha%20%D8%B4%DB%8C%D9%86%D9%88%D8%A7%D8%B1%DB%8C%20%D9%85%D9%B9%D9%86%20%D9%88%D8%B1%DB%8C%D8%AA%DB%81%20Peshawar&query_place_id=ChIJz-VyJI0R2TgRCt2WPnH8N-E"
   },
   exp_khyber_pansari: {
-    placeId: 'ChIJV_0_xAnp2zgRb5x0W-E1N3I',
-    verifiedName: 'Khyber Traditional Herbs & Apothecary',
-    formattedAddress: 'Chowk Yadgar, Old City, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.6,
-    userRatingCount: 420,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0125,71.5772&query_place_id=ChIJV_0_xAnp2zgRb5x0W-E1N3I'
+    placeId: "ChIJ43GJr6492TgRz5BKppVqx60",
+    verifiedName: "Khyber Foods Products",
+    formattedAddress: "Shop 1 Pipal, Pipal Mandi Mandi, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 5,
+    userRatingCount: 3,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Khyber%20Foods%20Products%20Peshawar&query_place_id=ChIJ43GJr6492TgRz5BKppVqx60"
   },
   exp_army_stadium_promenade: {
-    placeId: 'ChIJN_0_xAnp2zgRj3x0W-E1N3I',
-    verifiedName: 'Army Stadium Food & Leisure Court',
-    formattedAddress: 'Khyber Road, Cantonment, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.4,
-    userRatingCount: 2450,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0082,71.5491&query_place_id=ChIJN_0_xAnp2zgRj3x0W-E1N3I'
+    placeId: "ChIJbXvpATUW2TgRpnNRdks4YSA",
+    verifiedName: "Cantonment Park",
+    formattedAddress: "2HC2+MM7, Shami Road, Bashirabad, Peshawar, 25000, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.3,
+    userRatingCount: 310,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Cantonment%20Park%20Peshawar&query_place_id=ChIJbXvpATUW2TgRpnNRdks4YSA"
   },
   exp_charsadda_mithai: {
-    placeId: 'ChIJT_0_xAnp2zgRd7x0W-E1N3I',
-    verifiedName: 'Rajjar Sweet House (Charsadda Road)',
-    formattedAddress: 'Charsadda Road, near Ring Road Junction, Peshawar',
-    businessStatus: 'OPERATIONAL',
-    rating: 4.6,
-    userRatingCount: 1540,
-    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=34.0251,71.5912&query_place_id=ChIJT_0_xAnp2zgRd7x0W-E1N3I'
+    placeId: "ChIJ2eOVod4X2TgR_Vpg2P4ASaE",
+    verifiedName: "Dita Sweet House",
+    formattedAddress: "2H38+MMX, Namak Mandi Rd, Mohallah Muhammad Dad Namak Mandi, Peshawar, Pakistan",
+    businessStatus: "OPERATIONAL",
+    rating: 4.3,
+    userRatingCount: 607,
+    googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Dita%20Sweet%20House%20Peshawar&query_place_id=ChIJ2eOVod4X2TgR_Vpg2P4ASaE"
   }
 };
 
 /**
- * Retrieves Google Place metadata for an experience.
- * Checks in-memory cache first, attempts live API fetch if API key is provided,
- * and falls back to verified static registry.
+ * Retrieves verified Google Places metadata
  */
 export async function getExperiencePlaceMetadata(experienceId: string): Promise<GooglePlaceMetadata> {
   const cached = placesCache.get(experienceId);

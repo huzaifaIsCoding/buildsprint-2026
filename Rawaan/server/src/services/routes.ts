@@ -70,7 +70,7 @@ export async function computeRoute(
     return cached.data;
   }
 
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || process.env.GEMINI_API_KEY;
 
   if (!apiKey || apiKey.trim().length === 0) {
     const modeled = calculateModeledRoute(origin, destination, mode);
@@ -81,7 +81,7 @@ export async function computeRoute(
   try {
     const url = 'https://routes.googleapis.com/directions/v2:computeRoutes';
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+    const timeout = setTimeout(() => controller.abort(), 7000);
 
     const res = await fetch(url, {
       method: 'POST',

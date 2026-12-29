@@ -1,6 +1,15 @@
 import { AreaCluster, GroupProfile, TransitMode, TransitOption } from '../types';
 import { computeRoute } from '../services/routes';
 
+/**
+ * Official Zu Peshawar BRT Fare Structure (TransPeshawar Official July 2025 Revision):
+ * - Minimum baseline fare: PKR 30 (effective July 2025, increased from legacy PKR 20)
+ * - Incremental zone bracket fare: PKR 5 per zone traveled
+ * - Children (under 12) & Seniors (60+): 50% concession fare rounded
+ */
+export const ZU_BRT_FARE_BASELINE_PKR = 30;
+export const ZU_BRT_FARE_PER_ZONE_PKR = 5;
+
 export interface BrtStation {
   id: string;
   name: string;
@@ -197,8 +206,8 @@ export function calculateTransitOptions(
     const accessMinutes = Math.round((walkToOriginBrt + walkFromDestBrt) * 12) + 5; // buffer for boarding
     const totalBrtTime = brtRideMinutes + accessMinutes;
 
-    // Zu Peshawar Fare formula (PKR per adult: 20 base + 5 per zone; kids half; seniors half)
-    const adultFare = 20 + zonesTraveled * 5;
+    // Zu Peshawar Fare formula (TransPeshawar July 2025 Revision: PKR 30 base + PKR 5 per zone)
+    const adultFare = Math.min(60, ZU_BRT_FARE_BASELINE_PKR + zonesTraveled * ZU_BRT_FARE_PER_ZONE_PKR);
     const childFare = Math.round(adultFare * 0.5);
     const seniorFare = Math.round(adultFare * 0.5);
 
@@ -296,7 +305,8 @@ export async function calculateTransitOptionsAsync(
     const accessMinutes = Math.round((walkToOriginBrt + walkFromDestBrt) * 12) + 5;
     const totalBrtTime = brtRideMinutes + accessMinutes;
 
-    const adultFare = 20 + zonesTraveled * 5;
+    // Zu Peshawar Fare formula (TransPeshawar July 2025 Revision: PKR 30 base + PKR 5 per zone)
+    const adultFare = Math.min(60, ZU_BRT_FARE_BASELINE_PKR + zonesTraveled * ZU_BRT_FARE_PER_ZONE_PKR);
     const childFare = Math.round(adultFare * 0.5);
     const seniorFare = Math.round(adultFare * 0.5);
 

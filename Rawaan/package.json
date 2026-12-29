@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "test": "npm --workspace=server run test:verify",
+    "test:live": "npm --workspace=server run test:live",
     "install:all": "npm install",
     "dev:server": "npm --workspace=server run dev",
     "dev:client": "npm --workspace=client run dev",

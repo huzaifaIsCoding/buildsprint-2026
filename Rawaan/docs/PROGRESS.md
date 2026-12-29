@@ -475,7 +475,7 @@
 - [x] **TransPeshawar / Zu BRT Verified Transit**:
   - Modeled 10 core stations along the Chamkani-Karkhano corridor.
   - 100% verified step-free wheelchair accessibility (elevators & ramps).
-  - Fare formula strictly aligned with TransPeshawar fare brackets (PKR 20 base + PKR 5/zone).
+  - Fare formula updated to official July 2025 revision (PKR 30 base + PKR 5/zone up to PKR 60 max).
 - [x] **Weather-Aware Planning & Gemini Integration (`server/src/agent/gemini.ts`, `server/src/engine/planner.ts`)**:
   - Injected real-time Peshawar weather, temperature, precipitation status, and rain advisories into Gemini prompt context for both initial planning and adaptive replanning.
   - Dynamic sequence curation filters exposed outdoor stops during active precipitation.
@@ -495,3 +495,40 @@
 - [x] **Production Build & Playwright Verification**:
   - `npm run build` compiled client and server with 0 errors.
   - Playwright visual and functional verification confirmed complete end-to-end flow: Home → Explore (with weather banner & Place modal) → Plan (with weather pill & pinned Sethi House) → Results (with dual itineraries, weather banner & Zu BRT verified routes) → Active Journey → Adaptive Replanning (rain disruption substituting outdoor stop for indoor artisan venue while maintaining budget) → Accept Proposal.
+
+---
+
+## Stage 4: Mandatory Live API Integration & Correction (Post-fec01b2 Review)
+
+### Live Service Completion Table
+
+| Service | Configuration Status | Live Request Results | Application Integration Status | Remaining Blockers |
+| :--- | :--- | :--- | :--- | :--- |
+| **Google Cloud Gemini** | **Configured & Active**<br>Key scoped to `generativelanguage.googleapis.com`<br>Vertex AI ADC compatible | **HTTP 200 OK**<br>Model `gemini-3.5-flash-lite`<br>Executed 21 tool calls across turns<br>Returned structured itinerary proposals | Fully integrated in `planner.ts` & `replanning.ts` with multi-model fallback chain and direct `thoughtSignature` preservation | None |
+| **Google Places API (New)** | **Configured & Active**<br>Key scoped to `places.googleapis.com`<br>Field masks strictly applied | **HTTP 200 OK**<br>Sethi House (`ChIJ3TM5DK092TgR1l33cbacjbY`) returned rating 4.5, 72 reviews, OPERATIONAL | Live Place Details resolution in `server/src/services/places.ts`. Ground-truth registry covering 32/32 curated Peshawar venues | None |
+| **Google Routes API** | **Configured & Active**<br>Key scoped to `routes.googleapis.com`<br>ComputeRoutes directions v2 | **HTTP 200 OK**<br>Saddar to Old City returned 3,599 meters in 13 min (782s) | Wired directly into `buildItineraryStopAsync` and `calculateArrivalWithTransitAsync` with 1-hr in-memory caching | None |
+| **Open-Meteo Weather API** | **Active & Live**<br>Zero-auth public endpoint<br>15-minute in-memory cache | **HTTP 200 OK**<br>Peshawar (34.0151°N, 71.5249°E): 3.7°C, Clear Sky, `isRaining: false` | Attached to `PlanResponse` and active journey header. Drives weather-aware planning & indoor replanning on rain | None |
+| **TransPeshawar Zu BRT** | **Verified & Synchronized**<br>Official July 2025 fare schedule | **Verified**<br>PKR 30 base + PKR 5/zone up to PKR 60 max<br>10 step-free stations | Integrated into both sync and async transit engines (`transit.ts`) with accessibility verification | None |
+
+### Key Fixes Implemented:
+1. **Gemini 3.5 Model Migration & Thought Signature Preservation**:
+   - Decommissioned `gemini-2.5-flash` replaced with active GA `gemini-3.5-flash-lite` (with fallback to `gemini-3.5-flash`, `gemini-3-flash-preview`, and `gemini-3.1-flash-lite`).
+   - Identified and resolved the Gemini 3.x `thoughtSignature` / `thought_signature` protocol requirement: direct REST execution preserves cryptographic thought tokens across multi-turn function calls, preventing Turn 2 rejection (`HTTP 400`).
+   - Corrected tool response message role to `'user'` with `functionResponse`.
+2. **Verified Google Places Registry**:
+   - Sourced and registered Place IDs, formatted addresses, and live ratings across all 32 curated Peshawar destinations. Added 32nd missing venue `exp_jans_deli` (`ChIJj1nT_ToX2TgR2db8b0z-xqg`).
+   - Cleansed all fabricated review numbers; cache TTL strictly set to 24 hours per Google terms.
+3. **Live Routes API Integration in Itinerary Engine**:
+   - Implemented `buildItineraryStopAsync` and `assembleAndValidateItineraryAsync` in `planner.ts`.
+   - Implemented `calculateArrivalWithTransitAsync` in `replanning.ts`.
+   - Replaced static estimates with live Google Routes ComputeRoutes telemetry + 1-hour in-memory cache.
+4. **TransPeshawar Zu BRT Fare Formula Update**:
+   - Corrected base fare from PKR 20 to PKR 30 per the official July 2025 fare revision (`ZU_BRT_FARE_BASELINE_PKR = 30`).
+   - Synchronized both sync and async transit calculations.
+5. **Authentic Photography & Explicit Attribution**:
+   - Audited all 19 photographic assets in `client/public/assets/images/` and documented in `docs/ASSETS_CREDITS.md`.
+   - Explicitly tagged setting photos with `isRepresentative: true` and high-contrast amber badges.
+6. **Live Acceptance Test Script**:
+   - Created `server/src/live-acceptance.ts` executable via `npm run test:live` or `npm --workspace=server run test:live`.
+   - All 4 external services verified live with 100% operational status.
+

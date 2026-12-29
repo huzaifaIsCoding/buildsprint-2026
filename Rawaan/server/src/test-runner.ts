@@ -1,3 +1,8 @@
+import path from 'path';
+import dotenv from 'dotenv';
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config();
+
 import { PESHAWAR_EXPERIENCES } from './data/experiences';
 import { ZU_PESHAWAR_BRT_STATIONS, calculateTransitOptions, selectBestTransit } from './data/transit';
 import {
@@ -93,8 +98,8 @@ async function runStage2Verification() {
 
   assert(Boolean(brtOption), 'Zu Peshawar BRT route computed successfully between Saddar and Hayatabad');
   assert(
-    Boolean(brtOption && brtOption.estimatedCostPKR > 0 && brtOption.estimatedCostPKR < 300),
-    `BRT group fare calculation realistic for 5 people (Fare: PKR ${brtOption?.estimatedCostPKR})`
+    Boolean(brtOption && brtOption.estimatedCostPKR >= 100 && brtOption.estimatedCostPKR <= 250),
+    `BRT group fare verified against TransPeshawar July 2025 PKR 30 baseline (5 people: PKR ${brtOption?.estimatedCostPKR})`
   );
   assert(
     Boolean(rideOption && rideOption.estimatedCostPKR > (brtOption?.estimatedCostPKR || 0)),
