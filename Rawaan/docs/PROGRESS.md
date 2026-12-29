@@ -16,6 +16,7 @@
 | **Stage 4 (Data)** | **Real Data Integration & Functional Completion** | **Completed** | Open-Meteo live weather integration, verified Google Place IDs for all 32 venues with Maps links, Google Routes & Zu BRT transit telemetry, weather-aware planning & replanning, frontend weather badges & Google Places registry modals, 87/87 tests passed (100%), Playwright E2E verified |
 | **Stage 4 (Final)** | **Final Functional Verification & Live Acceptance** | **Completed** | Vertex AI with ADC multi-turn tool calling (thought signatures preserved with `@google/genai` v3.12.0), Google Places Photos API (`skipHttpRedirect=true`), strict key isolation & transient socket retry loops, TransPeshawar July 2025 fare tariff, Category 4 family scenario E2E verified on Playwright, 86/86 automated tests passed (100%), 6/6 live integrations verified |
 | **Stage 4.5** | **Rapid UI/UX Refinement (Application-Wide)** | **Completed** | Application-wide typography consistency (Plus Jakarta Sans sans-serif default, tracking calibrated), copywriting humanization (eliminating engineering jargon), Lucide vector icons replacing raw OS emojis, consolidated verification bar, desktop & mobile Playwright visual verification, 86/86 verification tests passed |
+| **Stage 4.6** | **Targeted Explore & Discovery Refinement** | **Completed** | Modern photography-first destination cards, clean category pills (bilingual duplication removed), filter popover with active count badge, 12-item catalogue pagination with Load More, simplified details modal (internal IDs and tech jargon removed, icon+text layout, sticky Add to My Day), compact footer on Explore, 86/86 verification tests passed |
 | **Stage 5** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
@@ -560,5 +561,35 @@
 6. **Full Regression & Build Validation**:
    - Production build (`npm run build`) succeeded in 7.82s.
    - Automated verification test suite (`npm test` / `npm --workspace=server run test:verify`): **86 / 86 passed (100%)**.
+
+---
+
+## Stage 4.6: Targeted Explore & Discovery Refinement
+
+### Key Refinements Completed:
+1. **Destination Cards Visual Overhaul (`client/src/pages/Explore.tsx`)**:
+   - Elevated authentic photography as the primary hero without dark gradient occlusion.
+   - Simplified badge hierarchy to a clean single category tag and neighborhood cluster pill.
+   - Reduced clutter: clean destination title, Urdu script, concise 2-line story, and essential meta strip (PKR cost, hours, transit station).
+   - Dual actions: primary "View Details" and direct "Add to My Day" quick action.
+2. **Search & Filter Consolidation**:
+   - Simplified search placeholder to natural language: *"Search destinations, stories, or foods (e.g. Sethi, Karahi, Bazaar)..."*
+   - Stripped bilingual Urdu repetition from category pills for compact, accessible, non-clipping tags (*"All Spots"*, *"Heritage"*, *"Food"*, *"Craft"*, *"Nature"*, *"Chai & Social"*, *"Recreation"*).
+   - Moved advanced sector, setting, accessibility, and offer filters into a clean popover with active count badge.
+   - Added active filter chips with one-click dismiss and quick reset.
+3. **Catalogue Pagination & Full Search**:
+   - Set initial display limit to 12 destinations with a *"Load More Destinations (Showing X of Y)"* button.
+   - Search and filters execute across the complete 32-destination catalogue before pagination slicing.
+4. **Photography-First Destination Details Modal**:
+   - Clean photo banner with authentic Creative Commons or Google Places attribution.
+   - Replaced heavy boxed cards with an elegant icon-and-text layout (Cost, Operating Hours, Getting There, Accessibility).
+   - Removed raw internal Place IDs (`ChIJ...`) and technical registry jargon; replaced with a warm "Location & Maps" section with Google rating and direct Maps link.
+   - Sticky action footer with "Close" and prominent primary button *"Add to My Day"* (seamlessly pins destination in planner).
+   - Improved keyboard accessibility (`Escape` key listener) and touch targets for mobile.
+5. **Image Graceful Fallback**:
+   - Added `DEFAULT_FALLBACK_IMAGE` and `onError` fallback handlers across cards and modal to ensure zero broken image states.
+6. **Compact Footer for Explore (`client/src/components/common/Footer.tsx`, `client/src/App.tsx`)**:
+   - Added `variant="compact"` to `Footer`, rendering a lightweight, single-bar footer on Explore preserving essential navigation and attributions, while keeping the full 4-column footer on Home.
+
 
 

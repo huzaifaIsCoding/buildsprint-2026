@@ -7,6 +7,20 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ---
 
+## Stage 4.6 Targeted Explore & Discovery Refinement Review
+
+### 1. Modern Travel Discovery Overhaul
+- **Challenge:** The Explore screen previously felt like an engineering directory with wrapped dropdowns, bilingual duplication inside category buttons, heavy boxed cards in the modal, and raw internal Place IDs (`ChIJ...`).
+- **Resolution:**
+  - Modernized destination cards: photography as the hero, minimal category tag, clear title and 2-line cultural story, and quick "Add to My Day" action.
+  - Category navigation: removed bilingual Urdu text inside filter pills for compact, non-clipping buttons.
+  - Filter popover: consolidated sector, setting, step-free, and offers into a clean popover with active filter badge counter.
+  - Pagination: 12-item initial display with "Load More Destinations (Showing X of Y)", while search and filters query all 32 venues.
+  - Details Modal: icon+text layout (Estimated Cost, Operating Hours, Getting There, Accessibility), stripped raw Place IDs, sticky "Add to My Day" primary button.
+  - Compact Footer: lightweight single-row footer on Explore preserving all required attributions and links, leaving full 4-column footer for Home.
+
+---
+
 ## Stage 4.5 Rapid Application-Wide UI/UX Refinement Review
 
 ### 1. Typography & Visual Cohesion

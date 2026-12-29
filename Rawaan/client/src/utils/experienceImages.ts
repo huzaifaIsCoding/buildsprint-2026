@@ -333,6 +333,8 @@ export function getExperienceImageMeta(exp: Experience | { id: string; name: str
   }
 }
 
+export const DEFAULT_FALLBACK_IMAGE = '/assets/images/sethi-house-haveli.jpg';
+
 export function getExperienceImage(exp: Experience | { id: string; name: string; category?: string }): string {
   return getExperienceImageMeta(exp).url;
 }

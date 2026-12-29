@@ -232,8 +232,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Editorial Footer */}
-      <Footer onNavigate={handleSelectTab} />
+      {/* Editorial Footer (Compact for Explore, Full for Home and other screens) */}
+      <Footer onNavigate={handleSelectTab} variant={activeTab === 'explore' ? 'compact' : 'full'} />
     </div>
   );
 }

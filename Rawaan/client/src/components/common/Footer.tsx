@@ -4,9 +4,68 @@ import { RawaanBrandmark } from './CulturalGraphics';
 
 interface FooterProps {
   onNavigate: (tab: 'home' | 'explore' | 'plan' | 'results' | 'journey') => void;
+  variant?: 'full' | 'compact';
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, variant = 'full' }) => {
+  if (variant === 'compact') {
+    return (
+      <footer className="mt-12 sm:mt-16 border-t border-gray-200/80 bg-white text-gray-700 transition-colors">
+        {/* DevFest Cultural Spectrum Line */}
+        <div className="h-[2px] w-full bg-gradient-to-r from-[#1A73E8] via-[#EA4335] via-[#FBBC04] to-[#0F9D58]" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => onNavigate('home')}
+                className="cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8] rounded-md"
+                aria-label="Rawaan Home"
+              >
+                <RawaanBrandmark size="sm" />
+              </button>
+              <span className="hidden md:inline text-gray-300">|</span>
+              <span className="hidden md:inline text-gray-500 font-normal">
+                Authentic cultural travel companion for Peshawar
+              </span>
+            </div>
+
+            <nav className="flex items-center gap-4 sm:gap-6 text-gray-600 font-medium" aria-label="Quick links">
+              <button
+                onClick={() => onNavigate('home')}
+                className="hover:text-[#1A73E8] transition-colors cursor-pointer"
+              >
+                Home
+              </button>
+              <button
+                onClick={() => onNavigate('explore')}
+                className="text-[#1A73E8] font-semibold cursor-pointer"
+              >
+                Explore
+              </button>
+              <button
+                onClick={() => onNavigate('plan')}
+                className="hover:text-[#1A73E8] transition-colors cursor-pointer"
+              >
+                Plan a Day
+              </button>
+              <button
+                onClick={() => onNavigate('journey')}
+                className="hover:text-[#1A73E8] transition-colors cursor-pointer"
+              >
+                Live Guide
+              </button>
+            </nav>
+
+            <div className="text-gray-400 text-[11px] text-center sm:text-right">
+              <span>DevFest BuildSprint 2026 • CC BY-SA 4.0</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="mt-12 sm:mt-16 border-t border-gray-200/80 bg-white text-gray-700 transition-colors">
       {/* DevFest Cultural Spectrum Line */}
