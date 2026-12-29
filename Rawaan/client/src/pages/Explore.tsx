@@ -2,18 +2,12 @@ import React, { useState, useEffect } from 'react';
 import {
   Search,
   MapPin,
-  Clock,
-  Coins,
-  Bus,
   Tag,
   X,
   Accessibility,
-  Sparkles,
   ArrowRight,
-  Camera,
   RotateCcw,
   Info,
-  ExternalLink,
   Star,
   SlidersHorizontal,
   ChevronDown,
@@ -21,9 +15,8 @@ import {
   Check
 } from 'lucide-react';
 import { Experience, ExperienceCategory, AreaCluster } from '../types';
-import { DevFestRainbowTrack } from '../components/common/CulturalGraphics';
 import { getExperienceImageMeta, DEFAULT_FALLBACK_IMAGE } from '../utils/experienceImages';
-import { WeatherBadge } from '../components/common/WeatherBadge';
+import { DestinationModal } from '../components/common/DestinationModal';
 import {
   getCleanDestinationName,
   getFriendlyStory
@@ -229,9 +222,6 @@ export const Explore: React.FC<ExploreProps> = ({
         <p className="text-stone-600 text-sm sm:text-base max-w-2xl leading-relaxed">
           Discover historic havelis, centuries-old tea houses, Gandharan antiquity, and lively food streets across Peshawar.
         </p>
-
-        {/* Real-time Weather Telemetry */}
-        <WeatherBadge mode="banner" />
       </div>
 
       {/* Search & Category Filter Bar */}
@@ -669,257 +659,13 @@ export const Explore: React.FC<ExploreProps> = ({
       </div>
 
       {/* Destination Details Modal */}
-      {activeModalExp && (() => {
-        const modalImg = getExperienceImageMeta(activeModalExp);
-        const modalName = activeModalExp.name;
-        const modalStory = getFriendlyStory(activeModalExp);
-
-        return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-            {/* Backdrop click to dismiss */}
-            <div className="fixed inset-0" onClick={() => setActiveModalExp(null)} />
-
-            <div className="relative w-full max-w-2xl max-h-[92vh] flex flex-col bg-white rounded-3xl border border-stone-200 shadow-2xl overflow-hidden z-10">
-              {/* DevFest Track */}
-              <DevFestRainbowTrack height="h-[3px]" />
-
-              {/* Scrollable Content Body */}
-              <div className="overflow-y-auto flex-1">
-                {/* Photography Header with softer overlay */}
-                <div className="relative h-64 sm:h-72 overflow-hidden bg-stone-900">
-                  <img
-                    src={modalImg.url}
-                    alt={modalName}
-                    onError={(e) => {
-                      e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
-                    }}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-
-                  {/* Close button with comfortable tap target */}
-                  <button
-                    onClick={() => setActiveModalExp(null)}
-                    className="absolute top-4 right-4 p-2.5 rounded-full bg-black/50 text-white hover:bg-black/80 border border-white/20 shadow-xs cursor-pointer z-20"
-                    aria-label="Close details"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-
-                  {/* Photo Attribution Pill */}
-                  <div className="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5 max-w-[75%]">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white/90 text-[10px] border border-white/20">
-                      <Camera className="w-3 h-3 text-amber-300" />
-                      <span className="truncate">{modalImg.landmark} • {modalImg.author}</span>
-                    </span>
-                  </div>
-
-                  {/* Modal Title Overlay - Urdu Name beneath English title */}
-                  <div className="absolute bottom-5 inset-x-6 text-white space-y-1">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-[#1A73E8] text-white">
-                        {activeModalExp.category}
-                      </span>
-                      <span className="text-stone-300 font-medium">• {activeModalExp.location.area}</span>
-                    </div>
-
-                    <div className="flex flex-col items-start text-left">
-                      <h2 className="text-2xl sm:text-3xl font-bold leading-tight text-white">{modalName}</h2>
-                      <span className="font-urdu text-base sm:text-lg text-amber-200/95 font-normal pt-0.5 text-left inline-block">
-                        {activeModalExp.urduName}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Content Sections - Clean, open, border-reduced layout */}
-                <div className="p-6 sm:p-8 space-y-6">
-                  {/* About Destination */}
-                  <div className="space-y-1.5">
-                    <h4 className="text-xs font-bold text-[#1A73E8] uppercase tracking-wider">
-                      About this place
-                    </h4>
-                    <p className="text-stone-700 text-sm sm:text-base leading-relaxed">
-                      {modalStory}
-                    </p>
-                  </div>
-
-                  {/* Essential Details (Clear, context-specific pricing & timings) */}
-                  <div className="space-y-2.5 pt-1">
-                    <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider">
-                      Visiting details
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      {/* Visit Cost & Tickets (Context specific: Confirmed vs Estimate) */}
-                      <div className="flex items-start gap-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200/70">
-                        <div className="w-8 h-8 rounded-lg bg-amber-100/70 text-[#B45309] flex items-center justify-center shrink-0 mt-0.5">
-                          <Coins className="w-4 h-4" />
-                        </div>
-                        <div className="space-y-0.5">
-                          <span className="text-[11px] text-stone-500 font-medium">
-                            {activeModalExp.pricing.entryFeePerPerson > 0 ? 'Entry Ticket' : 'Estimated Budget'}
-                          </span>
-                          <p className="text-sm font-bold text-stone-900">
-                            {activeModalExp.pricing.entryFeePerPerson > 0
-                              ? `PKR ${activeModalExp.pricing.entryFeePerPerson}`
-                              : `~PKR ${activeModalExp.pricing.averageCostPerPerson}`}
-                            <span className="text-xs font-normal text-stone-500"> / person</span>
-                          </p>
-                          <p className="text-[11px] text-stone-500">
-                            {activeModalExp.pricing.pricingNote || (activeModalExp.pricing.entryFeePerPerson === 0 ? 'Free public entry' : 'Admission fee')}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Hours */}
-                      <div className="flex items-start gap-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200/70">
-                        <div className="w-8 h-8 rounded-lg bg-blue-100/70 text-[#1A73E8] flex items-center justify-center shrink-0 mt-0.5">
-                          <Clock className="w-4 h-4" />
-                        </div>
-                        <div className="space-y-0.5">
-                          <span className="text-[11px] text-stone-500 font-medium">Operating Hours</span>
-                          <p className="text-sm font-bold text-stone-900">
-                            {activeModalExp.timing.openHour} – {activeModalExp.timing.closeHour}
-                          </p>
-                          <p className="text-[11px] text-stone-500">
-                            {activeModalExp.timing.typicalDurationMinutes} min suggested visit
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Getting There */}
-                      <div className="flex items-start gap-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200/70">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-[#0F9D58] flex items-center justify-center shrink-0 mt-0.5">
-                          <Bus className="w-4 h-4" />
-                        </div>
-                        <div className="space-y-0.5">
-                          <span className="text-[11px] text-stone-500 font-medium">Getting There</span>
-                          <p className="text-sm font-bold text-stone-900 truncate">
-                            {activeModalExp.location.nearestBrtStation || 'Zu BRT Corridor'}
-                          </p>
-                          <p className="text-[11px] text-stone-500">
-                            {activeModalExp.location.area.split(' (')[0]}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Accessibility */}
-                      <div className="flex items-start gap-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200/70">
-                        <div className="w-8 h-8 rounded-lg bg-purple-100/70 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <Accessibility className="w-4 h-4" />
-                        </div>
-                        <div className="space-y-0.5">
-                          <span className="text-[11px] text-stone-500 font-medium">Accessibility</span>
-                          <p className="text-sm font-bold text-stone-900">
-                            {activeModalExp.accessibility.wheelchairAccessible ? 'Step-Free Accessible' : 'Historic Steps & Stairs'}
-                          </p>
-                          <p className="text-[11px] text-stone-500 capitalize">
-                            {activeModalExp.accessibility.physicalExertionLevel} exertion
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Offers Section - Clearly Labeled Demo Offers */}
-                  {activeModalExp.offers && activeModalExp.offers.length > 0 && (
-                    <div className="space-y-2 pt-1">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-[#EA4335] uppercase tracking-wider">
-                          Offers
-                        </h4>
-                        <span className="text-[10px] font-semibold text-stone-400 bg-stone-100 px-2 py-0.5 rounded-md">
-                          Demo Simulation
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        {activeModalExp.offers.map((off) => (
-                          <div
-                            key={off.offerId}
-                            className="p-3.5 rounded-xl bg-red-50/70 border border-red-200/80 text-red-900 flex items-center justify-between gap-3 text-xs"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <Tag className="w-4 h-4 text-red-600 shrink-0" />
-                              <div>
-                                <span className="font-bold">{off.title}</span>
-                                <p className="text-[11px] text-red-800">{off.description}</p>
-                              </div>
-                            </div>
-                            <span className="px-2.5 py-1 rounded-lg bg-[#EA4335] text-white font-bold text-[11px] shrink-0 shadow-2xs">
-                              {off.discountType === 'percentage' ? `${off.discountValue}% OFF` : `PKR ${off.discountValue} OFF`}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Simplified Location & Google Maps Section */}
-                  {activeModalExp.googlePlaceMetadata && (
-                    <div className="p-4 rounded-2xl bg-blue-50/40 border border-blue-200/70 space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#1A73E8] uppercase tracking-wider">
-                          <MapPin className="w-4 h-4 text-[#1A73E8]" />
-                          <span>Location & Directions</span>
-                        </div>
-                        {activeModalExp.googlePlaceMetadata.rating && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                            <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                            <span>{activeModalExp.googlePlaceMetadata.rating}</span>
-                            {activeModalExp.googlePlaceMetadata.userRatingCount && (
-                              <span className="text-amber-700 font-normal">
-                                ({activeModalExp.googlePlaceMetadata.userRatingCount.toLocaleString()} reviews)
-                              </span>
-                            )}
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="text-stone-700 text-xs sm:text-sm leading-relaxed">
-                        {activeModalExp.googlePlaceMetadata.formattedAddress}
-                      </p>
-
-                      <div className="pt-2 border-t border-blue-100 flex items-center justify-between">
-                        <span className="text-[11px] text-stone-500">Peshawar, Khyber Pakhtunkhwa</span>
-                        <a
-                          href={activeModalExp.googlePlaceMetadata.googleMapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-[#1A73E8] hover:bg-blue-50 font-semibold text-xs shadow-2xs transition-colors"
-                        >
-                          <span>Open in Google Maps</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Sticky Action Footer */}
-              <div className="p-4 sm:p-5 border-t border-stone-200 bg-white/95 backdrop-blur-md flex items-center justify-between gap-3">
-                <button
-                  onClick={() => setActiveModalExp(null)}
-                  className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-
-                <button
-                  onClick={() => {
-                    handleAddToMyDay(activeModalExp);
-                    setActiveModalExp(null);
-                  }}
-                  className="px-6 py-2.5 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-semibold shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-200" />
-                  <span>Add to My Day</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      <DestinationModal
+        experience={activeModalExp}
+        isOpen={!!activeModalExp}
+        onClose={() => setActiveModalExp(null)}
+        onAddToMyDay={handleAddToMyDay}
+        isAlreadyAdded={false}
+      />
     </div>
   );
 };

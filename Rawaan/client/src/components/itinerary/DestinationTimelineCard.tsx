@@ -1,0 +1,136 @@
+import React from 'react';
+import { Clock, MapPin, Bus, Footprints, ChevronRight } from 'lucide-react';
+import { ItineraryStop } from '../../types';
+import { getExperienceImageMeta } from '../../utils/experienceImages';
+
+export interface DestinationTimelineCardProps {
+  stop: ItineraryStop;
+  stopIndex: number;
+  onClick: (stop: ItineraryStop) => void;
+  showTransit?: boolean;
+}
+
+export const DestinationTimelineCard: React.FC<DestinationTimelineCardProps> = ({
+  stop,
+  stopIndex,
+  onClick,
+  showTransit = true
+}) => {
+  const imageMeta = getExperienceImageMeta({
+    id: stop.experienceId,
+    name: stop.experienceName,
+    category: stop.category
+  });
+
+  return (
+    <div className="space-y-3 font-sans">
+      {/* Transit Leg Between Stops (if applicable) */}
+      {showTransit && stop.transitFromPrevious && (
+        <div className="ml-5 sm:ml-7 pl-5 border-l-2 border-dashed border-stone-300 py-1.5">
+          <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200/80 text-stone-700 text-xs font-medium">
+            {stop.transitFromPrevious.mode === 'brt' ? (
+              <Bus className="w-3.5 h-3.5 text-[#0F9D58]" />
+            ) : stop.transitFromPrevious.mode === 'walking' ? (
+              <Footprints className="w-3.5 h-3.5 text-stone-600" />
+            ) : (
+              <Bus className="w-3.5 h-3.5 text-[#1A73E8]" />
+            )}
+            <span className="font-semibold text-stone-900 font-sans">
+              {stop.transitFromPrevious.modeName}
+            </span>
+            <span className="text-stone-300">•</span>
+            <span className="font-sans">{stop.transitFromPrevious.durationMinutes} min</span>
+            <span className="text-stone-300">•</span>
+            {stop.transitFromPrevious.estimatedCostPKR > 0 ? (
+              <span className="font-semibold text-stone-900 font-sans">
+                PKR {stop.transitFromPrevious.estimatedCostPKR}
+              </span>
+            ) : (
+              <span className="text-emerald-700 font-semibold font-sans">Free</span>
+            )}
+            {stop.transitFromPrevious.brtBoardingStation && (
+              <span className="text-[11px] text-stone-500 font-sans">
+                ({stop.transitFromPrevious.brtBoardingStation} → {stop.transitFromPrevious.brtAlightingStation})
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Clickable Destination Card */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => onClick(stop)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick(stop);
+          }
+        }}
+        className="group cursor-pointer flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3.5 sm:p-4 rounded-2xl bg-white border border-stone-200/90 hover:border-[#1A73E8] hover:shadow-md transition-all shadow-2xs select-none"
+        aria-label={`View details for ${stop.experienceName}`}
+      >
+        {/* Authentic Photography Thumbnail */}
+        <div className="relative w-full sm:w-32 h-36 sm:h-24 rounded-xl overflow-hidden shrink-0 bg-stone-900 shadow-2xs">
+          <img
+            src={imageMeta.url}
+            alt={imageMeta.landmark}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            loading="lazy"
+          />
+          <div className="absolute top-2 left-2 w-6 h-6 rounded-md bg-black/75 backdrop-blur-xs text-white flex items-center justify-center font-bold text-xs border border-white/20 font-sans">
+            {stopIndex + 1}
+          </div>
+          {/* Photo author attribution */}
+          <div className="absolute bottom-1 right-1 max-w-[90%] truncate px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[9px] text-white/80 font-sans">
+            {imageMeta.author}
+          </div>
+        </div>
+
+        {/* Essential Card Details */}
+        <div className="flex-1 space-y-1.5 w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <h3 className="text-base font-bold text-stone-900 group-hover:text-[#1A73E8] transition-colors font-sans">
+              {stop.experienceName}
+            </h3>
+
+            {/* Visit Timings */}
+            <div className="flex items-center gap-1.5 text-xs text-stone-600 bg-stone-50 px-2 py-0.5 rounded-lg border border-stone-200/60 font-sans self-start sm:self-auto">
+              <Clock className="w-3 h-3 text-stone-400" />
+              <span className="font-bold text-stone-900">{stop.arrivalTime} – {stop.departureTime}</span>
+              <span className="text-stone-400">({stop.durationMinutes}m)</span>
+            </div>
+          </div>
+
+          {/* Neighborhood & Category */}
+          <div className="flex items-center gap-2 text-xs text-stone-500 font-sans">
+            <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-semibold uppercase text-[10px]">
+              {stop.category}
+            </span>
+            <span className="text-stone-300">•</span>
+            <span className="flex items-center gap-1">
+              <MapPin className="w-3 h-3 text-stone-400" />
+              <span>{stop.area}</span>
+            </span>
+          </div>
+
+          {/* Cost Row & Click prompt */}
+          <div className="pt-2 flex items-center justify-between text-xs border-t border-stone-100">
+            <div className="flex items-center gap-1.5">
+              <span className="text-stone-500 font-medium">Estimated cost:</span>
+              <span className="font-extrabold text-stone-900 text-sm font-sans">
+                {stop.netCostPKR > 0 ? `PKR ${stop.netCostPKR.toLocaleString()}` : 'Free entry'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#1A73E8] group-hover:underline">
+              <span>View details</span>
+              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

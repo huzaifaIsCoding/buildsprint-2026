@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { CloudSun, CloudRain, Sun } from 'lucide-react';
+import { useWeather } from '../../utils/useWeather';
 
 export interface WeatherData {
   temperatureC: number;
@@ -35,37 +36,7 @@ export const WeatherBadge: React.FC<WeatherBadgeProps> = ({
   className = '',
   targetDate
 }) => {
-  const [weather, setWeather] = useState<WeatherData | null>(initialWeather || null);
-  const [loading, setLoading] = useState<boolean>(!initialWeather);
-
-  useEffect(() => {
-    if (initialWeather) {
-      setWeather(initialWeather);
-      setLoading(false);
-      return;
-    }
-
-    let isMounted = true;
-    fetch('/api/weather')
-      .then((res) => {
-        if (!res.ok) throw new Error(`Weather error ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        if (isMounted && data.success && data.weather) {
-          setWeather(data.weather);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        console.warn('Weather fetch fallback:', err);
-        if (isMounted) setLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [initialWeather]);
+  const { weather, loading } = useWeather(initialWeather);
 
   if (loading) {
     return (

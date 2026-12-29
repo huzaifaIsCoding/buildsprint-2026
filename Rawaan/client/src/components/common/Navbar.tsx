@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Menu, X, Home as HomeIcon, Compass, Calendar, MapPin, ArrowRight } from 'lucide-react';
 import { RawaanBrandmark } from './CulturalGraphics';
+import { NavbarWeather } from './NavbarWeather';
 
 interface NavbarProps {
   activeTab: 'home' | 'explore' | 'plan' | 'results' | 'journey';
@@ -113,9 +114,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </nav>
 
-        {/* Right CTA Button - Right Anchored (hidden on Plan page where user is already planning) */}
-        <div className="hidden md:flex items-center z-10 min-w-[120px] justify-end">
-          {activeTab !== 'plan' && (
+        {/* Right CTA Button & Dynamic Weather - Right Anchored (CTA hidden on Plan and Results pages) */}
+        <div className="hidden md:flex items-center gap-3 z-10 min-w-[140px] justify-end">
+          <NavbarWeather />
+          {activeTab !== 'plan' && activeTab !== 'results' && (
             <button
               onClick={() => handleNavClick('plan')}
               className="px-4.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold text-sm transition-all shadow-xs hover:shadow-sm cursor-pointer whitespace-nowrap active:scale-[0.98] inline-flex items-center gap-1.5 font-sans"
@@ -126,8 +128,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </div>
 
-        {/* Mobile Hamburger Toggle */}
+        {/* Mobile Header: Dynamic Weather + Hamburger Toggle */}
         <div className="flex md:hidden items-center gap-2">
+          <NavbarWeather />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg text-gray-700 hover:bg-gray-200/60 transition-colors cursor-pointer"
@@ -190,7 +193,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>My journey</span>
           </button>
 
-          {activeTab !== 'plan' && (
+          {activeTab !== 'plan' && activeTab !== 'results' && (
             <div className="pt-2 border-t border-gray-100">
               <button
                 onClick={() => handleNavClick('plan')}

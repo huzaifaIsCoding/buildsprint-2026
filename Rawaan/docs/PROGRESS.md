@@ -674,6 +674,55 @@
    - Production build (`npm run build`) succeeded with zero errors.
    - Updated screenshots saved to `docs/screenshots/refined-desktop-plan.png`, `docs/screenshots/refined-mobile-plan.png`, `docs/screenshots/04-desktop-plan.png`, and `docs/screenshots/11-mobile-plan.png`.
 
+---
+
+## Stage 4.9: Results Page Welcoming Redesign
+
+### Key Refinements Completed:
+1. **Side-by-Side Day Plan Comparison Cards (`client/src/pages/Results.tsx`)**:
+   - Replaced multi-step configuration panels with two clean, easily comparable cards showing short name, estimated group cost, duration, and stops count.
+   - Selection mechanism cleanly toggles active schedule and metrics with interactive visual feedback (`ring-2 ring-[#1A73E8]/20`).
+2. **Photography-First Timeline**:
+   - Authentic destination photography thumbnail with stop number badge and unobtrusive author attribution.
+   - Sequential stops connected by clear transit legs (Zu BRT, walking, or cab) with transit duration and cost.
+3. **Desktop Sticky Summary Sidebar & Mobile Bottom Action Bar**:
+   - 8-column schedule layout paired with a 4-column desktop sticky summary (`top-24`).
+   - Mobile floating action bar (`fixed bottom-0 z-30`) showing plan cost, remaining budget, and prominent "Start journey" button.
+4. **Suppression of Full Footer on Results**:
+   - Aligned Results with the Plan page in `App.tsx` (`activeTab !== 'plan' && activeTab !== 'results'`), preventing footer occlusion behind sticky action bars.
+
+---
+
+## Stage 4.10: Targeted Simplification & Navbar Weather Integration
+
+### Key Refinements Completed:
+1. **De-Cluttering & Information Architecture Polish (`client/src/pages/Results.tsx`)**:
+   - **Removed unnecessary clutter**: Eliminated *"Opening hours and routes verified"* badge above heading, redundant *"Compare plans"* subheadings and selection prompt, yellow *"Best for"* boxes, pacing & rhythm paragraph, and redundant budget percentage text (`{budgetPercent}% used`).
+   - **Header cleanup**: Replaced technical report titles with warm, welcoming English: *"Your day plans"* and *"We put together two routes for your trip to Peshawar. Compare both options below and pick the schedule that fits your pace."*
+   - **Suppressed redundant actions**: Navbar hides the *"Plan my day"* CTA when on Results or Plan, eliminating repeated buttons across navbar, header, and sidebar.
+2. **Simplified, Clickable Destination Cards (`client/src/components/itinerary/DestinationTimelineCard.tsx`)**:
+   - Extracted into a clean, reusable component showing strictly: photograph, destination name, neighborhood, visit timings, and estimated group cost.
+   - Stripped historical descriptions and pacing notes from destination cards, keeping the timeline visually focused and photography-first.
+   - Made every destination card fully clickable with keyboard accessibility and hover feedback (`role="button"`, `tabIndex={0}`).
+3. **Shared Destination Details Modal (`client/src/components/common/DestinationModal.tsx`)**:
+   - Reused the rich Explore destination modal across Explore, Results, and upcoming Journey pages.
+   - Shows complete cultural story, authentic photography, visiting details (entry ticket vs estimated spend, operating hours, Zu BRT station, accessibility with exertion level), demo simulation offers, and verified Google Places ratings with direct Google Maps link.
+   - Intelligently hides *"Add to My Day"* when opened from Results (`isAlreadyAdded={true}`), rendering a crisp *"Included in day plan"* badge.
+   - Prefetched and cached experiences in memory (`client/src/utils/experiences.ts`) for zero-delay modal opening.
+4. **Dynamic Weather Integration in Navbar (`client/src/components/common/NavbarWeather.tsx`)**:
+   - Created a compact dynamic weather icon and temperature pill embedded into the Navbar on both desktop and mobile (`12°C Clear Sky`).
+   - Clicking opens an elegant popover dropdown detailing current temperature, feels-like temperature, condition, humidity, wind speed, live advisory, and data source.
+   - Created `client/src/utils/useWeather.ts` singleton cache ensuring only ONE fetch to `/api/weather` across all components without duplicate requests.
+   - Removed standalone current weather banners from Explore and Results, preserving only relevant weather disruption warnings (e.g. rain advisory on trip date).
+5. **Unified Typography & Copywriting**:
+   - Consistent `Plus Jakarta Sans` typography applied across all labels, prices, and timings, replacing discordant monospace overrides.
+   - Short, destination-focused plan titles (*"Old City & Heritage"*, *"Peshawar Highlights"*) with concise summaries based on actual stops.
+6. **Playwright Visual Verification**:
+   - Inspected desktop (`1280x900`) and mobile (`375x812`) viewports.
+   - Verified weather popover toggle, destination modal opening and closing, plan switching (Plan 01 ↔ Plan 02), and "Start journey" navigation to `/journey`.
+   - Updated screenshots saved to `docs/screenshots/refined-desktop-results.png`, `docs/screenshots/refined-mobile-results.png`, and `docs/screenshots/05-desktop-results.png`.
+
+
 
 
 
