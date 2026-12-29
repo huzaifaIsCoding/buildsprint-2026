@@ -783,7 +783,8 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
         status.model,
         request.groupProfile,
         request.mustIncludeExperienceId,
-        weather
+        weather,
+        request.selectedExperienceIds
       );
 
       toolActivitySummary.push(...geminiResult.toolSummaries);
@@ -812,10 +813,39 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
     : undefined;
   const pinnedName = pinnedExperience?.name;
 
+  // Collect all user-requested experience IDs (both selected and pinned)
+  const requestedExperienceIds: string[] = [];
+  if (request.selectedExperienceIds && request.selectedExperienceIds.length > 0) {
+    request.selectedExperienceIds.forEach((id) => {
+      if (!requestedExperienceIds.includes(id)) requestedExperienceIds.push(id);
+    });
+  }
+  if (request.mustIncludeExperienceId && !requestedExperienceIds.includes(request.mustIncludeExperienceId)) {
+    requestedExperienceIds.push(request.mustIncludeExperienceId);
+  }
+
+  const injectRequestedIntoIds = (baseIds: string[]): string[] => {
+    if (requestedExperienceIds.length === 0) return baseIds;
+    const requestedExps = requestedExperienceIds
+      .map((id) => PESHAWAR_EXPERIENCES.find((e) => e.id === id))
+      .filter((e): e is Experience => !!e);
+    const combinedExps: Experience[] = [...requestedExps];
+    for (const id of baseIds) {
+      if (!combinedExps.some((e) => e.id === id)) {
+        const exp = PESHAWAR_EXPERIENCES.find((e) => e.id === id);
+        if (exp) combinedExps.push(exp);
+      }
+    }
+    const ordered = orderExperiencesByProximity(combinedExps);
+    return ordered.slice(0, Math.max(4, requestedExps.length)).map((e) => e.id);
+  };
+
   if (geminiProposal && geminiCallSucceeded) {
     const titleA = pinnedName && !geminiProposal.optionA.title.toLowerCase().includes(pinnedName.toLowerCase())
       ? `${geminiProposal.optionA.title} (Featuring ${pinnedName})`
       : geminiProposal.optionA.title;
+
+    const expIdsA = injectRequestedIntoIds(geminiProposal.optionA.experienceIds);
 
     // Genuinely use Gemini's tool-grounded suggestions, validated by deterministic math
     const validatedA = await assembleAndValidateItineraryAsync(
@@ -824,7 +854,7 @@ export async function planItineraries(request: PlanRequest): Promise<PlanRespons
       geminiProposal.optionA.theme,
       geminiProposal.optionA.summary,
       geminiProposal.optionA.pacingNote,
-      geminiProposal.optionA.experienceIds,
+      expIdsA,
       request.groupProfile,
       allowBrt,
       {

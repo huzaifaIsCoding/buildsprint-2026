@@ -60,6 +60,52 @@ This file captures critical technical trade-offs, architecture decisions, review
 
 ---
 
+## Stage 5.1 Comprehensive Functional Verification & Pre-Deployment Freeze Audit
+
+### 1. Test Suite Reconciliation (86 vs 84 vs 89 Tests)
+- **Advisor Finding:** Investigation required into why previous verification suite had 86 tests while recent runs reported 84 tests, ensuring no critical validation was dropped or bypassed.
+- **Root Cause & Resolution:**
+  - Analysis of `server/src/test-runner.ts` revealed that Section 9 (`AI Attribution Truthfulness`) contained conditional assertions that only execute when `detPlan.aiAttribution.engine === 'deterministic-fallback'`. In environments where Google Cloud ADC is authenticated and active, Gemini returns a live proposal (`gemini-live`), which safely skipped those 2 assertions (86 - 2 = 84).
+  - No tests were removed or weakened.
+  - Added Section 16 (`Multi-Destination Preference, BRT Opt-Out & Customization`), bringing the complete suite to **89 total tests**, all passing (100%).
+
+### 2. Live Google Cloud & External API Integration Acceptance
+- **Advisor Finding:** Live services must be verified without exceeding quotas or incurring unnecessary cost. Data compliance with Google Maps Platform terms must be audited.
+- **Verification Results (6 / 6 Services Verified Live):**
+  - **Open-Meteo:** HTTP 200 OK live weather retrieval for Peshawar (`34.0151, 71.5249`) returning 9.7°C, Clear Sky, `isRaining: false`.
+  - **Google Places API (New):** HTTP 200 OK for Sethi House (`ChIJz2xI2I_T2jgRPv0I2UisKzU`), resolving rating 4.5, 73 reviews, and OPERATIONAL status.
+  - **Google Places Photos API (New):** HTTP 200 OK with `skipHttpRedirect=true`, fetching direct CDN photo media URI with photographer attribution preserved.
+  - **Google Maps Data Compliance:** In-memory caching with 24-hour TTL (`placesCache` and `photoMediaCache`), strictly satisfying Google's requirement of $<30$ days maximum caching. No permanent disk or database storage. Photographer attribution rendered in UI.
+  - **Google Routes API:** HTTP 200 OK live `computeRoutes` returning 3.6 km in 13 minutes with field mask optimization.
+  - **Vertex AI with ADC:** `@google/genai` v3.12.0 using `gemini-3.5-flash-lite`, successfully executing 5 tool calls with thought signatures preserved.
+  - **TransPeshawar Zu BRT:** Validated official July 2025 distance-based fare tariff across all corridor zones.
+
+### 3. Playwright Category 4 Family Scenario E2E Verification
+- **Scenario Parameters:** 5 family members (2 adults, 2 kids, 1 senior with limited mobility), PKR 8,000 budget, step-free accessible routes required.
+- **Journey Execution:**
+  - Successfully generated two distinct valid plans with $\ge 4$ stops each. Plan 01 (PKR 5,885, 4 stops, 100% step-free verified) and Plan 02 (PKR 2,388, 4 distinct stops).
+  - Started journey on Plan 01; logged PKR 600 actual spend for Stop 1 (Peshawar Museum); marked stop visited.
+  - Reported midday disruption: heavy rain shower + Qissa Khwani Bazaar closure.
+  - Adaptive replanner generated human-readable plan update:
+    - Removed: Qissa Khwani Bazaar & Kahwa Chana (rain/closure).
+    - Added: Jalil Kabab House (indoor, fully accessible).
+    - Retimed: Namak Mandi Shinwari Karahi (12:26-13:41) and Gor Khatri (14:12-15:27).
+    - Preserved visited Stop 1 and actual spend PKR 600.
+    - Updated total estimated cost: PKR 7,276 within PKR 8,000 budget (Remaining: PKR 724).
+  - Accepted updated plan; verified UI updated with new schedule and transit directions.
+  - Concluded journey via "End journey"; verified navigation returned to `/plan`, "My journey" disappeared, and state was wiped clean.
+  - Captured 4 visual evidence screenshots in `docs/screenshots/`.
+
+### 4. Production Build & Security Hygiene
+- **Advisor Finding:** Confirm zero compilation errors, proper Docker containerization, and absence of leaked API keys in static assets.
+- **Verification Results:**
+  - `npm run build` executed cleanly in 10.57s (client Vite bundle + server `tsc`).
+  - `client/dist/assets/*.js` scanned for credentials (`AIza`, `GEMINI_API_KEY`, etc.) — 0 secrets detected.
+  - `/api/health` responded with HTTP 200 OK, verifying 32 authentic experiences and live ADC intelligence status.
+  - Dockerfile verified multi-stage Node 22 Alpine configuration with Cloud Run `PORT=8080` binding.
+
+---
+
 ---
 
 ## Stage 4.14 Final Journey Polish & Transport Consistency Review

@@ -225,7 +225,7 @@ export const Explore: React.FC<ExploreProps> = ({
             Discover historic havelis, centuries-old tea houses, Gandharan antiquity, and lively food streets across Peshawar.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {selectedExperiences.length > 0 && (
             <div className="flex items-center gap-1.5">
               <button

@@ -216,7 +216,8 @@ export async function executeLiveGeminiFunctionCalling(
   modelName: string,
   groupProfile: GroupProfile,
   mustIncludeExperienceId?: string,
-  weather?: PeshawarWeather
+  weather?: PeshawarWeather,
+  selectedExperienceIds?: string[]
 ): Promise<{
   text: string;
   toolSummaries: string[];
@@ -278,6 +279,7 @@ At the conclusion of your tool reasoning, output your recommended proposal as a 
 - Planned window: ${groupProfile.startTime} to ${groupProfile.endTime} on ${groupProfile.dayOfWeek}
 ${groupProfile.plannedVisitDate ? `- Planned visit date: ${groupProfile.plannedVisitDate}` : ''}
 ${mustIncludeExperienceId ? `- MANDATORY ANCHOR VENUE: The traveler has pinned experience ID "${mustIncludeExperienceId}". You MUST include this venue in your generated candidate itinerary.` : ''}
+${selectedExperienceIds && selectedExperienceIds.length > 0 ? `- MANDATORY SELECTED DESTINATIONS: The traveler has specifically selected destination IDs: ${selectedExperienceIds.join(', ')}. You MUST include these venues in candidate itineraries.` : ''}
 ${weather ? `- Live Peshawar Weather: ${weather.temperatureC}°C, ${weather.condition}. ${weather.advisory}` : ''}
 ${weather?.isRaining ? '- WEATHER ALERT: Rain is currently active in Peshawar. Please prioritize indoor/sheltered locations.' : ''}
 

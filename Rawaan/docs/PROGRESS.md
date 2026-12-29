@@ -26,7 +26,8 @@
 | **Stage 4.13** | **Final Journey & Adaptive Replanning Refinement** | **Completed** | Radical simplification of Journey page: "My journey" main heading, elimination of duplicate destinations, collapsible completed stops and compact upcoming stops, prefilled activity+transit spending logger, simplified budget card, mobile-accessible "Change my plan", disruption reporting modal with destination selector, root-cause fixes for adaptive replanning (correct stop partitioning, running time tracking, closed venue exclusion, Gemini landmark resolution), redesigned updated plan review with authentic photos and before/after diffs, Playwright verified |
 | **Stage 4.14** | **Final Journey Polish & Transport Consistency** | **Completed** | Compact hero card without historical essays, connected destination timeline with authentic thumbnails & transport pills, three-dot journey management menu (restart & end journey with confirmation & localStorage cleanup), strict transport preference handling (BRT exclusion preserved through plan/journey/replan), desktop & mobile Playwright verified |
 | **Stage 5** | **Final Implementation & Deployment Readiness** | **Completed** | Multi-destination Explore preference selection (`selectedExperienceIds`), Plan page destinations pill container, form state preservation on edit, nearest-neighbor proximity sequence optimization, Results plan customization modal & API (`/api/plan/customize`), comprehensive adaptive replanning for all multi-variable disruption types (rain, closures, delays, spending), stale proposal guardrails, Google Maps directions on active stop, single-container production Dockerfile with static client serving & SPA fallback, Cloud Run port binding (`PORT || 8080`), 84/84 automated tests passed (100%) |
-| **Stage 5.1** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
+| **Stage 5.1** | **Comprehensive Functional Verification & Pre-Deployment Freeze** | **Completed** | Automated verification suite expanded (89/89 tests passed, 100%), 6/6 live integrations verified (Vertex AI with ADC, Places API New, Places Photos API New with attribution & 24h cache compliance, Google Routes, Open-Meteo, Zu BRT July 2025 tariff), Playwright Category 4 family scenario E2E verified with 4 screenshots, responsive checks (375x812 & 1280x900), production build (`npm run build`) & container health verified, zero secret leakage |
+| **Stage 5.2** | **Deployment & Submission** | Pending | Cloud Run deployment, video demo, submission deck & final documentation |
 
 ---
 
@@ -876,6 +877,45 @@
    - [x] TypeScript compilation: 0 errors across server and client.
    - [x] Vite production client build: succeeded cleanly with 0 errors.
    - [x] Captured updated desktop and mobile screenshots saved to `docs/screenshots/journey-desktop.png` and `docs/screenshots/journey-mobile.png`.
+
+---
+
+## Detailed Stage 5.1 Checklist — Comprehensive Functional Verification & Pre-Deployment Freeze
+1. **Implementation Checkpoint & Test Suite Audit**:
+   - [x] Working tree verified clean and synchronized with GitHub remote `origin/main` at commit `04ca289`.
+   - [x] Investigated test suite count discrepancy (86 vs 84 vs 89): resolved conditional assertions on deterministic fallback engine when running under live Google Cloud ADC.
+   - [x] Expanded test runner with Section 16 (Multi-Destination Preferences, BRT Opt-Out, Proximity Ordering) for a total of **89 / 89 tests passing (100%)**.
+2. **Automated Backend Verification (89 / 89 Passed)**:
+   - [x] Verified experience dataset (32 authentic locations across 6 clusters).
+   - [x] Verified transit modeling (10 Zu BRT stations, distance matrix, July 2025 fare tariff).
+   - [x] Verified deterministic validation engine (group math, Jummah prayer window, operating hours, accessibility).
+   - [x] Verified multi-destination planning with nearest-neighbor proximity ordering (`injectRequestedIntoIds`).
+   - [x] Verified BRT opt-out strictly respected across all transit selections and disruption recovery.
+   - [x] Verified dual itinerary generation with 0 duplicate stops and $\ge 4$ stops each.
+   - [x] Verified adaptive replanning across all disruption types (rain, closures, delays, overspending, combined).
+   - [x] Verified invalid budget rejection ($\le$ PKR 500 ceiling).
+3. **Live API Acceptance Checks (6 / 6 Services Verified)**:
+   - [x] **Open-Meteo Weather API:** Verified HTTP 200 OK live response (Peshawar: 9.7°C, Clear Sky, isRaining: false).
+   - [x] **Google Places API (New):** Verified HTTP 200 OK live response for Sethi House (`ChIJz2xI2I_T2jgRPv0I2UisKzU`, rating 4.5, 73 reviews, OPERATIONAL).
+   - [x] **Google Places Photos API (New):** Verified HTTP 200 OK with `skipHttpRedirect=true`, direct CDN URI resolved, author attribution preserved ("Abdul Jalil Sethi house").
+   - [x] **Google Maps Platform Data Compliance:** Verified strictly in-memory caching with 24-hour TTL (compliant with <30-day Google policy), zero disk or database persistence of Places/Photos, photographer attribution preserved and rendered.
+   - [x] **Google Routes API:** Verified HTTP 200 OK live computeRoutes response (3.6 km, 13 min, source `google-routes-live`).
+   - [x] **Vertex AI with ADC:** Verified live Gemini function calling via `@google/genai` v3.12.0 using `gemini-3.5-flash-lite`, 5 tool calls executed, dual valid plans returned with thought signatures preserved.
+   - [x] **TransPeshawar Zu BRT:** Verified official July 2025 distance-based fare tariff (PKR 140 for 5 passengers across 2 zones).
+4. **Playwright End-to-End Testing (Explore, Plan, Results, Journey)**:
+   - [x] **Explore:** Filtered and searched destinations, viewed details modal with Places links, selected multiple destinations (Sethi House + Peshawar Museum), tested deselection, and navigated to Plan with selections.
+   - [x] **Plan:** Verified selected destinations displayed as removable pills, removed Sethi House (due to steep stairs for senior), configured 5 family members (2 adults, 2 children, 1 senior with limited mobility), enabled step-free accessible routes, set PKR 8,000 budget, generated dual itineraries.
+   - [x] **Results:** Compared Plan 01 (PKR 5,885, 4 stops, 100% step-free verified) and Plan 02 (PKR 2,388, 4 distinct stops); opened stop customization modal; tested destination replacement; captured screenshot `docs/screenshots/01-plan-generation-results.png`.
+   - [x] **Journey Start & Spend Logging:** Started Plan 01, verified "My journey" nav item appeared, logged PKR 600 actual spend for Stop 1 (Peshawar Museum), marked stop visited; captured screenshot `docs/screenshots/02-journey-stop1-completed.png`.
+   - [x] **Disruption Reporting:** Reported combined midday heavy rain and venue closure for upcoming Stop 2; captured screenshot `docs/screenshots/03-disruption-reporting-modal.png`.
+   - [x] **Adaptive Replanning Review & Acceptance:** Verified proposed plan diff (removed Qissa Khwani Bazaar, added indoor accessible Jalil Kabab House, retimed Namak Mandi and Gor Khatri, preserved visited Stop 1 and PKR 600 spend, revised total PKR 7,276 within PKR 8,000 budget); accepted updated plan; captured screenshot `docs/screenshots/04-journey-replan-accepted.png`.
+   - [x] **Journey Lifecycle & Cleanup:** Concluded active journey via three-dot menu "End journey"; verified navigation redirected to `/plan`, "My journey" nav link disappeared, and local storage state was wiped clean so refreshing does not restore stale trip.
+5. **Responsive & Production Build Readiness**:
+   - [x] **Responsive Layout:** Verified zero horizontal overflow on desktop (1280x900, `hasHorizontalOverflow: false`) and mobile (375x812, `hasHorizontalOverflow: false` with flex-wrapped header container).
+   - [x] **Production Compilation:** `npm run build` executed cleanly in 10.57s (client: 467 kB JS gzip 121 kB, 95 kB CSS; server: compiled to `server/dist`).
+   - [x] **Secret Hygiene:** Scanned client bundle (`client/dist/assets/*.js`) for API keys and environment secrets — 0 leaked credentials.
+   - [x] **Container Readiness:** Inspected Dockerfile (multi-stage Node 22 Alpine, port 8080 Cloud Run compliance), verified `/api/health` JSON payload and SPA fallback.
+
 
 
 

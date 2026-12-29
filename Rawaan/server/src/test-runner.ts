@@ -12,7 +12,7 @@ import {
   evaluateBestOffer,
   timeToMinutes
 } from './engine/validation';
-import { planItineraries } from './engine/planner';
+import { planItineraries, orderExperiencesByProximity } from './engine/planner';
 import { handleAdaptiveReplanning } from './engine/replanning';
 import { detectAuthStatus, initializeGenAIClient } from './agent/gemini';
 import { executeToolCall } from './agent/tools';
@@ -694,6 +694,57 @@ async function runStage2Verification() {
   assert(
     Boolean(weatherPlanResult.weatherContext?.advisory),
     `PlanResponse weatherContext contains contextual advisory (${weatherPlanResult.weatherContext?.advisory})`
+  );
+
+  // --- 16. Stage 5 Verification: Multi-Destination Preference, BRT Opt-Out & Customization ---
+  console.log('\n--- 16. Multi-Destination Preference, BRT Opt-Out & Customization ---');
+
+  // Test 16.1: BRT opt-out strictly enforced across transit selection
+  const nonBrtTransit = selectBestTransit(transitOpts, testGroup, false);
+  assert(
+    nonBrtTransit.mode !== 'brt',
+    `When allowBrt is false, transit selection strictly excludes BRT (Selected: ${nonBrtTransit.modeName})`
+  );
+
+  // Test 16.2: orderExperiencesByProximity optimizes visiting order by nearest neighbor
+  const sethi = PESHAWAR_EXPERIENCES.find((e) => e.id === 'exp_sethi_house')!;
+  const qissa = PESHAWAR_EXPERIENCES.find((e) => e.id === 'exp_qissa_khwani')!;
+  const unOrdered = [tatara, sethi, qissa]; // Tatara is in Hayatabad, Sethi & Qissa are in Old City
+  const ordered = orderExperiencesByProximity(unOrdered);
+  assert(
+    ordered.length === 3,
+    'orderExperiencesByProximity preserves all input destinations'
+  );
+  // Tatara is far from Old City. From Tatara, next closest in Old City is chosen, then immediate neighbor
+  const dist01 = Math.abs(ordered[0].location.lat - ordered[1].location.lat) + Math.abs(ordered[0].location.lng - ordered[1].location.lng);
+  const dist12 = Math.abs(ordered[1].location.lat - ordered[2].location.lat) + Math.abs(ordered[1].location.lng - ordered[2].location.lng);
+  assert(
+    ordered[1].location.area === ordered[2].location.area,
+    `Proximity ordering clusters nearby Old City destinations together (${ordered[1].name} & ${ordered[2].name})`
+  );
+
+  // Test 16.3: Multi-destination plan request incorporating selectedExperienceIds
+  const multiDestRequest: PlanRequest = {
+    groupProfile: {
+      adults: 2,
+      children: 0,
+      seniors: 0,
+      mobilityConstraint: false,
+      interests: ['heritage', 'food'],
+      budgetLimitPKR: 8000,
+      startTime: '09:00',
+      endTime: '18:00',
+      dayOfWeek: 'Monday',
+      plannedVisitDate: '2026-12-28'
+    },
+    selectedExperienceIds: ['exp_peshawar_museum', 'exp_qissa_khwani']
+  };
+  const multiDestResult = await planItineraries(multiDestRequest);
+  assert(multiDestResult.success, 'Multi-destination plan request generated successfully');
+  const optAStops = multiDestResult.options[0]?.stops.map((s) => s.experienceId) || [];
+  assert(
+    optAStops.includes('exp_peshawar_museum') && optAStops.includes('exp_qissa_khwani'),
+    'Multi-destination planning guarantees inclusion of all user-selected experiences'
   );
 
   console.log('\n================================================================');
