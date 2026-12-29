@@ -828,7 +828,7 @@ export const Journey: React.FC<JourneyProps> = ({
       {/* 4. DISRUPTION REPORTING MODAL */}
       {isReplanModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans animate-fadeIn">
-          <div className="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-xl overflow-hidden space-y-5 p-6 relative max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-xl overflow-hidden space-y-5 p-6 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-3 pt-1">
               <div className="space-y-0.5">
                 <h3 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">

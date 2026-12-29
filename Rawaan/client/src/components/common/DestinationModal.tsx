@@ -92,7 +92,7 @@ export const DestinationModal: React.FC<DestinationModalProps> = ({
           return (
             <>
               {/* Scrollable Content Body */}
-              <div className="overflow-y-auto flex-1">
+              <div className="overflow-y-auto flex-1 custom-scrollbar overscroll-contain">
                 {/* Photography Header with softer overlay */}
                 <div className="relative h-60 sm:h-72 overflow-hidden bg-stone-900">
                   <img

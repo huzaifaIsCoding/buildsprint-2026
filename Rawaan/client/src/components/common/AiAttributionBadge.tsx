@@ -115,7 +115,7 @@ export const AiAttributionBadge: React.FC<AiAttributionProps> = ({
       {expanded && toolActivitySummary.length > 0 && (
         <div className="pt-2 border-t border-stone-200 space-y-1.5 animate-fadeIn">
           <p className="text-[11px] font-semibold text-stone-700">Verified Checks & Local Validation:</p>
-          <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
+          <div className="space-y-1 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
             {toolActivitySummary.map((tool, idx) => (
               <div key={idx} className="flex items-start gap-2 text-[11px] text-stone-600 font-mono bg-white p-1.5 rounded border border-stone-200">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
