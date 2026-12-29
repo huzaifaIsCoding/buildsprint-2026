@@ -323,17 +323,17 @@ export function getExperienceImageMeta(exp: Experience | { id: string; name: str
       };
     default:
       return {
-        url: '/assets/images/sethi-house-haveli.jpg',
-        landmark: 'Peshawar Heritage Architectural Setting (Representative)',
-        source: 'Wikimedia Commons',
+        url: '/assets/images/cultural-placeholder.svg',
+        landmark: 'Peshawar Cultural Setting (Rawaan Archive)',
+        source: 'Rawaan Cultural Archive',
         license: 'CC BY-SA 4.0',
-        author: 'Asmar Hussain110',
+        author: 'Rawaan Heritage Project',
         isRepresentative: true
       };
   }
 }
 
-export const DEFAULT_FALLBACK_IMAGE = '/assets/images/sethi-house-haveli.jpg';
+export const DEFAULT_FALLBACK_IMAGE = '/assets/images/cultural-placeholder.svg';
 
 export function getExperienceImage(exp: Experience | { id: string; name: string; category?: string }): string {
   return getExperienceImageMeta(exp).url;

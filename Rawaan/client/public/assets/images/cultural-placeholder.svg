@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="40%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#18181B"/>
+    </linearGradient>
+
+    <!-- Warm Accent Gradient -->
+    <linearGradient id="archGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#C2410C" stop-opacity="0.8"/>
+      <stop offset="50%" stop-color="#D97706" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.95"/>
+    </linearGradient>
+
+    <!-- Subtle Radial Glow -->
+    <radialGradient id="centerGlow" cx="50%" cy="48%" r="45%">
+      <stop offset="0%" stop-color="#D97706" stop-opacity="0.25"/>
+      <stop offset="60%" stop-color="#C2410C" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Jali Lattice Pattern -->
+    <pattern id="jaliPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 40 20 L 20 40 L 0 20 Z" fill="none" stroke="#D97706" stroke-width="0.75" stroke-opacity="0.12"/>
+      <circle cx="20" cy="20" r="3" fill="none" stroke="#D97706" stroke-width="0.75" stroke-opacity="0.15"/>
+      <circle cx="0" cy="0" r="2" fill="#D97706" fill-opacity="0.12"/>
+      <circle cx="40" cy="0" r="2" fill="#D97706" fill-opacity="0.12"/>
+      <circle cx="0" cy="40" r="2" fill="#D97706" fill-opacity="0.12"/>
+      <circle cx="40" cy="40" r="2" fill="#D97706" fill-opacity="0.12"/>
+    </pattern>
+  </defs>
+
+  <!-- Base background -->
+  <rect width="800" height="500" fill="url(#bgGrad)"/>
+
+  <!-- Lattice Pattern Overlay -->
+  <rect width="800" height="500" fill="url(#jaliPattern)"/>
+
+  <!-- Radial Glow Behind Arch -->
+  <rect width="800" height="500" fill="url(#centerGlow)"/>
+
+  <!-- Decorative Corner Motifs -->
+  <g stroke="#D97706" stroke-width="1" stroke-opacity="0.25" fill="none">
+    <path d="M 30 30 L 70 30 M 30 30 L 30 70"/>
+    <circle cx="30" cy="30" r="4" fill="#D97706" fill-opacity="0.3"/>
+    <path d="M 770 30 L 730 30 M 770 30 L 770 70"/>
+    <circle cx="770" cy="30" r="4" fill="#D97706" fill-opacity="0.3"/>
+    <path d="M 30 470 L 70 470 M 30 470 L 30 430"/>
+    <circle cx="30" cy="470" r="4" fill="#D97706" fill-opacity="0.3"/>
+    <path d="M 770 470 L 730 470 M 770 470 L 770 430"/>
+    <circle cx="770" cy="470" r="4" fill="#D97706" fill-opacity="0.3"/>
+  </g>
+
+  <!-- Central Architectural Arch Silhouette -->
+  <g transform="translate(400, 215)">
+    <!-- Outer Arch Contour -->
+    <path d="M -120 130 L -120 10 C -120 -60, -40 -115, 0 -140 C 40 -115, 120 -60, 120 10 L 120 130" 
+          fill="none" stroke="url(#archGrad)" stroke-width="2" stroke-opacity="0.5"/>
+
+    <!-- Inner Arch Contour with Cusps (Multifoil Arch) -->
+    <path d="M -100 130 L -100 20 
+             C -100 -20, -75 -45, -55 -60
+             C -35 -75, -20 -95, 0 -120
+             C 20 -95, 35 -75, 55 -60
+             C 75 -45, 100 -20, 100 20
+             L 100 130" 
+          fill="none" stroke="url(#archGrad)" stroke-width="1.5" stroke-dasharray="4,4" stroke-opacity="0.4"/>
+
+    <!-- Central Finial / Pinnacle -->
+    <path d="M 0 -140 L 0 -165" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" stroke-opacity="0.8"/>
+    <circle cx="0" cy="-168" r="3" fill="#FDE68A" fill-opacity="0.9"/>
+
+    <!-- Elegant Landmark Camera Icon -->
+    <g transform="translate(0, 5) scale(1.4)">
+      <!-- Camera Body -->
+      <rect x="-22" y="-14" width="44" height="30" rx="6" fill="#1E293B" stroke="#D97706" stroke-width="1.5" stroke-opacity="0.8"/>
+      <!-- Lens Circle -->
+      <circle cx="0" cy="1" r="8" fill="#0F172A" stroke="#FDE68A" stroke-width="1.5" stroke-opacity="0.9"/>
+      <circle cx="0" cy="1" r="4" fill="#D97706" fill-opacity="0.6"/>
+      <!-- Flash bump -->
+      <path d="M -8 -14 L -5 -18 L 5 -18 L 8 -14 Z" fill="#1E293B" stroke="#D97706" stroke-width="1" stroke-opacity="0.8"/>
+    </g>
+  </g>
+
+  <!-- Clean Typography -->
+  <text x="400" y="380" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="16" font-weight="600" fill="#F8FAFC" text-anchor="middle" letter-spacing="2">
+    PESHAWAR CULTURAL SPOT
+  </text>
+  <text x="400" y="408" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="middle" letter-spacing="1">
+    Authentic Landmark • Rawaan Archive
+  </text>
+
+  <!-- DevFest Spectrum Bottom Line -->
+  <g transform="translate(250, 440)">
+    <rect x="0" y="0" width="75" height="3" rx="1.5" fill="#1A73E8"/>
+    <rect x="75" y="0" width="75" height="3" rx="1.5" fill="#EA4335"/>
+    <rect x="150" y="0" width="75" height="3" rx="1.5" fill="#FBBC04"/>
+    <rect x="225" y="0" width="75" height="3" rx="1.5" fill="#0F9D58"/>
+  </g>
+</svg>

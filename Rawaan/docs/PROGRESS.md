@@ -591,5 +591,42 @@
 6. **Compact Footer for Explore (`client/src/components/common/Footer.tsx`, `client/src/App.tsx`)**:
    - Added `variant="compact"` to `Footer`, rendering a lightweight, single-bar footer on Explore preserving essential navigation and attributions, while keeping the full 4-column footer on Home.
 
+---
+
+## Stage 4.7: Final Explore Polish
+
+### Key Polish Accomplished:
+1. **Destination Cards Laser Focus (`client/src/pages/Explore.tsx`)**:
+   - Stripped cards of all secondary noise: removed Urdu names, accessibility badges, offer banners, prices, opening hours, BRT stations, and suggested stay durations.
+   - Preserved solely: authentic photograph, category pill, area cluster, clean English name, short friendly description, verified rating pill, and clear primary action buttons.
+   - Clean destination naming (`getCleanDestinationName`): removed repetitive parentheticals so names fit cleanly on cards without awkward truncation.
+   - Consistent card heights and spacing across 1, 2, and 3-column grid layouts.
+   - Clear interactive actions: prominent *"View Details →"* and *"Add to My Day"* with instant feedback state (*"Added!"* checkmark confirmation).
+2. **Harmonized Colors & Warm Visual Identity**:
+   - Introduced category-specific accent pills (amber for Heritage, crimson for Food, indigo for Craft, emerald for Nature, orange for Chai & Social, cyan for Recreation).
+   - Replaced cold grey borders (`border-gray-200`) with warm stone/sand borders (`border-stone-200/90`), eliminating washed-out styling while keeping colorful minimalism.
+3. **Destination Modal Polish**:
+   - Displayed Urdu script in warm amber directly beneath the English title on the left.
+   - Simplified information architecture by removing nested box borders and heavy uppercase headings.
+   - Softer hero photo gradient overlay allowing photography to shine.
+   - Context-specific pricing: explicitly distinguishes confirmed admission tickets (e.g. *PKR 100 entry ticket*) from estimated public spend (e.g. *~PKR 150 est. per person for food & tea*).
+   - Labeled promotional vouchers as *"Demo Simulation"* for hackathon testing with clear discount pills.
+   - Clean location and Google Maps section with live ratings and direct Maps link.
+   - Preserved sticky footer with *"Close"* and *"Add to My Day"*.
+4. **Page-Level Enhancements**:
+   - Removed unnecessary *"Peshawar Travel Discovery"* pill.
+   - Simplified header introduction and search placeholder (*"Search places, stories, or food (e.g. Sethi, Karahi, Qissa Khwani)..."*).
+   - Replaced technical *"Ground Truth"* jargon with an accurate *"Visitor Note"*.
+   - Dynamic destination counts: `{experiences.length} spots matching • {totalCount} total` and dynamic *"Show All {totalCount} Spots"* on empty states.
+5. **Authentic Photography & Cultural Placeholder**:
+   - Replaced universal Sethi House fallback with a dedicated vector cultural placeholder (`client/public/assets/images/cultural-placeholder.svg`) featuring a Mughal/Gandharan architectural arch, jali lattice, and warm terracotta/amber tones.
+   - Ensured unrelated destination photographs are never used as fallbacks.
+6. **Everyday English Copywriting (`client/src/utils/friendlyCopy.ts`)**:
+   - Curated warm, concise, everyday English descriptions and local insider tips for all 32 Peshawar spots without academic verbosity or technical jargon.
+7. **Playwright Visual & Regression Verification**:
+   - Desktop (`1280x800`) and Mobile (`375x812`) verified in Playwright: card grid, modal display, filter popover, pagination, and planner integration.
+   - Production build (`npm run build`) succeeded with zero errors.
+
+
 
 
